@@ -48,6 +48,18 @@ beim Umschalten nicht ausführt. Ein frischer Download ändert nichts. Umgekehrt
 Repos mit `pnpm@10.34.3` (panary-cloud, Workbench-Root) sauber auf 10 herunter. Ohne globales pnpm 12 scheitern
 im core-Verzeichnis `wt.sh new core`, lefthook, `pnpm nx` und `sandbox.sh`.
 
+## `verifyDepsBeforeRun: false` (panary/panary-core#1538)
+
+Seit pnpm 11 installiert `pnpm <skript>` vorab, wenn der Install-Stand nicht passt. Im Workbench-Haupt-Checkout
+gehört `panary-core/` zum Root-Workspace, pnpm nimmt aber die `pnpm-workspace.yaml` von core als Wurzel. Gemessen
+am 2026-11-28: `pnpm nx build api-edge --configuration=production` legte `panary-core/node_modules/.pnpm` neu an
+(1398 Pakete), scheiterte am Lockfile-Symlink (`ERR_PNPM_LOCKFILE_WRITE_FILE`) und baute dann mit 358 Fehlern
+TS2883, weil `@feathersjs/schema` doppelt vorlag. Deshalb steht `verifyDepsBeforeRun: false` in der
+`pnpm-workspace.yaml`, das Verhalten von pnpm 10.
+
+**Reparatur eines schon betroffenen Checkouts:** Ein `pnpm install` am Workbench-Root allein reicht nicht
+(„Already up to date"). `panary-core/node_modules` beiseiteschieben, dann `pnpm install` am Workbench-Root.
+
 ## Nicht abgedeckt
 
 - Ob Dependabot Overrides in `pnpm-workspace.yaml` nachzieht und pnpm 12 versteht, zeigt erst sein nächster

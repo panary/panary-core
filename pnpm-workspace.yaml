@@ -223,3 +223,13 @@ allowBuilds:
 # `npm install -g pnpm@…`. Entfernen erst, wenn osv-scanner und Dependabot das
 # Mehr-Dokument-Lockfile nachweislich vollstaendig lesen.
 pmOnFail: ignore
+
+# pnpm 11+ prueft vor jedem `pnpm <skript>` den Install-Stand und installiert bei
+# Abweichung (Default `install`). Im Workbench-Haupt-Checkout ist panary-core aber
+# kein eigener Install, sondern ein Paket des Root-Workspaces: pnpm nimmt diese
+# Datei trotzdem als Wurzel, sieht nie einen passenden Stand, legt ein eigenes
+# node_modules/.pnpm an und bricht am Lockfile-Symlink ab. Danach liegen Typen
+# doppelt vor, `pnpm nx build api-edge` endete mit 358 Fehlern TS2883
+# (panary/panary-core#1538). `false` ist das Verhalten von pnpm 10; Worktrees und
+# CI installieren ohnehin selbst.
+verifyDepsBeforeRun: false

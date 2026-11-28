@@ -1,0 +1,1 @@
+* **Update**: [pnpm 12 — Umstieg](../infrastructure/pnpm-12-umstieg.md) — `verifyDepsBeforeRun: false`: Das Vorab-Install von pnpm 11+ machte `node_modules` im Workbench-Haupt-Checkout eigenständig und brach `pnpm nx build api-edge` (358 × TS2883); Reparaturweg für betroffene Checkouts.

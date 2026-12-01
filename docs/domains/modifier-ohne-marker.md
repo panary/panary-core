@@ -30,16 +30,26 @@ bis #639 `toggleRemovableIngredient()` im Dialog) einen Modifier mit `amount: 1`
 `„Ohne <Zutat>"` und `price: ingredient.priceAdjustment` an. Der −1-Marker kommt hier **nicht** vor.
 Erkannt wird der Modifier am Präfix `Ohne ` zusammen mit der `externalId` der Zutat.
 
-Gepflegt wird das in panary-cloud im Dialog „Zutaten-Referenzen aktualisieren"
-(Toggle „Entfernbar", Tooltip „Kunde kann Zutat entfernen") plus einem Preisfeld,
-dessen Placeholder **`-1.0`** lautet: `priceAdjustment` ist ein **Abzug** fürs
-Weglassen, kein Aufpreis. Der Katalog führt das Feld als vorzeichenoffenes
-`Type.Number()`.
+Gepflegt wird das in panary-cloud im Produktdetail, in der Karte „Wareneinsatz"
+(Zutaten-Editor am Produkt): Je Zutat-Zeile steht der Schalter „Abwählbar"
+(`isRemovable`), und bei eingeschaltetem Schalter erscheint das Feld „Preisabzug (€)"
+(`priceAdjustment`). `priceAdjustment` ist ein **Abzug** fürs Weglassen, kein Aufpreis:
+Der Bediener gibt den Abzug dort als **positiven Betrag** ein (0,50), gespeichert wird er
+**negativ** (`-0.5`), und genau diesen Wert bucht der POS als `price`. Ein Minus im Feld
+lehnt die Eingabe ab, ein gespeicherter positiver Wert an einer abwählbaren Zutat
+(Aufschlag) blockiert das Speichern, bis er korrigiert ist. Schaltet der Betreiber „Abwählbar"
+wieder aus, bleibt der Betrag erhalten. Der Katalog führt das Feld als vorzeichenoffenes
+`Type.Number()`. Der frühere Cloud-Dialog „Zutaten-Referenzen aktualisieren" ist seit
+[panary-cloud#1791](https://github.com/panary/panary-cloud/issues/1791) entfallen; der
+Zutaten-Editor stammt aus
+[panary-cloud#2344](https://github.com/panary/panary-cloud/issues/2344). `priceAdjustment`
+am Zutatenstamm ist ein anderes Feld und steuert den POS-Abzug nicht.
 
 Bekannte Einschränkungen dieses Pfads:
 
 * `recipeReferenceSchema` hat dieselben Felder `isRemovable`/`priceAdjustment`,
-  aber der Cloud-Dialog schreibt dort hart `false`/`0` und der POS wertet nur
+  aber der Zutaten-Editor am Produkt zeigt für Rezept-Referenzen keinen Schalter „Abwählbar"
+  und lässt `isRemovable`/`priceAdjustment` dort unverändert, und der POS wertet nur
   `ingredientReferences` aus — Rezept-Ebene ist tote Schema-Fläche.
 * Der Bon druckt „1x Ohne Zwiebeln" (Name trägt das „Ohne" selbst), **nicht**
   die `OHNE …`-Großschreibung des −1-Marker-Pfads.
@@ -90,7 +100,7 @@ Die beiden Pfade werden bewusst **unterschiedlich** bepreist:
 | Pfad | Preisregel | Begründung |
 | --- | --- | --- |
 | `amount: -1` (Modifier weglassen) | **preisneutral** | Das Extra wurde nie berechnet — fürs Weglassen gibt es keine Gutschrift. |
-| negativer `price` (Zutat entfernen) | **Abzug wie konfiguriert** | Der Betreiber hat den Abzug pro Zutat explizit gepflegt (`priceAdjustment`). |
+| negativer `price` (Zutat entfernen) | **Abzug wie konfiguriert** | Der Betreiber hat den Abzug pro Zutat explizit gepflegt (`priceAdjustment`, Feld „Preisabzug (€)" im Zutaten-Editor am Produkt). |
 
 Vorher zog „Margherita 6,70 € ohne Bacon (1,90 €)" den Bacon-Aufpreis ab und
 kostete 4,80 €, während der Bon die OHNE-Zeile **ohne Betrag** druckte — der

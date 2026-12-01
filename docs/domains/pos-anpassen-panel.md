@@ -55,7 +55,7 @@ Spalten (`auto-fill`, 16rem), die Überschrift über die volle Breite; gescrollt
 | „Anpassen" in der Steuerleiste der markierten Position (seit [core#829](https://github.com/panary/panary-core/issues/829); vorher öffnete schon der Tipp auf die Position) | **immer** — jedes Produkt, auch ein Menü, seit [core#1085](https://github.com/panary/panary-core/issues/1085) |
 
 **Anpassbarer Inhalt** heißt: mindestens eine `ingredientReferences`-Zutat mit `isRemovable: true`
-oder eine `optionGroups`-Gruppe mit Optionen (`hasCustomizableContent` in
+(im Cloud-Produktdetail der Schalter „Abwählbar" am Zutaten-Editor) oder eine `optionGroups`-Gruppe mit Optionen (`hasCustomizableContent` in
 `libs/domains/orders/feature-pos-order-dialog/src/lib/product-customize.ts`). Er entscheidet nur noch,
 ob sich das Sheet beim Antippen von selbst öffnet.
 
@@ -85,7 +85,12 @@ Seitdem gilt:
   Ziffernblock) sind entfernt. Das Feld kennt das Produktschema
   nicht mehr (`additionalProperties: false`), der Zweig war unerreichbar.
 
-`ui.showOptionsAuto` pflegt die Cloud-Produktdetailseite.
+`ui.showOptionsAuto` pflegt die Cloud-Produktdetailseite: In der Seitenspalte „Status & Sichtbarkeit"
+steht der Schalter „Anpassen beim Antippen öffnen" (seit
+[panary-cloud#2344](https://github.com/panary/panary-cloud/issues/2344)). Ob eine Zutat im Sheet als
+Chip erscheint, entscheidet ihr Schalter „Abwählbar" (`isRemovable`) in der Karte „Wareneinsatz"
+(Zutaten-Editor am Produkt), den Abzug beim Abwählen das Feld „Preisabzug (€)"
+([OHNE-Modifier](modifier-ohne-marker.md)).
 
 ### Zeilen aufspalten und zusammenführen (#699)
 

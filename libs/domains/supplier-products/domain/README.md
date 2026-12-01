@@ -3,6 +3,9 @@
 Konkrete Hersteller-/Lieferanten-Produkte (mit GTIN, Verpackung, Preis,
 Allergenen, Nährwerten). N:1 unter einer generischen Zutat (`Ingredient`).
 
+`sku` ist die optionale Artikelnummer beim Lieferanten (frei, nicht eindeutig, 1–64 Zeichen); anders als `gtin`
+hat sie kein festes Muster und keinen Eindeutigkeits-Index.
+
 Trägt Provenance (`source: MANUAL | OFF | GS1`) und den ungefilterten
 OFF-Payload als `sourceMeta`. Wird konsumiert von `IncomingGoods` und vom
 `api-cloud`-Service `supplier-products`.

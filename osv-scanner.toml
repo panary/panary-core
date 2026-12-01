@@ -24,7 +24,8 @@
 # docs/security/osv-befund-2026-11-09-minimatch-11-blockiert.md,
 # docs/security/osv-befund-2026-11-18-picomatch-chrono.md,
 # docs/security/osv-befund-2026-11-24-url-cookie.md,
-# docs/security/osv-befund-2026-11-27-glob-minimatch-frist.md.
+# docs/security/osv-befund-2026-11-27-glob-minimatch-frist.md,
+# docs/security/osv-befund-2026-12-01-engine-io-cross-spawn.md.
 
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"  # glob: Advisory vom 2026-10-30 (CVSS 6.3)
@@ -35,6 +36,16 @@ reason = "Kein Override moeglich: Fix liegt nur in der Major-Version 14 (>= 14.0
 id = "GHSA-g3hv-75wg-m249"  # minimatch: Advisory vom 2026-10-30 (CVSS 6.9), Range seit 2026-11-05 >= 7.0.0, < 11.0.1
 ignoreUntil = 2027-01-08
 reason = "Kein Override moeglich: Fix nur in Major 11 (11.0.1+), betroffen sind minimatch 9.0.9 (glob 10.5.0, mocha), 10.2.5 (nx, @nx/devkit, @nx/jest 23.3.1) und 10.2.6 (glob 13.0.7, test-exclude, nodemon, typescript-estree 8.71/8.72); 3.1.5 und 5.1.9 liegen seit der Eingrenzung ausserhalb. minimatch 11 entfernt makeRe und fuellt Minimatch#set mit Matcher-Objekten statt RegExp: nx 23.3.1 ruft minimatch.makeRe auf (TypeError), glob 10/13 pruefen set-Elemente per instanceof RegExp (still falsche Treffer). Stand 2026-11-27: nx 24.0.7 (2026-11-25) und 24.1.0 (2026-11-27) ziehen minimatch 11.0.8, typescript-estree 8.74 zieht ^11.0.1; der nx-Teil ist an das Major-Update nx 24 gebunden (Karenz bis 2026-12-02 bzw. 2026-12-04). Weiter blockierend sind mocha 12.0.3, test-exclude 8.0.0 und @jest/reporters 30.5.2, die an minimatch ^10.2.2 bzw. glob 13 haengen. Nur Dev-Abhaengigkeit (pnpm why minimatch --prod ist leer), nicht im Edge-Image; die Muster stammen aus der eigenen Werkzeug-Konfiguration, nie aus fremdem Input. Eingetragen 2026-10-31 (panary/panary-core#1230), Begruendung 2026-11-09 erneuert (docs/security/osv-befund-2026-11-09-minimatch-11-blockiert.md), Frist 2026-11-27 verlaengert (docs/security/osv-befund-2026-11-27-glob-minimatch-frist.md); entfernen, sobald nx minimatch >= 11.0.1 zieht und kein Konsument mehr glob < 14 aufloest."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"  # glob: ignore-Muster ohne braceExpandMax-Grenze (MEDIUM, CVSS 6.3), Range >= 13.0.5, < 14.0.6, veroeffentlicht 2026-12-01
+ignoreUntil = 2027-01-08
+reason = "Gleiche Lage wie GHSA-3g3m-2fjr-6pw4: Fix nur in Major 14 (14.0.6), betroffen ist allein glob 13.0.7 (@jest/reporters, jest-config, jest-runtime 30.5.2 unter @nx/jest); glob 10.5.0 liegt ausserhalb der Range. Ein Override ueber die Major-Grenze bricht die API der Jest-Konsumenten. Nur Dev-Abhaengigkeit (pnpm why glob --prod ist leer), nicht im Edge-Image; die ignore-Muster stammen aus der eigenen Test- und Build-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-01 (panary/panary-core#1545), Frist wie das Geschwister-Advisory; entfernen, sobald die Konsumenten glob >= 14.0.6 ziehen."
+
+[[IgnoredVulns]]
+id = "GHSA-ghv9-86vm-4v8m"  # cross-spawn: Command Injection beim Starten von Batch-Dateien unter Windows (CRITICAL), Range < 7.1.0
+ignoreUntil = 2026-12-06
+reason = "Befristet bis zur Karenz: Fix ist cross-spawn 7.1.0, publiziert 2026-11-28 18:48 UTC, reif am 2026-12-05 (minimumReleaseAge 7 Tage, kein minimumReleaseAgeExclude). Betroffen ist cross-spawn 7.0.6, nur Dev (pnpm why cross-spawn --prod ist leer, nicht im Edge-Image). Der Fehler greift nur unter Windows beim Start von .bat/.cmd-Dateien mit fremdem Input; die Werkzeuge laufen auf macOS und Linux, die Argumente stammen aus der eigenen Konfiguration. Eingetragen 2026-12-01 (panary/panary-core#1545), Bump und Entfernen in panary/panary-core#1552 (Frist 2026-12-06 nicht verstreichen lassen)."
 
 # Entfernt am 2026-11-24: GHSA-fc5q-39xc-vjpf (picomatch) — die Advisory ist seit dem 2026-11-19
 # zurueckgezogen ("not a security issue"), osv-scanner meldete den Eintrag als "unused ignore"

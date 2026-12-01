@@ -49,7 +49,7 @@ Bekannte Einschränkungen dieses Pfads:
 
 * `recipeReferenceSchema` hat dieselben Felder `isRemovable`/`priceAdjustment`,
   aber der Zutaten-Editor am Produkt zeigt für Rezept-Referenzen keinen Schalter „Abwählbar"
-  und lässt sie beim Speichern unverändert, und der POS wertet nur
+  und lässt `isRemovable`/`priceAdjustment` dort unverändert, und der POS wertet nur
   `ingredientReferences` aus — Rezept-Ebene ist tote Schema-Fläche.
 * Der Bon druckt „1x Ohne Zwiebeln" (Name trägt das „Ohne" selbst), **nicht**
   die `OHNE …`-Großschreibung des −1-Marker-Pfads.

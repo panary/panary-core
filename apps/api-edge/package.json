@@ -1,6 +1,6 @@
 {
   "name": "api-edge",
-  "version": "26.11.27",
+  "version": "26.12.1",
   "private": true,
   "feathers": {
     "language": "ts",

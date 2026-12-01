@@ -1,0 +1,2 @@
+* **Update**: `supplierProductSchema` (`@panary/supplier-products`) kennt das optionale Feld `sku` (Artikelnummer beim Lieferanten, 1–64 Zeichen, nicht eindeutig); Voraussetzung für die Überführung von `itemNumber` ins Lieferanten-Produkt in cloud (panary/panary-core#1556, panary/panary-cloud#2351).
+  Mutationsprobe der neuen Specs: `sku`-Zeile entfernt → 2 rot, `maxLength` 65 → 1 rot, `minLength` entfernt → 1 rot.

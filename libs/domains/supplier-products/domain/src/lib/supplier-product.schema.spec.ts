@@ -28,6 +28,36 @@ describe('supplierProductSchema', () => {
   it('hat die richtige $id-Annotation', () => {
     expect((supplierProductSchema as { $id?: string }).$id).toBe('SupplierProduct')
   })
+
+  describe('sku (Artikelnummer beim Lieferanten)', () => {
+    const base = {
+      _id: 'sp-1',
+      ingredientId: 'i-1',
+      productName: 'Weizenmehl Type 550',
+      packageQuantity: 25,
+      packageUnit: 'KILOGRAM',
+      source: 'MANUAL',
+      tenantId: 't-1',
+    }
+    const validate = compile(supplierProductSchema)
+
+    it('ist optional', () => {
+      const required = (supplierProductSchema as { required?: string[] }).required ?? []
+      expect(required).not.toContain('sku')
+      expect(validate(base)).toBe(true)
+    })
+
+    it('akzeptiert eine kurze Nummer, die als gtin abgelehnt wuerde', () => {
+      expect(validate({ ...base, sku: '13317' })).toBe(true)
+      expect(validate({ ...base, gtin: '13317' })).toBe(false)
+    })
+
+    it('akzeptiert 64 Zeichen und lehnt leer sowie 65 Zeichen ab', () => {
+      expect(validate({ ...base, sku: 'a'.repeat(64) })).toBe(true)
+      expect(validate({ ...base, sku: '' })).toBe(false)
+      expect(validate({ ...base, sku: 'a'.repeat(65) })).toBe(false)
+    })
+  })
 })
 
 describe('supplierProductPreviewSchema', () => {

@@ -32,6 +32,8 @@ export const supplierProductSchema = Type.Object(
     supplierId: Type.Optional(Type.Union([Type.String(), Type.Null()])),
     /** EAN-8/12/13/14 — sparse unique pro Tenant. */
     gtin: Type.Optional(Type.String({ pattern: '^[0-9]{8,14}$' })),
+    /** Artikelnummer beim Lieferanten (frei, nicht eindeutig). */
+    sku: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
     productName: Type.String({ minLength: 1, maxLength: 255 }),
     manufacturer: Type.Optional(Type.String({ maxLength: 200 })),
     brand: Type.Optional(Type.String({ maxLength: 200 })),

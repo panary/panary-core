@@ -53,10 +53,11 @@ tar hängt in core allein an `@capacitor/cli` (Root-devDependency): `pnpm why ta
 devDependencies mit `pnpm prune --prod`, der Tauri-POS ist Rust. cloud hat keinen tar-Eintrag in seinen Lockfiles.
 
 **Ein Rückschritt auf 7.5.21 hilft nicht.** Die Annahme, 7.5.21 sei die letzte 7.x ohne Fund, war falsch: Der Scan
-(`node scripts/security-scan.mjs --max-severity=high`) meldet auf `tar@7.5.21` selbst 13 HIGH und 1 MEDIUM, alle mit Fix
-8.0.0 (unter anderem GHSA-3wwj-8j6r-q339, GHSA-wpwg-r92p-fjjh, GHSA-p96f-8xj2-g85p). Ein exakter Pin hätte den Befund
-vergrößert statt behoben. Installation (`ERR_PNPM_TRUST_DOWNGRADE` blieb aus) und `pnpm exec cap sync android` liefen mit
-7.5.21 durch; das ändert am Scan-Ergebnis nichts. Der Override bleibt deshalb unverändert auf `^7.5.21`.
+(`node scripts/security-scan.mjs --max-severity=high`, Messung 2026-12-02) meldet auf `tar@7.5.21` selbst 13 HIGH und
+1 MEDIUM, alle mit Fix 8.0.0 (unter anderem GHSA-3wwj-8j6r-q339, GHSA-wpwg-r92p-fjjh, GHSA-p96f-8xj2-g85p). Auf `tar@7.5.23`
+meldet er 17 HIGH und 1 MEDIUM aus OSV, dazu den Dependabot-Alert zu GHSA-25mm-r35j-6hgm. Ein exakter Pin hätte die Zahl
+also gesenkt, den Scan aber nicht grün gemacht. Installation (`ERR_PNPM_TRUST_DOWNGRADE` blieb aus) und
+`pnpm exec cap sync android` liefen mit 7.5.21 durch. Der Override bleibt deshalb unverändert auf `^7.5.21`.
 
 Entscheidung (Michael, 2026-12-02): **kein Ignore für tar.** Der Scan bleibt in core wegen tar rot, bis tar 8.0.0 reif ist
 (publiziert 2026-11-28, `minimumReleaseAge` 7 Tage, reif ab 2026-12-05). Dann folgt ein zweiter PR mit dem Override

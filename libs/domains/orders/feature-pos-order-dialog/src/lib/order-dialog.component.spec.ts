@@ -281,7 +281,7 @@ function setup(options: SetupOptions = {}) {
       {
         provide: ProductService,
         useValue: {
-          // „Alle Modifier" im Sheet (#1085) liest die Modifier des Katalogs.
+          // „Alle Extras" im Sheet (#1085) liest die Modifier des Katalogs.
           extras: () => (options.catalog ?? []).filter(p => p.productType === 'MODIFIER'),
           // Schließen des Anpassen-Panels führt zurück ins Raster der Produktgruppe (#639).
           getProductsByGroupId: () => [],
@@ -897,7 +897,9 @@ describe('OrderDialog — Extras-Tap meldet statt still zurueckzukehren (#273)',
     component.increaseExtra(extraProduct('mayo', { name: 'Mayo', productType: 'PRODUCT' }))
 
     expect(component.lineItems[0].modifiers).toEqual([])
-    expect(component.infoBoxText).toBe('„Mayo" ist kein Extra (Produkttyp: PRODUCT): im Admin auf Modifier stellen')
+    expect(component.infoBoxText).toBe(
+      '„Mayo" ist kein Extra (Produkttyp: PRODUCT): im Admin den Produkttyp auf „Extra“ stellen',
+    )
     expect(component.notice()?.tone).toBe('danger')
   })
 
@@ -910,7 +912,9 @@ describe('OrderDialog — Extras-Tap meldet statt still zurueckzukehren (#273)',
 
     component.increaseExtra(extraProduct('mayo', { name: 'Mayo', productType: undefined }))
 
-    expect(component.infoBoxText).toBe('„Mayo" ist kein Extra (Produkttyp: fehlt): im Admin auf Modifier stellen')
+    expect(component.infoBoxText).toBe(
+      '„Mayo" ist kein Extra (Produkttyp: fehlt): im Admin den Produkttyp auf „Extra“ stellen',
+    )
   })
 
   it('ohne markierte Zeile meldet der Tap die fehlende Markierung', () => {
@@ -944,7 +948,9 @@ describe('OrderDialog — Extras-Tap meldet statt still zurueckzukehren (#273)',
     component.decreaseExtra(extraProduct('mayo', { name: 'Mayo', productType: 'PRODUCT' }))
 
     expect(component.lineItems[0].modifiers).toEqual([])
-    expect(component.infoBoxText).toBe('„Mayo" ist kein Extra (Produkttyp: PRODUCT): im Admin auf Modifier stellen')
+    expect(component.infoBoxText).toBe(
+      '„Mayo" ist kein Extra (Produkttyp: PRODUCT): im Admin den Produkttyp auf „Extra“ stellen',
+    )
   })
 
   it('Minus akzeptiert Legacy-Extras genauso wie Plus', () => {
@@ -2106,17 +2112,17 @@ describe('OrderDialog — Zeilen aufspalten und zusammenführen (#699)', () => {
 
   describe('Review-Nachträge', () => {
     const cheese = () => product('cheese', { name: 'Käse', price: 0.5, productType: 'MODIFIER' } as never)
-    /** Plus am Extra in „Alle Modifier" im Sheet — seit #1085 der Weg, der das frühere Raster ersetzt. */
+    /** Plus am Extra in „Alle Extras" im Sheet — seit #1085 der Weg, der das frühere Raster ersetzt. */
     function tapRasterExtra(component: any, id = 'cheese') {
       if (!component.customizeShowAll()) component.onCustomizeShowAllModifiers()
       component.onCustomizeOptionIncreased({
         groupId: ALL_MODIFIERS_GROUP_ID,
-        groupName: 'Alle Modifier',
+        groupName: 'Alle Extras',
         productId: id,
       })
     }
 
-    it('Fall 40: ein Extra aus „Alle Modifier" an einer Mehrstück-Zeile spaltet ab, ein zweites auf den Rest führt zusammen', () => {
+    it('Fall 40: ein Extra aus „Alle Extras" an einer Mehrstück-Zeile spaltet ab, ein zweites auf den Rest führt zusammen', () => {
       const pommes = product('pommes')
       const { component } = setup({ catalog: [pommes, cheese()] })
       component.increaseLineItem(pommes)
@@ -2137,7 +2143,7 @@ describe('OrderDialog — Zeilen aufspalten und zusammenführen (#699)', () => {
       expect(shape(component)).toEqual([[2, 'Käse']])
     })
 
-    it('„Alle Modifier" nach „alle n" spaltet nicht ab', () => {
+    it('„Alle Extras" nach „alle n" spaltet nicht ab', () => {
       const p = product('burger', { ui: ui(false), ingredientReferences: [ketchup()] } as never)
       const { component } = setup({ catalog: [p, cheese()] })
       component.increaseLineItem(p)
@@ -2150,7 +2156,7 @@ describe('OrderDialog — Zeilen aufspalten und zusammenführen (#699)', () => {
       expect(shape(component)).toEqual([[2, 'Käse']])
     })
 
-    it('im Hinzufügen-Ablauf gilt ein Extra aus „Alle Modifier" für alle Stück', () => {
+    it('im Hinzufügen-Ablauf gilt ein Extra aus „Alle Extras" für alle Stück', () => {
       const p = burger(true)
       const { component } = setup({ catalog: [p, cheese()] })
       component.multiplier = 3
@@ -3957,7 +3963,7 @@ describe('OrderDialog — ein Anpassen-Sheet für jedes Produkt (#1085)', () => 
     expect(component.customizeModel()?.empty).toBe(false)
   })
 
-  it('„Alle Modifier" blendet die Katalog-Modifier als Gruppe im Sheet ein und bucht sie unter dem Extra-Thema', () => {
+  it('„Alle Extras" blendet die Katalog-Modifier als Gruppe im Sheet ein und bucht sie unter dem Extra-Thema', () => {
     const { component } = setup({ catalog: [pizza(), cheese(), bacon()] })
     component.increaseLineItem(pizza())
     component.selectProduct(0)
@@ -3970,7 +3976,7 @@ describe('OrderDialog — ein Anpassen-Sheet für jedes Produkt (#1085)', () => 
 
     component.onCustomizeOptionIncreased({
       groupId: ALL_MODIFIERS_GROUP_ID,
-      groupName: 'Alle Modifier',
+      groupName: 'Alle Extras',
       productId: 'bacon',
     })
     const bacons = component.lineItems[0].modifiers.filter((m: { _id: string }) => m._id === 'bacon')
@@ -3989,14 +3995,14 @@ describe('OrderDialog — ein Anpassen-Sheet für jedes Produkt (#1085)', () => 
     ])
   })
 
-  it('ein Extra aus „Alle Modifier" bleibt sichtbar — nach dem Ausblenden und nach dem Wiederöffnen', () => {
+  it('ein Extra aus „Alle Extras" bleibt sichtbar — nach dem Ausblenden und nach dem Wiederöffnen', () => {
     const { component } = setup({ catalog: [schnitzel(), bacon()] })
     component.increaseLineItem(schnitzel())
     component.selectProduct(0)
     component.onCustomizeShowAllModifiers()
     component.onCustomizeOptionIncreased({
       groupId: ALL_MODIFIERS_GROUP_ID,
-      groupName: 'Alle Modifier',
+      groupName: 'Alle Extras',
       productId: 'bacon',
     })
 
@@ -4011,7 +4017,7 @@ describe('OrderDialog — ein Anpassen-Sheet für jedes Produkt (#1085)', () => 
 
     component.onCustomizeOptionDecreased({
       groupId: ALL_MODIFIERS_GROUP_ID,
-      groupName: 'Alle Modifier',
+      groupName: 'Alle Extras',
       productId: 'bacon',
     })
     expect(component.lineItems[0].modifiers).toEqual([])

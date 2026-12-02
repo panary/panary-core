@@ -15,11 +15,11 @@ type IngredientReference = OrderLineItem['ingredientReferences'][number]
 export const REMOVED_INGREDIENT_PREFIX = 'Ohne '
 
 /**
- * Gruppe „Alle Modifier" im Sheet (#1085): alle Modifier des Katalogs, die nicht schon in einer
+ * Gruppe „Alle Extras" im Sheet (#1085): alle Modifier des Katalogs, die nicht schon in einer
  * Optionsgruppe des Produkts stehen. Ersetzt das frühere Extras-Raster mit ABBRUCH-Taste.
  */
 export const ALL_MODIFIERS_GROUP_ID = 'all-modifiers'
-export const ALL_MODIFIERS_GROUP_NAME = 'Alle Modifier'
+export const ALL_MODIFIERS_GROUP_NAME = 'Alle Extras'
 /** Thema der Extras ohne Optionsgruppe — wie `_extraTopic` im Bestelldialog. */
 export const EXTRA_TOPIC = 'Extras'
 
@@ -64,7 +64,7 @@ export interface CustomizeModel {
   /** Kurzform der Anpassungen, z. B. „ohne Ketchup · 2× Käse". */
   summary: string
   canFinish: boolean
-  /** Ist die Gruppe „Alle Modifier" eingeblendet? */
+  /** Ist die Gruppe „Alle Extras" eingeblendet? */
   showingAllModifiers: boolean
   /** Weder abwählbare Zutaten noch Extras — das Sheet zeigt einen Leerzustand (#1085). */
   empty: boolean
@@ -149,9 +149,9 @@ function amountOf(lineItem: OrderLineItem, productId: string): number {
 }
 
 /**
- * `allModifiers` gesetzt = „Alle Modifier" ist eingeblendet. `product` ist bei einem Menü (BUNDLE)
+ * `allModifiers` gesetzt = „Alle Extras" ist eingeblendet. `product` ist bei einem Menü (BUNDLE)
  * `undefined`: Dessen Optionsgruppen sind Menüschritte, keine Extras. `extraTopic` ist das Thema, unter
- * dem „Alle Modifier" bucht — nur solche Modifier gelten als gebuchte Extras außerhalb der Produktgruppen,
+ * dem „Alle Extras" bucht — nur solche Modifier gelten als gebuchte Extras außerhalb der Produktgruppen,
  * nicht die Menüschritte eines Menüs.
  */
 export function buildCustomizeModel(
@@ -201,7 +201,7 @@ export function buildCustomizeModel(
     })
     .filter(group => group.options.length > 0)
 
-  // Gebuchte Extras außerhalb der Produktgruppen bleiben sichtbar, auch bei ausgeblendetem „Alle Modifier"
+  // Gebuchte Extras außerhalb der Produktgruppen bleiben sichtbar, auch bei ausgeblendetem „Alle Extras"
   // — sonst zeigte das Sheet nach dem Wiederöffnen „Keine Extras" und das Extra ließe sich nicht zurücknehmen.
   const inProductGroups = new Set(groups.flatMap(group => group.options.map(option => option.productId)))
   const booked = lineItem.modifiers

@@ -748,10 +748,21 @@ describe('Anpassen-Sheet — eine Ansicht für jedes Produkt (#1085)', () => {
     expect(empty.slice(0, empty.indexOf('</div>'))).toContain('data-testid="customize-empty"')
   })
 
-  it('schaltet „Alle Modifier" im Sheet um, statt in ein Raster zu wechseln', () => {
+  it('schaltet „Alle Extras" im Sheet um, statt in ein Raster zu wechseln', () => {
     expect(panel).toContain('[attr.aria-pressed]="m.showingAllModifiers"')
     expect(dialog).not.toContain("'Extras auswählen'")
     expect(dialog).not.toContain("'Alle Modifier anzeigen'")
+  })
+
+  it('beschriftet Taste und Leertext einheitlich mit „Extras“ (#1565)', () => {
+    expect(panel).toContain('>Alle Extras<')
+    expect(panel).toContain('>Extras</span>')
+    expect(panel).toContain('Im Katalog gibt es keine Extras')
+    expect(panel).toContain('unter „Alle Extras“')
+    expect(panel).toContain('im Admin den Produkttyp auf „Extra“ stellen')
+    for (const alt of ['Alle Modifier', 'keine Modifier', 'auf Modifier stellen', '>Modifier<']) {
+      expect(panel).not.toContain(alt)
+    }
   })
 })
 

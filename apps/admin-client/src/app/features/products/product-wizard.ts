@@ -137,9 +137,9 @@ interface ExistingProduct {
                   <li class="flex items-center gap-1.5">
                     <img src="assets/icons/icon-modifier.svg" alt="" class="w-4 h-4 inline-block" /><strong
                       class="text-ink"
-                      >Modifier</strong
+                      >Extra</strong
                     >
-                    — Zusatz/Extra (Extra Käse, Soße)
+                    — Zusatz (Extra Käse, Soße)
                   </li>
                   <li class="flex items-center gap-1.5">
                     <img src="assets/icons/icon-bundle.svg" alt="" class="w-4 h-4 inline-block" /><strong

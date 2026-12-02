@@ -185,7 +185,7 @@ const IDLE_INFO_TEXTS: ReadonlySet<string> = new Set([IDLE_INFO_TEXT, `${IDLE_IN
 const NOTICE_MS = 4000
 const NOTICE_DANGER_MS = 6000
 
-/** „Alle Modifier" bucht wie das frühere Extras-Raster unter dem allgemeinen Extra-Thema, nicht unter einer Optionsgruppe. */
+/** „Alle Extras" bucht wie das frühere Extras-Raster unter dem allgemeinen Extra-Thema, nicht unter einer Optionsgruppe. */
 function extraTopicOf(event: CustomizeOptionEvent): string | undefined {
   return event.groupId === ALL_MODIFIERS_GROUP_ID ? undefined : event.groupName
 }
@@ -434,7 +434,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly customizeScope = signal<CustomizeScope>('all')
   /** Nach der ersten Änderung ist der Umschalter fest — sonst müsste ein Split zurückgenommen werden. */
   readonly customizeScopeLocked = signal(false)
-  /** Blendet im Sheet die Gruppe „Alle Modifier" ein (#1085, vorher ein eigenes Raster). */
+  /** Blendet im Sheet die Gruppe „Alle Extras" ein (#1085, vorher ein eigenes Raster). */
   readonly customizeShowAll = signal(false)
   /**
    * Die Zeile, die gerade im Hinzufügen-Ablauf entstanden ist. Ihre Anpassung gilt für alle
@@ -1132,7 +1132,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Produkte einer Gruppe für das Raster — ohne die mit `ui.hideOnMainScreen` (#697). Das Feld
    * markiert Modifier, die nur innerhalb von Menüs und Optionsgruppen existieren; im Raster
-   * standen sie neben den Gerichten. Optionsgruppen, Anpassen-Panel und „Alle Modifier" lesen
+   * standen sie neben den Gerichten. Optionsgruppen, Anpassen-Panel und „Alle Extras" lesen
    * den Katalog direkt und zeigen sie weiter.
    */
   #gridProducts(groupId: string, groupExternalId?: string | null): ProductSchema[] {
@@ -1630,7 +1630,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.openCustomizePanel(line)
   }
 
-  /** „Alle Modifier" im Sheet: alle Modifier des Katalogs ohne die für diese Zeile ausgeschlossenen. */
+  /** „Alle Extras" im Sheet: alle Modifier des Katalogs ohne die für diese Zeile ausgeschlossenen. */
   #allModifiersFor(line: OrderLineItem): ProductSchema[] {
     return this.productService
       .extras()
@@ -1942,7 +1942,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.#closeCustomize()
   }
 
-  /** „Alle Modifier" im Sheet ein- und ausblenden — für Extras außerhalb der Optionsgruppen des Produkts. */
+  /** „Alle Extras" im Sheet ein- und ausblenden — für Extras außerhalb der Optionsgruppen des Produkts. */
   onCustomizeShowAllModifiers(): void {
     if (!this.#customizeLine) return
     this.customizeShowAll.update(shown => !shown)

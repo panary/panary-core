@@ -168,7 +168,10 @@ overrides:
   'nanoid': '^3.3.17'
   'minimatch@3': '^3.1.4'
   'minimatch@9': '^9.0.7'
-  'tar': '^7.5.21'
+  # EXAKT 7.5.21, kein Range: 7.5.22 und 7.5.23 tragen GHSA-25mm-r35j-6hgm (>= 7.5.22, < 8.0.0, Fix erst 8.0.0),
+  # 7.5.21 ist die letzte 7.x ohne Fund. Der Pin faellt weg, sobald 8.0.0 reif ist (publiziert 2026-11-28,
+  # Karenz bis 2026-12-05) und @capacitor/cli damit laeuft; dann '^8.0.0' (panary/panary-core#1560).
+  'tar': '7.5.21'
   'lodash': '^4.18.0'
   'socket.io-parser': '^4.2.7'
   'picomatch@2': '^2.3.2'

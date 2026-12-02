@@ -25,7 +25,8 @@
 # docs/security/osv-befund-2026-11-18-picomatch-chrono.md,
 # docs/security/osv-befund-2026-11-24-url-cookie.md,
 # docs/security/osv-befund-2026-11-27-glob-minimatch-frist.md,
-# docs/security/osv-befund-2026-12-01-engine-io-cross-spawn.md.
+# docs/security/osv-befund-2026-12-01-engine-io-cross-spawn.md,
+# docs/security/osv-befund-2026-12-02-ws-terser-minimatch.md.
 
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"  # glob: Advisory vom 2026-10-30 (CVSS 6.3)
@@ -36,6 +37,11 @@ reason = "Kein Override moeglich: Fix liegt nur in der Major-Version 14 (>= 14.0
 id = "GHSA-g3hv-75wg-m249"  # minimatch: Advisory vom 2026-10-30 (CVSS 6.9), Range seit 2026-11-05 >= 7.0.0, < 11.0.1
 ignoreUntil = 2027-01-08
 reason = "Kein Override moeglich: Fix nur in Major 11 (11.0.1+), betroffen sind minimatch 9.0.9 (glob 10.5.0, mocha), 10.2.5 (nx, @nx/devkit, @nx/jest 23.3.1) und 10.2.6 (glob 13.0.7, test-exclude, nodemon, typescript-estree 8.71/8.72); 3.1.5 und 5.1.9 liegen seit der Eingrenzung ausserhalb. minimatch 11 entfernt makeRe und fuellt Minimatch#set mit Matcher-Objekten statt RegExp: nx 23.3.1 ruft minimatch.makeRe auf (TypeError), glob 10/13 pruefen set-Elemente per instanceof RegExp (still falsche Treffer). Stand 2026-11-27: nx 24.0.7 (2026-11-25) und 24.1.0 (2026-11-27) ziehen minimatch 11.0.8, typescript-estree 8.74 zieht ^11.0.1; der nx-Teil ist an das Major-Update nx 24 gebunden (Karenz bis 2026-12-02 bzw. 2026-12-04). Weiter blockierend sind mocha 12.0.3, test-exclude 8.0.0 und @jest/reporters 30.5.2, die an minimatch ^10.2.2 bzw. glob 13 haengen. Nur Dev-Abhaengigkeit (pnpm why minimatch --prod ist leer), nicht im Edge-Image; die Muster stammen aus der eigenen Werkzeug-Konfiguration, nie aus fremdem Input. Eingetragen 2026-10-31 (panary/panary-core#1230), Begruendung 2026-11-09 erneuert (docs/security/osv-befund-2026-11-09-minimatch-11-blockiert.md), Frist 2026-11-27 verlaengert (docs/security/osv-befund-2026-11-27-glob-minimatch-frist.md); entfernen, sobald nx minimatch >= 11.0.1 zieht und kein Konsument mehr glob < 14 aufloest."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"  # minimatch: minimatch.escape() liefert mehr oder weniger als die woertliche Eingabe (MODERATE, CVSS 5.4), Range >= 7.4.0, < 11.0.8, veroeffentlicht 2026-12-01
+ignoreUntil = 2027-01-08
+reason = "Gleiche Lage wie GHSA-g3hv-75wg-m249: Fix nur in Major 11 (11.0.8), betroffen sind minimatch 9.0.9 (glob 10.5.0, mocha), 10.2.5 (nx, @nx/devkit, @nx/jest 23.3.1) und 10.2.6 (glob 13.0.7, test-exclude, nodemon, typescript-estree); 11.0.9 liegt ausserhalb, 3.1.5 und 5.1.9 ebenso. Ein Override auf Major 11 bricht die Konsumenten: minimatch 11 entfernt makeRe und fuellt Minimatch#set mit Matcher-Objekten statt RegExp, nx 23.3.1 ruft minimatch.makeRe auf (TypeError), glob 10/13 pruefen set-Elemente per instanceof RegExp (still falsche Treffer). Nur Dev-Abhaengigkeit (pnpm why minimatch --prod ist leer), nicht im Edge-Image; minimatch.escape() wird dort mit Mustern aus der eigenen Werkzeug-Konfiguration aufgerufen, nie mit fremdem Input. Eingetragen 2026-12-02 (panary/panary-core#1560, Pendant panary/panary-cloud#2364, Michaels Entscheidung vom 2026-12-02), Frist wie das Geschwister-Advisory; entfernen, sobald nx minimatch >= 11.0.8 zieht und kein Konsument mehr glob < 14 aufloest (docs/security/osv-befund-2026-12-02-ws-terser-minimatch.md)."
 
 [[IgnoredVulns]]
 id = "GHSA-qxr8-q827-836c"  # glob: ignore-Muster ohne braceExpandMax-Grenze (MEDIUM, CVSS 6.3), Range >= 13.0.5, < 14.0.6, veroeffentlicht 2026-12-01

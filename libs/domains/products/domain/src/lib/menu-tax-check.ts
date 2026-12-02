@@ -1,5 +1,5 @@
 import type { Product } from './product.schema'
-import { menuOptionGroupSlot } from './menu-option-group-slot'
+import { menuOptionGroupKind } from './menu-option-group-slot'
 
 /**
  * Prüft die Steuer-Konfiguration eines Menüs nach festen Regeln (core#1455). Die Regeln beschreiben die Rechnung
@@ -145,7 +145,7 @@ export function checkMenuTax(input: MenuTaxCheckInput): MenuTaxFinding[] {
   for (const r of resolved) {
     const deviates = ratesDiffer(r.product, menu)
     // Regel 1: Die Kasse bucht die Wahl als Extra, ein Extra läuft immer zum Satz der Zeile.
-    if (menuOptionGroupSlot(r.group.name) === null && deviates && (r.product.price || 0) > 0) {
+    if (menuOptionGroupKind(r.group) === 'extra' && deviates && (r.product.price || 0) > 0) {
       const single =
         r.group.minSelections > 0 &&
         r.group.maxSelections === 1 &&

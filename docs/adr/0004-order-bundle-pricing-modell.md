@@ -160,7 +160,8 @@ ergäben also zwei Komponenten und einen höheren Betrag als der Slot. Die Prüf
 [ADR 0072](0072-menue-steuerregeln-als-feste-pruefung.md) (core#1455) fangen diese Konfiguration nicht ab; eine
 achte Regel dafür braucht die Bestätigung von Michael.
 Die Zuordnung zu Beilage oder Getränk hängt am Gruppennamen. Eine anders benannte Gruppe bucht ihre Wahl
-als Modifier und bleibt am Satz der Zeile; die Prüfung solcher Konfigurationen ist core#1455.
+als Modifier und bleibt am Satz der Zeile; die Prüfung solcher Konfigurationen ist core#1455. Seit
+[ADR 0073](0073-art-einer-optionsgruppe-statt-namenserkennung.md) kann die Gruppe ihre Art im Feld `kind` tragen; der Name gilt nur noch, wo das Feld fehlt.
 
 ### Beispiel — Festpreis-Menü „Hamburger 100gr" (7,00 € fix, take-out)
 

@@ -183,3 +183,29 @@ describe('productSchema', () => {
     expect(productSchema.required).not.toContain('labeling')
   })
 })
+
+describe('optionGroups[].kind — Art der Gruppe (core#1569)', () => {
+  const validateData = compile(productDataSchema)
+  const group = (extra: Record<string, unknown> = {}) => ({
+    id: '01927d4f-3c2e-7b6a-9a1f-1ce0a8a5d7e6',
+    name: 'Salat',
+    minSelections: 1,
+    maxSelections: 1,
+    freeQuantity: 0,
+    options: [],
+    ...extra,
+  })
+
+  it('ist optional — Gruppen ohne Feld bleiben gültig', () => {
+    expect(validateData(productData({ optionGroups: [group()] }))).toBe(true)
+  })
+
+  it.each(['side', 'drink', 'extra'])('akzeptiert %s', kind => {
+    expect(validateData(productData({ optionGroups: [group({ kind })] }))).toBe(true)
+  })
+
+  it('lehnt andere Werte ab (auch sauce, das nur die Rolle an der Bestellzeile kennt)', () => {
+    expect(validateData(productData({ optionGroups: [group({ kind: 'sauce' })] }))).toBe(false)
+    expect(validateData(productData({ optionGroups: [group({ kind: '' })] }))).toBe(false)
+  })
+})

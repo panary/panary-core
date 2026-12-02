@@ -185,6 +185,18 @@ describe('Aufschlag einer Menü-Komponente (surcharge, #1452)', () => {
   })
 })
 
+describe('lineComponentSchema — optionGroupName (core#1569)', () => {
+  it('validiert mit und ohne Feld', () => {
+    expect(Value.Check(lineComponentSchema, modifier(1))).toBe(true)
+    expect(Value.Check(lineComponentSchema, { ...modifier(1), optionGroupName: 'Salat' })).toBe(true)
+  })
+
+  it('lehnt einen Namen über 120 Zeichen und einen Nicht-String ab', () => {
+    expect(Value.Check(lineComponentSchema, { ...modifier(1), optionGroupName: 'x'.repeat(121) })).toBe(false)
+    expect(Value.Check(lineComponentSchema, { ...modifier(1), optionGroupName: 7 })).toBe(false)
+  })
+})
+
 describe('genericLineItemSchema / lineComponentSchema bleiben bei minimum 0', () => {
   // Negative Mengen und Preise haben nur auf Modifier-Ebene eine Bedeutung
   // (OHNE-Marker bzw. konfigurierter Abzug). Auf Hauptartikel und

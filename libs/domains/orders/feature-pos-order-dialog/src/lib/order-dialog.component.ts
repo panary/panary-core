@@ -46,7 +46,7 @@ interface CartSnapshot {
 }
 
 import { ProductGroup, ProductGroupService } from '@panary/product-groups/data-access'
-import { ItemType, menuOptionGroupSlot, ProductSchema } from '@panary/products/domain'
+import { ItemType, menuOptionGroupKind, ProductSchema } from '@panary/products/domain'
 import { ProductService } from '@panary/products/data-access'
 import {
   calculateArticlePrice,
@@ -2667,8 +2667,9 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const genericItem = this.#bundleFlow.toGenericLineItem(selected)
 
-    // Speichern basierend auf Gruppen-Name
-    const slot = menuOptionGroupSlot(group.name)
+    // Platz nach Art der Gruppe (Feld `kind`, sonst am Namen erkannt); `extra` läuft als Modifier
+    const kind = menuOptionGroupKind(group)
+    const slot = kind === 'extra' ? null : kind
     const isSlotGroup = slot !== null
     // Aufschlag der Wahl beim Buchen festschreiben (core#1454, ADR 0071): am Legacy-Slot und an der Komponente
     // derselbe Wert. Bei FIXED_PROPORTIONAL ist alles im Festpreis enthalten, dort wird nichts gestempelt.

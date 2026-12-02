@@ -71,6 +71,16 @@ describe('Regel 1 — Extra-Gruppe mit abweichendem Satz', () => {
     expect(finding.recommendation).toBe('MOVE_OPTION_TO_OWN_SIDE_OR_DRINK_GROUP')
   })
 
+  it('kind side oder drink: keine Warnung, auch wenn der Name nichts verrät (core#1569)', () => {
+    expect(check({ optionGroups: [group(1, 'Salat', [11], { kind: 'side' })] }, [cola])).toEqual([])
+    expect(check({ optionGroups: [group(1, 'Dazu', [11], { kind: 'drink' })] }, [cola])).toEqual([])
+  })
+
+  it('kind extra schlägt den Namen: Gruppe „Beilage“ mit abweichendem Satz warnt weiter', () => {
+    const [finding] = check({ optionGroups: [group(1, 'Beilage', [11], { kind: 'extra' })] }, [cola])
+    expect(finding).toMatchObject({ rule: 1, code: 'EXTRA_GROUP_RATE_DIFFERS', groupId: ID(901), productId: ID(11) })
+  })
+
   it('trifft nicht: Gruppe heißt Getränk (die Kasse bucht sie als Komponente mit eigenem Satz)', () => {
     expect(check({ optionGroups: [group(1, 'Getränk', [11])] }, [cola])).toEqual([])
   })

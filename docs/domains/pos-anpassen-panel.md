@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: POS-Anpassen-Panel — Zutaten abwählen, Extras hinzufügen
-description: 'Beim Antippen eines Produkts mit ui.showOptionsAuto (oder über „Anpassen“ an jeder Warenkorb-Position) zeigt der Bestelldialog ein Sheet über Raster und Ziffernleiste mit abwählbaren Zutaten, Extras je Optionsgruppe und „Alle Modifier“; ohne beides mit Leerzustand. Das alte Extras-Raster ist seit core#1085 entfallen.'
+description: 'Beim Antippen eines Produkts mit ui.showOptionsAuto (oder über „Anpassen“ an jeder Warenkorb-Position) zeigt der Bestelldialog ein Sheet über Raster und Ziffernleiste mit abwählbaren Zutaten, Extras je Optionsgruppe und „Alle Extras“; ohne beides mit Leerzustand. Das alte Extras-Raster ist seit core#1085 entfallen.'
 tags: [orders, pos, products]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-10-25T22:20:00Z }
@@ -130,8 +130,8 @@ Modifier sortiert und je Id/Preis/`topic`/`pricingMode`/Abwahl summiert, dazu de
 | Kopf | Produktname, Umschalter „1 Stück \| alle n" (seit #795 neben dem Titel) bzw. „gilt für n×", Zusammenfassung einzeilig („ohne Ketchup · 2× Käse") | Umschalter nur vor der ersten Änderung |
 | Zutaten | jede `isRemovable`-Zutat als Chip, Name aus `displayName` vor `ingredientName` | Tipp schaltet „drin" ↔ „ohne" (rot, durchgestrichen, Preis-Effekt) |
 | Extras | je Optionsgruppe Karten mit Name, Aufpreis, `−` Menge `+`, seit #795 spaltenweise (erst untereinander, dann rechts weiter) | Plus gesperrt bei `maxSelections`, Minus bei Menge 0 |
-| Leerzustand | nur ohne Zutaten und Extras: „Keine Extras hinterlegt" mit Hinweis auf „Alle Modifier" (core#1085) | — |
-| Fuß | Abbrechen · Alle Modifier (Umschalter) · (an einer Kombinations-Position) n herauslösen · Fertig; unter 42rem Panelbreite kompakt | Fertig gesperrt („Noch n wählen"), solange `minSelections` fehlt |
+| Leerzustand | nur ohne Zutaten und Extras: „Keine Extras hinterlegt" mit Hinweis auf „Alle Extras" (core#1085) | — |
+| Fuß | Abbrechen · Alle Extras (Umschalter) · (an einer Kombinations-Position) n herauslösen · Fertig; unter 42rem Panelbreite kompakt | Fertig gesperrt („Noch n wählen"), solange `minSelections` fehlt |
 
 - **`maxSelections: 0`** gilt als unbegrenzt.
 - Eine Option, deren Produkt kein Modifier ist, steht mit Warnhinweis da und lässt sich nicht
@@ -154,7 +154,7 @@ Modifier sortiert und je Id/Preis/`topic`/`pricingMode`/Abwahl summiert, dazu de
   Minus buchen ohnehin auf die Zeile des Panels, nie auf die gerade markierte.
 - **Änderungen von außen** kommen im Panel an: Menge per Steuerleiste oder Undo zieht „gilt für n×"
   nach, und das Löschen der Zeile schließt das Panel.
-- **Alle Modifier** blendet seit core#1085 eine Gruppe „Alle Modifier" im Sheet ein und wieder aus
+- **Alle Extras** blendet seit core#1085 eine Gruppe „Alle Extras" im Sheet ein und wieder aus
   (`aria-pressed`): alle Katalog-Modifier ohne die für diese Zeile ausgeschlossenen
   (`excludedButtons`/`excludedSubButtons`) und ohne die, die schon in einer Optionsgruppe des Produkts
   stehen (sonst zählte ihre Menge in beiden Gruppen). Unbegrenzt, gebucht unter dem allgemeinen

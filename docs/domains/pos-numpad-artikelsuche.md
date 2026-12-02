@@ -28,7 +28,7 @@ Folgeansicht wie im Raster).
 `ui.hideOnMainScreen` sind Modifier, die nur in Menüs und Optionsgruppen existieren (#697); als
 eigenständiger Artikel würden sie über die Nummer sonst doch gebucht. Die Regel steht im Dialog
 neben `#gridProducts` (`#numpadProducts`), nicht im Service — Anpassen-Panel, Optionsgruppen und
-„Alle Modifier" lesen den Katalog weiter ungefiltert.
+„Alle Extras" lesen den Katalog weiter ungefiltert.
 
 **Doppelte Nummer:** Die Artikelnummer ist im Katalog nicht eindeutig erzwungen. Früher nahm
 `ProductService.findProductByIndex` per `.find` den ersten Treffer, und die Reihenfolge im Cache

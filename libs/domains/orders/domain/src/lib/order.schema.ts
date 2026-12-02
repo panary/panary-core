@@ -233,6 +233,9 @@ export const lineComponentSchema = Type.Intersect([
   menuComponentSurchargeSchema,
   Type.Object({
     optionGroupId: Type.Optional(Type.String({ format: 'uuid' })),
+    // Name der Gruppe zum Buchungszeitpunkt (Snapshot, wie Preis und Steuer): Anzeige und Bon lesen ihn hier statt
+    // im Katalog nachzuschlagen. Schreibt noch niemand (core#1568, Schritt Kasse).
+    optionGroupName: Type.Optional(Type.String({ maxLength: 120 })),
     // 'main' = Hauptgericht eines Bundles (trägt bei FIXED_PROPORTIONAL sein
     // Normalpreis-Gewicht); übrige Rollen gruppieren in Bon/UI.
     role: Type.Optional(StringEnum(['main', 'drink', 'side', 'sauce', 'extra'])),

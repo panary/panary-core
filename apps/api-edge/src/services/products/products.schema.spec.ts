@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { HookContext } from '../../declarations'
-import { productsPatchResolver } from './products.schema'
+import { productsDataValidator, productsPatchResolver } from './products.schema'
 
 const externalContext = { params: { provider: 'rest' } } as unknown as HookContext
 const internalContext = { params: {} } as unknown as HookContext
@@ -68,5 +68,41 @@ describe('productsPatchResolver — Schutz server-verwalteter Felder', () => {
 
     expect(typeof result['updatedAt']).toBe('string')
     expect(Object.keys(result)).toEqual(['updatedAt'])
+  })
+})
+
+describe('productsDataValidator — Art einer Optionsgruppe (core#1569)', () => {
+  const data = (kind?: string) => ({
+    name: 'Burger-Menü',
+    acronym: 'BM',
+    price: 8,
+    taxInside: 7,
+    taxOutside: 7,
+    tenantId: '01931d80-0000-7000-8000-000000000003',
+    locationId: '01931d80-0000-7000-8000-000000000004',
+    optionGroups: [
+      {
+        id: '01931d80-0000-7000-8000-000000000010',
+        name: 'Salat',
+        minSelections: 1,
+        maxSelections: 1,
+        freeQuantity: 0,
+        options: [],
+        ...(kind ? { kind } : {}),
+      },
+    ],
+  })
+
+  it('lässt ein Produkt mit `kind` an einer Gruppe unverändert durch', async () => {
+    const result = (await productsDataValidator(data('side') as never, {} as never)) as ReturnType<typeof data>
+    expect(result.optionGroups[0]).toMatchObject({ name: 'Salat', kind: 'side' })
+  })
+
+  it('lässt ein Produkt ohne `kind` durch', async () => {
+    await expect(productsDataValidator(data() as never, {} as never)).resolves.toBeDefined()
+  })
+
+  it('lehnt einen unbekannten Wert ab', async () => {
+    await expect(productsDataValidator(data('sauce') as never, {} as never)).rejects.toThrow()
   })
 })

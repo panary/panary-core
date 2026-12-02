@@ -50,6 +50,8 @@ interface OptionGroup {
   /** Vom Formular nicht bearbeitet, aber durchgereicht: `HIGHEST` rechnet die Kasse nur mit dem teuersten Artikel. */
   pricingMode?: 'SUM' | 'HIGHEST'
   uiMode?: 'GRID' | 'LIST' | 'MODAL'
+  /** Art der Gruppe (Beilage, Getränk, Extra); die Prüfung und die Kasse lesen sie. Noch kein Eingabefeld (core#1568). */
+  kind?: 'side' | 'drink' | 'extra'
 }
 
 interface MinimalProduct {
@@ -764,6 +766,7 @@ export class ProductFormComponent implements OnInit {
           maxSelections: Number(g.maxSelections) || 1,
           freeQuantity: Number(g.freeQuantity) || 0,
           ...(g.pricingMode ? { pricingMode: g.pricingMode } : {}),
+          ...(g.kind ? { kind: g.kind } : {}),
           options: g.options.filter(o => o.productId).map(o => ({ productId: o.productId })),
         })),
       },
@@ -1169,6 +1172,7 @@ export class ProductFormComponent implements OnInit {
         freeQuantity: g.freeQuantity ?? 0,
         ...(g.pricingMode ? { pricingMode: g.pricingMode } : {}),
         ...(g.uiMode ? { uiMode: g.uiMode } : {}),
+        ...(g.kind ? { kind: g.kind } : {}),
         options: Array.isArray(g.options)
           ? g.options.map((o: any) => ({
               productId: o.productId || '',

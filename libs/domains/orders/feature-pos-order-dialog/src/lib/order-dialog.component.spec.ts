@@ -4395,6 +4395,25 @@ describe('OrderDialog — Modifier je Menü-Komponente (#1127)', () => {
     expect(mods(component)).toEqual([['Mayo', POMMES]])
   })
 
+  it('bucht eine Gruppe „Salat“ mit kind side in den Beilagen-Platz (core#1569)', () => {
+    const { component } = setup({ catalog: [menu(), salat()] })
+    component.increaseLineItem(menu())
+
+    component['selectOptionGroupItem'](salat(), { id: 'g-salat', name: 'Salat', kind: 'side' }, menu())
+
+    expect(component.lineItems[0].menuSideDish?.name).toBe('Salat')
+  })
+
+  it('bucht eine Gruppe „Beilage“ mit kind extra als Modifier, nicht in den Beilagen-Platz (core#1569)', () => {
+    const { component } = setup({ catalog: [menu(), mayo()] })
+    component.increaseLineItem(menu())
+
+    component['selectOptionGroupItem'](mayo(), { id: 'g-extra', name: 'Beilage', kind: 'extra' }, menu())
+
+    expect(component.lineItems[0].menuSideDish ?? null).toBeNull()
+    expect(mods(component)).toEqual([['Mayo', undefined]])
+  })
+
   it('nimmt die zugeordneten Modifier mit, wenn die Beilage ersetzt wird', () => {
     const { component } = setup({ catalog: [menu(), pommes(), salat(), mayo(), cola()] })
     component.increaseLineItem(menu())

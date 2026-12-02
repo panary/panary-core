@@ -14,3 +14,22 @@ export function menuOptionGroupSlot(groupName: string | null | undefined): MenuO
   if (name.includes('getränk') || name.includes('drink')) return 'drink'
   return null
 }
+
+/**
+ * Art einer Optionsgruppe: `side` (Beilage), `drink` (Getränk) oder `extra` (alles andere, läuft an der Kasse als
+ * Modifier). Entspricht dem Feld `kind` an `optionGroupSchema`.
+ */
+export type MenuOptionGroupKind = 'side' | 'drink' | 'extra'
+
+/**
+ * Wirksame Art einer Gruppe: das Feld `kind`, wenn gesetzt, sonst die Erkennung am Namen (`menuOptionGroupSlot`,
+ * `null` wird `extra`). Kasse und Steuerprüfung gehen beide hierüber, damit sie dieselbe Gruppe gleich lesen
+ * (ADR 0072, Entscheidung 3). Ein unbekannter Wert in `kind` (neuerer Stand, anderes System) zählt als nicht gesetzt.
+ */
+export function menuOptionGroupKind(
+  group: { name?: string | null; kind?: string | null } | null | undefined,
+): MenuOptionGroupKind {
+  const kind = group?.kind
+  if (kind === 'side' || kind === 'drink' || kind === 'extra') return kind
+  return menuOptionGroupSlot(group?.name) ?? 'extra'
+}

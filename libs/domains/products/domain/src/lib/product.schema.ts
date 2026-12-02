@@ -21,6 +21,10 @@ const optionGroupSchema = Type.Object({
   maxSelections: Type.Integer({ default: 1, minimum: 0 }), // 1 = radio buttons, >1 = checkboxes
   freeQuantity: Type.Integer({ default: 0, minimum: 0 }), // Replaces 'freeSaucesQuantity' (e.g., the first 2 are free)
 
+  // Art der Gruppe im Menü: Beilage, Getränk oder Extra. Fehlt das Feld, erkennt `menuOptionGroupKind` die Art
+  // am Namen (wie bisher). Der Name ist dann reine Anzeige.
+  kind: Type.Optional(StringEnum(['side', 'drink', 'extra'])),
+
   // Display type in the cash register
   uiMode: Type.Optional(StringEnum(['GRID', 'LIST', 'MODAL'])),
 

@@ -94,15 +94,15 @@ describe('productsDataValidator — Art einer Optionsgruppe (core#1569)', () => 
   })
 
   it('lässt ein Produkt mit `kind` an einer Gruppe unverändert durch', async () => {
-    const result = (await productsDataValidator(data('side') as never, {} as never)) as ReturnType<typeof data>
+    const result = (await productsDataValidator(data('side') as never)) as ReturnType<typeof data>
     expect(result.optionGroups[0]).toMatchObject({ name: 'Salat', kind: 'side' })
   })
 
   it('lässt ein Produkt ohne `kind` durch', async () => {
-    await expect(productsDataValidator(data() as never, {} as never)).resolves.toBeDefined()
+    await expect(productsDataValidator(data() as never)).resolves.toBeDefined()
   })
 
   it('lehnt einen unbekannten Wert ab', async () => {
-    await expect(productsDataValidator(data('sauce') as never, {} as never)).rejects.toThrow()
+    await expect(productsDataValidator(data('sauce') as never)).rejects.toThrow()
   })
 })

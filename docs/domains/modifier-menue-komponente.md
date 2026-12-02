@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: Modifier je Menü-Komponente (componentExternalId)
-description: 'Wie ein Modifier, der im Bestelldialog zu einer Menü-Komponente gewählt wurde (Mayonnaise zur Pommes), diese Zuordnung als componentExternalId trägt, wie groupModifiersByComponent sie für Bon-Karte, Warenkorb, Historie und Druck auflöst und warum Preis, Steuer, Verbrauch und Bestandsbestellungen unverändert bleiben. Dazu die Prüfung der Steuer-Konfiguration eines Menüs und ihre Anzeige im Edge-Admin.'
+description: 'Wie ein Modifier, der im Bestelldialog zu einer Menü-Komponente gewählt wurde (Mayonnaise zur Pommes), diese Zuordnung als componentExternalId trägt, wie menuPartsOf und groupModifiersByMenuPart sie für Bon-Karte, Warenkorb, Historie und Druck auflösen und warum Preis, Steuer, Verbrauch und Bestandsbestellungen unverändert bleiben. Dazu die Prüfung der Steuer-Konfiguration eines Menüs und ihre Anzeige im Edge-Admin.'
 tags: [orders, pos, printing, sync, products, tax]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-10-26T21:50:00Z }
@@ -76,7 +76,26 @@ Zeile überhaupt zugeordnete Modifier trägt.
 - **Druck** (`order-receipt.renderer.ts`, `full` und `kitchen`): Trägt ein Menü zugeordnete Modifier, druckt es
   Burger → Burger-Modifier → Beilage → deren Modifier (zwei Zeichen weiter eingerückt, Preisspalte unverändert) →
   Getränk → deren Modifier. Ohne Zuordnung bleibt die Bestandsreihenfolge: Komponenten, dann alle Modifier.
-- `components[]` druckt weder Karte noch Bon; beide rufen den Helfer mit `{ components: false }`.
+- Karte, Warenkorb, Historie und Bon lesen seit [core#1570](https://github.com/panary/panary-core/issues/1570) nicht
+  mehr die festen Slots, sondern `menuPartsOf` und `groupModifiersByMenuPart` (siehe unten); `groupModifiersByComponent`
+  bleibt für Leser, die `components[]` selbst ausgeben (Cloud-Admin).
+
+### Bestandteile eines Menüs (`menuPartsOf`)
+
+`menuPartsOf(line)` (`menu-parts.ts`, `@panary/orders/domain`) liefert die Beilagen und Getränke einer Zeile als Liste,
+je mit `role`, `name`, `groupName` (Snapshot `optionGroupName`), `externalId` und der Komponente für den Aufschlag:
+
+1. `components[]` mit `role` `side`/`drink` in Bestellreihenfolge,
+2. dazu der Legacy-Slot (`menuSideDish`, `menuDrink`), den keine solche Komponente mit gleicher `externalId` und Rolle
+   abdeckt (Beilagen-Slot davor, Getränke-Slot dahinter). Eine Wahl, die Slot **und** Komponente trägt (Normalfall seit
+   core#1450), erscheint genau einmal; ein Menü mit zwei Beilagen-Gruppen zeigt beide.
+
+Komponenten mit `main`, `sauce` oder `extra` sind keine Bestandteile; ihre Extras bleiben am Hauptartikel.
+`groupModifiersByMenuPart(line)` hängt die Modifier über `componentExternalId` an den ersten Bestandteil mit dieser
+`externalId`, der Rest bleibt in `main`. Der Warenkorb setzt vor die Zeile `optionGroupName`, sonst „Beilage“ bzw.
+„Getränk“, und zeigt „ohne“, wenn die Zeile keinen Bestandteil der Art trägt; „Offen“, Verlauf und Bon geben nur den Namen
+aus. Die Rolle einer Komponente setzt das Buchen weiter aus dem Gruppennamen (`roleFromGroupName`), bis die Kasse auf
+`kind` umgestellt ist (core#1572).
 
 - **Warenkorb des Bestelldialogs** (`order-dialog.component.html`, core#1218): `modifierGroups` ruft den Helfer mit
   `{ components: false }`. Hauptartikel-Extras stehen direkt unter dem Artikel, Beilage- und Getränk-Extras eine Stufe

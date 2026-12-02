@@ -1,14 +1,14 @@
 ---
 type: Report
-title: OSV-Befund 2026-12-02 — ws, terser und tar gehoben, minimatch (GHSA-c859) befristet ignoriert
-description: Am 2026-12-01 erschienen Advisories, die den Scan auf core rot machen — ws (GHSA-37g9-w4hg-h9qr, HIGH, Prod-Pfad), terser (GHSA-6jpm-p5cq-9q44, nur Build) und tar (GHSA-25mm-r35j-6hgm, HIGH, nur Dev) sind per Override behoben, minimatch (GHSA-c859-jr93-m5j4, nur Dev) ist bis 2027-01-08 befristet ignoriert, weil der Fix nur in Major 11 liegt und nx 23 daran bricht.
+title: OSV-Befund 2026-12-02 — ws und terser gehoben, minimatch (GHSA-c859) befristet ignoriert, tar offen
+description: Am 2026-12-01 erschienen Advisories, die den Scan auf core rot machen — ws (GHSA-37g9-w4hg-h9qr, HIGH, Prod-Pfad) und terser (GHSA-6jpm-p5cq-9q44, nur Build) sind per Override behoben, minimatch (GHSA-c859-jr93-m5j4, nur Dev) ist bis 2027-01-08 befristet ignoriert, tar (GHSA-25mm-r35j-6hgm und weitere, nur Dev) bleibt offen, bis tar 8 nach der Karenz am 2026-12-05 gehoben werden kann.
 tags: [security, supply-chain, dependencies]
 status: stable
 stale_after: 2026-12-20
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-02T00:00:00.000Z }
 ---
 
-# OSV-Befund 2026-12-02 — ws, terser und tar gehoben, minimatch befristet ignoriert
+# OSV-Befund 2026-12-02 — ws und terser gehoben, minimatch befristet ignoriert, tar offen
 
 ## Auslöser
 
@@ -45,22 +45,20 @@ Der Eintrag steht in `osv-scanner.toml` (Pendant panary/panary-cloud#2364). Er l
 für die Dev-Abhängigkeit: `pnpm why minimatch --prod` ist leer, das Edge-Image trägt minimatch nicht. Er wird entfernt, sobald nx
 minimatch >= 11.0.8 zieht und kein Konsument mehr glob < 14 auflöst.
 
-## tar (GHSA-25mm-r35j-6hgm): per exaktem Override auf 7.5.21 behoben
+## tar (GHSA-25mm-r35j-6hgm): offen bis 2026-12-05
 
 Das Advisory betrifft `>= 7.5.22, < 8.0.0` (`UnpackSync` beendet die synchrone Extraktion nach einem fehlgeschlagenen
-Eintrag nicht, HIGH, nur Verfügbarkeit); der Fix liegt erst in 8.0.0. Der Override `tar: ^7.5.21` löste auf 7.5.23 auf.
+Eintrag nicht, HIGH, nur Verfügbarkeit); der Fix liegt erst in 8.0.0. Der Override `tar: ^7.5.21` löst auf 7.5.23 auf.
 tar hängt in core allein an `@capacitor/cli` (Root-devDependency): `pnpm why tar --prod` ist leer, das Edge-Image entfernt
 devDependencies mit `pnpm prune --prod`, der Tauri-POS ist Rust. cloud hat keinen tar-Eintrag in seinen Lockfiles.
 
-Entscheidung (Michael, 2026-12-02): Override exakt auf `7.5.21`, der letzten 7.x ohne Fund. Das lockert kein Gate.
-Gemessen im Worktree:
+**Ein Rückschritt auf 7.5.21 hilft nicht.** Die Annahme, 7.5.21 sei die letzte 7.x ohne Fund, war falsch: Der Scan
+(`node scripts/security-scan.mjs --max-severity=high`) meldet auf `tar@7.5.21` selbst 13 HIGH und 1 MEDIUM, alle mit Fix
+8.0.0 (unter anderem GHSA-3wwj-8j6r-q339, GHSA-wpwg-r92p-fjjh, GHSA-p96f-8xj2-g85p). Ein exakter Pin hätte den Befund
+vergrößert statt behoben. Installation (`ERR_PNPM_TRUST_DOWNGRADE` blieb aus) und `pnpm exec cap sync android` liefen mit
+7.5.21 durch; das ändert am Scan-Ergebnis nichts. Der Override bleibt deshalb unverändert auf `^7.5.21`.
 
-- `pnpm install --no-frozen-lockfile` lief ohne `ERR_PNPM_TRUST_DOWNGRADE` (7.5.21 liegt außerhalb von
-  `trustPolicyIgnoreAfter`, die Version wird nicht auf Trust-Downgrade geprüft).
-- Das Lockfile hat nur noch `tar@7.5.21`, `pnpm why tar` zeigt den einen Pfad über `@capacitor/cli@8.6.2`.
-- `pnpm exec cap sync android` in `apps/pos-client` läuft durch (mit einer Platzhalter-`index.html`, ohne Web-Build). Der
-  Capacitor-CLI nutzt tar nur in `util/spm.js` und `util/template.js`; `sync` berührt es nicht. Ein Entpacken eines Archivs mit
-  dem geladenen tar 7.5.21 funktioniert.
-
-Der Pin fällt weg, sobald tar 8.0.0 reif ist (publiziert 2026-11-28, Karenz bis 2026-12-05) und `@capacitor/cli`
-(deklariert `^7.5.3`) damit läuft; dann `^8.0.0`.
+Entscheidung (Michael, 2026-12-02): **kein Ignore für tar.** Der Scan bleibt in core wegen tar rot, bis tar 8.0.0 reif ist
+(publiziert 2026-11-28, `minimumReleaseAge` 7 Tage, reif ab 2026-12-05). Dann folgt ein zweiter PR mit dem Override
+`tar: ^8.0.0`, einer Prüfung von `pnpm exec cap sync android` (`@capacitor/cli` deklariert `^7.5.3`, ob es mit tar 8 läuft,
+ist ungeprüft) und der Entfernung dieses Hinweises; er schließt panary/panary-core#1560.

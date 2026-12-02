@@ -142,11 +142,11 @@ export interface CustomizeOptionEvent {
             >
               <lib-icon name="sliders-horizontal" class="!text-[2rem] text-ink-faint" aria-hidden="true" />
               <p class="text-base font-semibold text-ink">
-                {{ m.showingAllModifiers ? 'Im Katalog gibt es keine Modifier' : 'Keine Extras hinterlegt' }}
+                {{ m.showingAllModifiers ? 'Im Katalog gibt es keine Extras' : 'Keine Extras hinterlegt' }}
               </p>
               @if (!m.showingAllModifiers) {
                 <p class="max-w-sm text-sm text-ink-muted">
-                  Weitere Extras findest du unter „Alle Modifier“. Zutaten und Extras pflegst du im Katalog.
+                  Weitere Extras findest du unter „Alle Extras“. Zutaten und Extras pflegst du im Katalog.
                 </p>
               }
             </div>
@@ -185,7 +185,7 @@ export interface CustomizeOptionEvent {
                         @if (!option.isModifier) {
                           <span class="flex items-center gap-1 text-[0.6875rem] text-amber-700 dark:text-amber-400">
                             <lib-icon name="warning" class="!text-[0.875rem]" aria-hidden="true" />
-                            kein Extra: im Admin auf Modifier stellen
+                            kein Extra: im Admin den Produkttyp auf „Extra“ stellen
                           </span>
                         } @else if (option.price > 0) {
                           <span class="text-xs text-ink-muted">+{{ option.price | eur }}</span>
@@ -262,8 +262,8 @@ export interface CustomizeOptionEvent {
           (click)="showAllModifiers.emit()"
         >
           <lib-icon name="squares-four" class="!text-[1.25rem]" aria-hidden="true" />
-          <span class="@2xl:hidden">Modifier</span>
-          <span class="hidden @2xl:inline">Alle Modifier</span>
+          <span class="@2xl:hidden">Extras</span>
+          <span class="hidden @2xl:inline">Alle Extras</span>
         </button>
         <!-- Nur an einer Position in einer Kombination (#795): löst so viele Stück, wie der
              Multiplikator zeigt — die Zahl steht deshalb auf der Taste. -->

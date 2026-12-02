@@ -239,7 +239,7 @@ describe('buildCustomizeModel', () => {
   })
 })
 
-describe('buildCustomizeModel — „Alle Modifier" und Leerzustand (#1085)', () => {
+describe('buildCustomizeModel — „Alle Extras" und Leerzustand (#1085)', () => {
   it('ein Produkt ohne abwählbare Zutat und ohne Extras ergibt den Leerzustand', () => {
     const model = buildCustomizeModel(line({ ingredientReferences: [] }), product(), catalog)
     expect(model.empty).toBe(true)
@@ -261,7 +261,7 @@ describe('buildCustomizeModel — „Alle Modifier" und Leerzustand (#1085)', ()
     expect(model.showingAllModifiers).toBe(true)
   })
 
-  it('zeigt gebuchte Extras außerhalb der Produktgruppen auch bei ausgeblendetem „Alle Modifier"', () => {
+  it('zeigt gebuchte Extras außerhalb der Produktgruppen auch bei ausgeblendetem „Alle Extras"', () => {
     const model = buildCustomizeModel(
       line({
         ingredientReferences: [],
@@ -279,7 +279,7 @@ describe('buildCustomizeModel — „Alle Modifier" und Leerzustand (#1085)', ()
     expect(model.showingAllModifiers).toBe(false)
   })
 
-  it('bleibt leer, wenn auch der Katalog keine Modifier hat', () => {
+  it('bleibt leer, wenn auch der Katalog keine Extras hat', () => {
     const model = buildCustomizeModel(line({ ingredientReferences: [] }), product(), catalog, [])
     expect(model.empty).toBe(true)
     expect(model.showingAllModifiers).toBe(true)

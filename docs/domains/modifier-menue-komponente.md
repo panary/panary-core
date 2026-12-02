@@ -118,7 +118,8 @@ begründet, nicht in CI gemessen.
 ## Prüfung der Steuer-Konfiguration
 
 Ob Beilage und Getränk eines Menüs als Komponente mit eigenem Satz oder als Extra am Satz der Zeile gebucht werden,
-entscheidet allein der Gruppenname (`menuOptionGroupSlot`, `@panary/products/domain`). `checkMenuTax` prüft die
+entscheidet die Art der Gruppe: das Feld `kind` (`side`, `drink`, `extra`), wo es fehlt der Gruppenname
+(`menuOptionGroupKind` über `menuOptionGroupSlot`, `@panary/products/domain`, [ADR 0073](../adr/0073-art-einer-optionsgruppe-statt-namenserkennung.md)). `checkMenuTax` prüft die
 Konfiguration nach sieben festen Regeln gegen diese Rechnung: [ADR 0072](../adr/0072-menue-steuerregeln-als-feste-pruefung.md).
 
 ### Anzeige im Edge-Admin (core#1456)

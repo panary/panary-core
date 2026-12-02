@@ -69,6 +69,7 @@ der `price` des Options-Produkts, weil die Kasse nur den liest.
   Gruppen vom Extra in den Getränke-Platz verschieben (Freimenge, Mehrfachwahl und Preise ändern sich) und ist eine eigene
   Entscheidung. Bis dahin meldet Regel 1 solche Gruppen zu Recht.
 - Die Zuordnung über den Gruppennamen bleibt fragil. Eine ausdrückliche Rolle an der Auswahlgruppe wäre die saubere Lösung,
-  ist aber eine Schema-Änderung am Katalog.
+  ist aber eine Schema-Änderung am Katalog. Sie ist mit [ADR 0073](0073-art-einer-optionsgruppe-statt-namenserkennung.md)
+  angelegt: Das Feld `kind` schlägt den Namen, `menuOptionGroupKind` ist die gemeinsame Erkennung von Kasse und Prüfung.
 
 Verwandt: [ADR 0004](0004-order-bundle-pricing-modell.md) (Preis-/Steuer-Engine), [ADR 0071](0071-menue-aufschlag-wird-beim-buchen-festgeschrieben.md).

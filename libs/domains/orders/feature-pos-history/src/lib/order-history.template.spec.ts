@@ -65,10 +65,11 @@ describe('Historie-Template — Menü und Extras je Komponente (core#1235)', () 
   })
 
   it('hängt Beilage und Getränk samt deren Extras unter die Position', () => {
-    expect(source).toContain('line.sideDishModifiers')
-    expect(source).toContain('line.drinkModifiers')
-    expect(source).toContain('line.item.menuSideDish.name')
-    expect(source).toContain('line.item.menuDrink.name')
+    expect(source).toContain('@for (part of line.menuParts; track part.key)')
+    expect(source).toContain('part.modifiers')
+    expect(source).toContain('{{ part.name }}')
+    expect(source).not.toContain('line.item.menuSideDish')
+    expect(source).not.toContain('line.item.menuDrink')
   })
 
   it('setzt das „+“ nur vor echte Extras, „ohne“-Zeilen bekommen keines', () => {
@@ -83,9 +84,8 @@ describe('Historie-Template — Menü und Extras je Komponente (core#1235)', () 
     expect(source).not.toContain('menuComponentSurcharge')
     expect(source).not.toContain('menuSideDish.price')
     expect(source).not.toContain('menuDrink.price')
-    expect(source).toContain('line.sideDishSurcharge')
-    expect(source).toContain('line.drinkSurcharge')
-    expect(source.match(/data-testid="menu-part-surcharge"/g)).toHaveLength(2)
+    expect(source).toContain('part.surcharge')
+    expect(source.match(/data-testid="menu-part-surcharge"/g)).toHaveLength(1)
   })
 
   it('zeigt den Betrag eines Extras ohne „+“, wie der Bon (core#1453, löst core#1126 ab)', () => {

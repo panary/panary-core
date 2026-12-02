@@ -30,20 +30,43 @@ describe('buildHistoryLineVm (core#1235)', () => {
   it('ordnet Extras Hauptartikel, Beilage und Getränk zu', () => {
     const vm = buildHistoryLineVm(menu)
     expect(vm.modifiers.map(m => m.name)).toEqual(['Bacon'])
-    expect(vm.sideDishModifiers.map(m => m.name)).toEqual(['Mayonaise'])
-    expect(vm.drinkModifiers.map(m => m.name)).toEqual(['Zitrone'])
+    expect(vm.menuParts.map(p => [p.name, p.modifiers.map(m => m.name)])).toEqual([
+      ['Pommes', ['Mayonaise']],
+      ['Cola', ['Zitrone']],
+    ])
+  })
+
+  it('zeigt zwei Beilagen mit je eigenen Extras (core#1570)', () => {
+    const vm = buildHistoryLineVm(
+      line({
+        isMenu: true,
+        menuSideDish: { externalId: 'salat', name: 'Salat' },
+        components: [
+          { externalId: SIDE, name: 'Pommes', role: 'side', optionGroupName: 'Beilage 1' },
+          { externalId: 'salat', name: 'Salat', role: 'side', optionGroupName: 'Beilage 2' },
+        ],
+        modifiers: [
+          mod({ _id: 'mayo', name: 'Mayonaise', price: 0.7, componentExternalId: SIDE }),
+          mod({ _id: 'dressing', name: 'Dressing', price: 0, componentExternalId: 'salat' }),
+        ],
+      } as Partial<OrderLineItem>),
+    )
+    expect(vm.menuParts.map(p => [p.name, p.modifiers.map(m => m.name)])).toEqual([
+      ['Pommes', ['Mayonaise']],
+      ['Salat', ['Dressing']],
+    ])
   })
 
   it('zeigt den gespeicherten Betrag, bei 0 keinen', () => {
     const vm = buildHistoryLineVm(menu)
-    expect(vm.sideDishModifiers[0].price).toBe(0.7)
-    expect(vm.drinkModifiers[0].price).toBeNull()
+    expect(vm.menuParts[0].modifiers[0].price).toBe(0.7)
+    expect(vm.menuParts[1].modifiers[0].price).toBeNull()
   })
 
   it('lässt Extras ohne Zuordnung am Hauptartikel (Bestandsbestellung)', () => {
     const vm = buildHistoryLineVm(line({ modifiers: [mod({ name: 'Mayonaise', price: 0.7 })] }))
     expect(vm.modifiers.map(m => m.name)).toEqual(['Mayonaise'])
-    expect(vm.sideDishModifiers).toEqual([])
+    expect(vm.menuParts.flatMap(p => p.modifiers)).toEqual([])
   })
 
   it('führt eine abgewählte Zutat und einen Minus-Marker als „ohne“, nicht als „+“', () => {
@@ -70,7 +93,7 @@ describe('buildHistoryLineVm (core#1235)', () => {
     const X = '01a19000-0000-7000-8000-000000000003'
     const vm = buildHistoryLineVm(
       line({
-        components: [{ externalId: X, role: 'side', name: 'Salat' }],
+        components: [{ externalId: X, role: 'extra', name: 'Dip' }],
         modifiers: [mod({ name: 'Dressing', componentExternalId: X })],
       } as Partial<OrderLineItem>),
     )
@@ -116,20 +139,20 @@ describe('buildHistoryLineVm — Positionsbetrag und Aufschlag (core#1453)', () 
         menuDrink: { externalId: DRINK, name: 'Cola', price: 5.5, amount: 1 },
       }),
     )
-    expect(vm.sideDishSurcharge).toBe(0.6)
-    expect(vm.drinkSurcharge).toBeNull()
+    expect(vm.menuParts.map(p => p.surcharge)).toEqual([0.6, null])
   })
 
   it('zeigt ohne Feld (Bestandsbestellung) keinen Betrag', () => {
     const vm = buildHistoryLineVm(menu())
-    expect([vm.sideDishSurcharge, vm.drinkSurcharge]).toEqual([null, null])
+    expect(vm.menuParts.map(p => p.surcharge)).toEqual([null, null])
   })
 
   it('skaliert den Aufschlag mit der Zeilenmenge und lässt ihn beim Festpreis-Menü weg', () => {
     const slot = { externalId: DRINK, name: 'Cola', price: 5.5, amount: 1, surcharge: 0.6 }
-    expect(buildHistoryLineVm(menu({ amount: 2, menuDrink: slot })).drinkSurcharge).toBe(1.2)
+    expect(buildHistoryLineVm(menu({ amount: 2, menuDrink: slot })).menuParts[1].surcharge).toBe(1.2)
     expect(
-      buildHistoryLineVm(menu({ amount: 2, bundlePricingMode: 'FIXED_PROPORTIONAL', menuDrink: slot })).drinkSurcharge,
+      buildHistoryLineVm(menu({ amount: 2, bundlePricingMode: 'FIXED_PROPORTIONAL', menuDrink: slot })).menuParts[1]
+        .surcharge,
     ).toBeNull()
   })
 })

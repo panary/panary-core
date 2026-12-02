@@ -4496,8 +4496,10 @@ describe('OrderDialog — Extras je Menü-Komponente im Warenkorb (core#1218)', 
 
     const groups = component.modifierGroups(menuLine())
 
-    expect(groups.sideDish.map((m: { name: string }) => m.name)).toEqual(['Mayonaise'])
-    expect(groups.drink.map((m: { name: string }) => m.name)).toEqual(['Eis'])
+    expect(groups.rows.map(r => [r.name, r.modifiers.map(m => m.name)])).toEqual([
+      ['Pommes', ['Mayonaise']],
+      ['Cola', ['Eis']],
+    ])
     expect(groups.main.map((m: { name: string }) => m.name)).toEqual(['Bacon'])
   })
 
@@ -4534,8 +4536,41 @@ describe('OrderDialog — Extras je Menü-Komponente im Warenkorb (core#1218)', 
     const groups = component.modifierGroups(line)
 
     expect(groups.main).toHaveLength(3)
-    expect(groups.sideDish).toEqual([])
-    expect(groups.drink).toEqual([])
+    expect(groups.rows.map(r => [r.role, r.name])).toEqual([
+      ['side', null],
+      ['drink', null],
+    ])
+  })
+
+  it('zeigt zwei Beilagen mit ihrer Gruppenüberschrift und je eigenen Extras (core#1570)', () => {
+    const { component } = setup()
+    const SALAT = '0190a000-0000-7000-8000-0000000000bb'
+    const line = {
+      ...(menuLine() as object),
+      components: [
+        { role: 'side', externalId: SIDE, name: 'Pommes', optionGroupName: 'Beilage 1' },
+        { role: 'side', externalId: SALAT, name: 'Salat', optionGroupName: 'Salat dazu' },
+      ],
+      modifiers: [extra('Mayonaise', 0.7, SIDE), extra('Dressing', 0, SALAT)],
+    } as never
+
+    const groups = component.modifierGroups(line)
+
+    expect(groups.rows.map(r => [r.role, r.groupName, r.name, r.modifiers.map(m => m.name)])).toEqual([
+      ['side', 'Beilage 1', 'Pommes', ['Mayonaise']],
+      ['side', 'Salat dazu', 'Salat', ['Dressing']],
+      ['drink', null, 'Cola', []],
+    ])
+  })
+
+  it('zeigt „ohne“ für eine fehlende Beilage und ein fehlendes Getränk, wie bisher', () => {
+    const { component } = setup()
+    const line = { ...(menuLine() as object), menuSideDish: null, menuDrink: null, modifiers: [] } as never
+
+    expect(component.modifierGroups(line).rows.map(r => [r.role, r.name])).toEqual([
+      ['side', null],
+      ['drink', null],
+    ])
   })
 })
 

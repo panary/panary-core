@@ -40,10 +40,11 @@ import {
 import {
   effectiveLineItems,
   fromCents,
-  groupModifiersByComponent,
+  groupModifiersByMenuPart,
   groupOpenOrdersBySettlementScope,
   kasseReorderFor,
   type KasseReorder,
+  type MenuPart,
   openOrderCircleTotalCents,
   settledOrdersInCircle,
   sumCents,
@@ -81,15 +82,22 @@ interface ModifierVm {
   priceFormatted: string | null
 }
 
+interface MenuPartVm {
+  key: string
+  role: 'side' | 'drink'
+  name: string
+  /** Festgeschriebener Aufschlag wie auf dem Bon (core#1453), `null` ohne Aufschlag. */
+  priceFormatted: string | null
+  modifiers: ModifierVm[]
+}
+
 interface OrderLineVm {
   item: OrderLineItem
   lineTotalFormatted: string
   /** Modifier des Hauptartikels; die einer Beilage oder eines Getränks stehen unter der Komponente (#1127). */
   modifiers: ModifierVm[]
-  sideDishModifiers: ModifierVm[]
-  drinkModifiers: ModifierVm[]
-  sideDishPriceFormatted: string | null
-  drinkPriceFormatted: string | null
+  /** Beilagen und Getränke des Menüs in Bestellreihenfolge, je mit ihren Extras (core#1570). */
+  menuParts: MenuPartVm[]
 }
 
 interface OrderCardVm {
@@ -902,18 +910,22 @@ export class ActiveOrdersComponent {
   }
 
   #buildLineVm(item: OrderLineItem): OrderLineVm {
-    // Die Karte gibt `components[]` nicht aus — deren Modifier bleiben am Hauptartikel statt zu verschwinden.
-    const groups = groupModifiersByComponent(item, { components: false })
+    // Extras zählen zu ihrem Bestandteil, alles andere (auch Extras einer Soße oder eines Extras aus `components[]`)
+    // bleibt am Hauptartikel statt zu verschwinden.
+    const groups = groupModifiersByMenuPart(item)
     return {
       item,
       lineTotalFormatted: this.formatPrice(calculateArticlePrice(item)),
       modifiers: groups.main.map(extra => this.#buildModifierVm(item, extra)),
-      sideDishModifiers: groups.sideDish.map(extra => this.#buildModifierVm(item, extra)),
-      drinkModifiers: groups.drink.map(extra => this.#buildModifierVm(item, extra)),
       // Dieselbe Regel wie im Warenkorb und auf dem Bon: nur der an der Zeile festgeschriebene Aufschlag,
       // beim Festpreis-Menü und ohne Feld nichts (core#807, core#1453).
-      sideDishPriceFormatted: this.#menuSurchargeFormatted(item, item.menuSideDish),
-      drinkPriceFormatted: this.#menuSurchargeFormatted(item, item.menuDrink),
+      menuParts: groups.parts.map(({ part, modifiers }, index) => ({
+        key: `${part.role}-${index}`,
+        role: part.role,
+        name: part.name,
+        priceFormatted: this.#menuSurchargeFormatted(item, part.component),
+        modifiers: modifiers.map(extra => this.#buildModifierVm(item, extra)),
+      })),
     }
   }
 
@@ -929,7 +941,7 @@ export class ActiveOrdersComponent {
     }
   }
 
-  #menuSurchargeFormatted(item: OrderLineItem, component: OrderLineItem['menuDrink']): string | null {
+  #menuSurchargeFormatted(item: OrderLineItem, component: MenuPart['component']): string | null {
     const surcharge = menuComponentSurcharge(item, component)
     return surcharge > 0 ? this.formatPrice(surcharge) : null
   }

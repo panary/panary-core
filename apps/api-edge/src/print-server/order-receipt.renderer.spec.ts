@@ -978,6 +978,34 @@ describe('order-receipt.renderer — Modifier je Menü-Komponente (#1127)', () =
     expect(positions(order([mod('Mayo', 0.5, unbekannt)]), 'full')[3]).toContain('Mayo')
   })
 
+  // core#1570: Ein Menü mit zwei Beilagen-Gruppen trägt beide als components[]; der Bon druckt jede mit ihren Extras.
+  it('druckt zwei Beilagen mit je eigenen Extras unter der jeweiligen Beilage', () => {
+    const SALAT = '019ecd00-0000-7000-8000-0000000000aa'
+    const o = order([mod('Mayo', 0.5, POMMES), mod('Dressing', 0.2, SALAT)])
+    const line = (o.lineItems as Record<string, unknown>[])[0]
+    line['menuSideDish'] = null
+    line['menuDrink'] = null
+    const bestandteil = (externalId: string, name: string, role: string) => ({
+      _id: `c-${externalId}`,
+      externalId,
+      name,
+      role,
+      price: 0,
+      amount: 1,
+      taxInside: 19,
+      taxOutside: 7,
+      topic: 'Menues',
+    })
+    line['components'] = [
+      bestandteil(POMMES, 'Pommes', 'side'),
+      bestandteil(SALAT, 'Salat', 'side'),
+      bestandteil(COLA, 'Cola Zero', 'drink'),
+    ]
+
+    const zeilen = positions(o, 'full').map(t => t.replace(/\s+\S+ EUR$/, ''))
+    expect(zeilen).toEqual(['XXL Hamburger', '+ Pommes', 'Mayo', '+ Salat', 'Dressing'])
+  })
+
   it('ändert keine Summe: Gesamt mit und ohne Zuordnung bitgenau gleich', () => {
     // Der Fuss mit dem Schnitt liegt hinter dem, was der Layout-Decoder kennt — die Summe steht im Klartext.
     const gesamt = (o: Record<string, unknown>) => {

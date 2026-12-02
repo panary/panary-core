@@ -3,8 +3,8 @@ import {
   computeOrderTax,
   effectiveLineItems,
   fromCents,
-  groupModifiersByComponent,
-  hasComponentModifiers,
+  groupModifiersByMenuPart,
+  hasMenuPartModifiers,
   lineItemGrossCents,
   menuComponentSurchargeLineCents,
   modifierLineGrossCents,
@@ -553,30 +553,23 @@ function appendArticle(
   // ausweisen (sonst wirkt der Bon teurer als der fakturierte Festpreis).
   const isFixed = article.bundlePricingMode === 'FIXED_PROPORTIONAL'
 
-  // Modifier einer Beilage oder eines Getränks stehen unter ihrer Komponente (#1127), für `full` und `kitchen`
-  // gleich. `components[]` druckt der Bon nicht, deren Modifier bleiben deshalb am Hauptartikel.
-  const groups = groupModifiersByComponent(article, { components: false })
-  if (article.isMenu && hasComponentModifiers(groups)) {
+  // Modifier eines Bestandteils (Beilage, Getränk) stehen unter ihm (#1127, core#1570), für `full` und `kitchen`
+  // gleich. Extras ohne Zuordnung, auch die einer Soße oder eines Extras aus `components[]`, bleiben am Hauptartikel.
+  const groups = groupModifiersByMenuPart(article)
+  if (article.isMenu && hasMenuPartModifiers(groups)) {
     appendModifierLines(enc, article, groups.main, isFixed, sub, showCurrency)
-    if (article.menuSideDish) {
-      appendMenuComponentLine(enc, article, article.menuSideDish, sub, showCurrency)
-      appendModifierLines(enc, article, groups.sideDish, isFixed, sub, showCurrency, COMPONENT_MODIFIER_INDENT)
-    }
-    if (article.menuDrink) {
-      appendMenuComponentLine(enc, article, article.menuDrink, sub, showCurrency)
-      appendModifierLines(enc, article, groups.drink, isFixed, sub, showCurrency, COMPONENT_MODIFIER_INDENT)
+    for (const { part, modifiers } of groups.parts) {
+      appendMenuComponentLine(enc, article, part.component, sub, showCurrency)
+      appendModifierLines(enc, article, modifiers, isFixed, sub, showCurrency, COMPONENT_MODIFIER_INDENT)
     }
     return
   }
 
-  // Ohne Zuordnung (Bestand, à la carte) bleibt die Reihenfolge wie vor #1127: Komponenten, dann alle Modifier.
-  // Menü-Beilage & Getränk — Font B, eingerückt
+  // Ohne Zuordnung (Bestand, à la carte) bleibt die Reihenfolge wie vor #1127: Bestandteile, dann alle Modifier.
+  // Menü-Beilagen & Getränke — Font B, eingerückt
   if (article.isMenu) {
-    if (article.menuSideDish) {
-      appendMenuComponentLine(enc, article, article.menuSideDish, sub, showCurrency)
-    }
-    if (article.menuDrink) {
-      appendMenuComponentLine(enc, article, article.menuDrink, sub, showCurrency)
+    for (const { part } of groups.parts) {
+      appendMenuComponentLine(enc, article, part.component, sub, showCurrency)
     }
   }
 

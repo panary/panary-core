@@ -72,11 +72,12 @@ import {
   AppliedDiscount,
   Discount,
   computeOrderTax,
-  groupModifiersByComponent,
+  groupModifiersByMenuPart,
   isSplittableLine,
   type KasseReorder,
   lineConfigKey,
   mergeIdenticalLines,
+  type ModifierLineItem,
   modifiersCountPerUnit,
   splitOffPieces,
 } from '@panary/orders/domain'
@@ -220,6 +221,17 @@ const CUSTOMER_NOTICE = {
   failed: 'Die Firmenkunden konnten nicht geladen werden.',
   none: 'Es sind noch keine Firmenkunden angelegt.',
 } as const
+
+/** Eine Zeile eines Menü-Bestandteils im Warenkorb; `name: null` heißt „ohne" (kein Bestandteil dieser Art gewählt). */
+interface MenuPartRow {
+  key: string
+  role: 'side' | 'drink'
+  /** Gruppenname zum Buchungszeitpunkt; ohne ihn steht „Beilage" bzw. „Getränk". */
+  groupName: string | null
+  name: string | null
+  surcharge: number
+  modifiers: ModifierLineItem[]
+}
 
 @Component({
   selector: 'app-order-dialog',
@@ -1983,12 +1995,32 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Extras einer Zeile, nach der Stelle gruppiert, unter der sie stehen: Hauptartikel, Beilage, Getränk
-   * (core#1218, dieselbe Zuordnung wie „Offen"). Nur Anzeige: Preis und Steuer rechnen über alle Modifier.
-   * Extras einer reinen `components[]`-Komponente bleiben am Hauptartikel, der Warenkorb gibt sie nicht aus.
+   * Extras und Bestandteile einer Zeile, wie der Warenkorb sie ausgibt (core#1218, core#1570): Extras am Hauptartikel
+   * und je Bestandteil (Beilage, Getränk) eine Zeile mit seinen Extras, dieselbe Zuordnung wie „Offen", Verlauf und Bon.
+   * Ein Menü ohne Beilage bzw. ohne Getränk zeigt „ohne" (Beilage vorn, Getränk hinten). Nur Anzeige: Preis und Steuer
+   * rechnen über alle Modifier.
    */
-  modifierGroups(line: OrderLineItem) {
-    return groupModifiersByComponent(line, { components: false })
+  modifierGroups(line: OrderLineItem): { main: ModifierLineItem[]; rows: MenuPartRow[] } {
+    const groups = groupModifiersByMenuPart(line)
+    const rows = groups.parts.map<MenuPartRow>(({ part, modifiers }, index) => ({
+      key: `${part.role}-${index}`,
+      role: part.role,
+      groupName: part.groupName,
+      name: part.name,
+      surcharge: this.menuSurcharge(line, part.component),
+      modifiers,
+    }))
+    const none = (role: MenuPartRow['role']): MenuPartRow => ({
+      key: `${role}-none`,
+      role,
+      groupName: null,
+      name: null,
+      surcharge: 0,
+      modifiers: [],
+    })
+    if (!rows.some(row => row.role === 'side')) rows.unshift(none('side'))
+    if (!rows.some(row => row.role === 'drink')) rows.push(none('drink'))
+    return { main: groups.main, rows }
   }
 
   /** Aufschlag-Ausweis einer Menü-Komponente: der festgeschriebene Aufschlag der Zeile wie auf dem Bon, beim Festpreis-Menü 0 (core#781, core#1453). */

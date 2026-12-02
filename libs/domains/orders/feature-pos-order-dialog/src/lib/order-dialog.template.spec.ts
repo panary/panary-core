@@ -10,13 +10,15 @@ import { GROUP_BURGER_WIDTH_REM, GROUP_GAP_REM } from './group-bar'
 const template = readFileSync(fileURLToPath(new URL('./order-dialog.component.html', import.meta.url)), 'utf8')
 
 describe('OrderDialog-Template — Menue-Beilage und -Getraenk (#564)', () => {
-  it('gibt menuSideDish und menuDrink nie als Objekt aus', () => {
-    expect(template.match(/\{\{\s*lineItem\.(menuSideDish|menuDrink)\s*(\|\||\}\}|\|)/g)).toBeNull()
+  it('gibt Bestandteile nie als Objekt aus, nur den Namen der Zeile', () => {
+    expect(template.match(/\{\{\s*row\.(part|component)\b/g)).toBeNull()
+    expect(template.match(/\{\{\s*lineItem\.(menuSideDish|menuDrink)\b/g)).toBeNull()
   })
 
-  it('zeigt in Einzel- und Kombinationszeile je den Namen', () => {
-    expect(template.match(/\{\{\s*lineItem\.menuSideDish\?\.name \|\| 'ohne' \}\}/g)).toHaveLength(2)
-    expect(template.match(/\{\{\s*lineItem\.menuDrink\?\.name \|\| 'ohne' \}\}/g)).toHaveLength(2)
+  it('zeigt in Einzel- und Kombinationszeile je Bestandteil den Namen oder „ohne“, mit Gruppenname als Überschrift (core#1570)', () => {
+    expect(template.match(/@for \(row of groups\.rows; track row\.key\)/g)).toHaveLength(2)
+    expect(template.match(/\{\{ row\.name \|\| 'ohne' \}\}/g)).toHaveLength(2)
+    expect(template.match(/row\.groupName \|\|/g)).toHaveLength(2)
   })
 })
 
@@ -29,9 +31,9 @@ describe('OrderDialog-Template — Aufpreis der Menue-Komponenten (core#781)', (
     expect(template).not.toMatch(/general(SideDish|Drink)Price/)
   })
 
-  it('nutzt menuSurcharge in Einzel- und Kombinationszeile je fuer Beilage und Getraenk', () => {
-    expect(template.match(/menuSurcharge\(lineItem, lineItem\.menuSideDish\)/g)).toHaveLength(2)
-    expect(template.match(/menuSurcharge\(lineItem, lineItem\.menuDrink\)/g)).toHaveLength(2)
+  it('liest den Aufschlag je Bestandteil aus der Zeile (menuSurcharge im Component), in Einzel- und Kombinationszeile', () => {
+    expect(template.match(/@if \(row\.surcharge > 0\)/g)).toHaveLength(2)
+    expect(template).not.toMatch(/menuSurcharge\(/)
   })
 })
 
@@ -885,8 +887,7 @@ describe('OrderDialog-Template — Extras je Menü-Komponente (core#1218)', () =
   })
 
   it('hängt die Extras von Beilage und Getränk in Einzel- und Kombinationszeile unter die Komponente', () => {
-    expect(template.match(/modifiers: groups\.sideDish/g)).toHaveLength(2)
-    expect(template.match(/modifiers: groups\.drink/g)).toHaveLength(2)
+    expect(template.match(/modifiers: row\.modifiers/g)).toHaveLength(2)
   })
 })
 

@@ -660,31 +660,13 @@
      Weiße Schrift in Positionsgröße hebt sie von den gedämpften Modifiern ab. -->
 <ng-template #menuParts let-line>
   @if (line.item.isMenu) {
-    @if (line.item.menuSideDish) {
+    @for (part of line.menuParts; track part.key) {
       <span class="col-start-2 text-sm text-ink pl-2 flex items-center gap-1 min-w-0" data-testid="menu-part">
-        <lib-icon name="fork-knife" class="text-[0.75rem] -ml-1 shrink-0" />
-        <span>{{ line.item.menuSideDish.name }}</span>
+        <lib-icon [name]="part.role === 'side' ? 'fork-knife' : 'coffee'" class="text-[0.75rem] -ml-1 shrink-0" />
+        <span>{{ part.name }}</span>
       </span>
-      <span class="text-xs text-ink-muted whitespace-nowrap tabular-nums text-right">{{
-        line.sideDishPriceFormatted
-      }}</span>
-      <ng-container
-        [ngTemplateOutlet]="componentModifiers"
-        [ngTemplateOutletContext]="{ $implicit: line.sideDishModifiers }"
-      />
-    }
-    @if (line.item.menuDrink) {
-      <span class="col-start-2 text-sm text-ink pl-2 flex items-center gap-1 min-w-0" data-testid="menu-part">
-        <lib-icon name="coffee" class="text-[0.75rem] -ml-1 shrink-0" />
-        <span>{{ line.item.menuDrink.name }}</span>
-      </span>
-      <span class="text-xs text-ink-muted whitespace-nowrap tabular-nums text-right">{{
-        line.drinkPriceFormatted
-      }}</span>
-      <ng-container
-        [ngTemplateOutlet]="componentModifiers"
-        [ngTemplateOutletContext]="{ $implicit: line.drinkModifiers }"
-      />
+      <span class="text-xs text-ink-muted whitespace-nowrap tabular-nums text-right">{{ part.priceFormatted }}</span>
+      <ng-container [ngTemplateOutlet]="componentModifiers" [ngTemplateOutletContext]="{ $implicit: part.modifiers }" />
     }
   }
 </ng-template>

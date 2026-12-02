@@ -24,9 +24,9 @@ Am 2026-12-01 wurden drei Advisories veröffentlicht, die in panary/panary-cloud
 ## ws (GHSA-37g9-w4hg-h9qr): behoben
 
 Der Override `ws` in `pnpm-workspace.yaml` stand auf `^8.20.1`, das Lockfile hielt 8.21.3. Er steht jetzt auf `^8.23.0`,
-aufgelöst wird 8.23.0 (publiziert 2026-11-12, die Karenz ist erfüllt). Es gibt kein `minimumReleaseAgeExclude`.
+aufgelöst wird 8.23.0 (publiziert 2026-11-12, die Karenz ist erfüllt). Es kommt kein Eintrag für ws oder terser in `minimumReleaseAgeExclude`.
 Das Lockfile ändert sich über die ws-Zeilen hinaus: Die neue Auflösung ändert Peer-Suffixe an einigen Paketen
-(`@nx/*`, `vite`, `vitest`). Fachlich ändert sich nur ws.
+(unter anderem `@nx/*`, `@angular/build`, `vite`, `vitest`). Fachlich ändert sich nur ws.
 
 ## terser (GHSA-6jpm-p5cq-9q44): behoben
 

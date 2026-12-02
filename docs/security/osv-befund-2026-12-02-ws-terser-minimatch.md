@@ -43,3 +43,10 @@ GHSA-g3hv-75wg-m249 in `osv-scanner.toml` ([minimatch 11 blockiert](osv-befund-2
 13 prüfen `set`-Elemente per `instanceof RegExp`. Ein Override auf 11 bricht beides. Offen ist damit ein befristeter Ignore in
 `osv-scanner.toml`. Er lockert das Gate und ist nicht in diesem PR enthalten; die Entscheidung liegt bei Michael.
 Bis dahin bleibt der Scan-Check `osv-scanner (SCA)` auf `main` und in PRs rot.
+
+## Weiterer Fund bei der Messung: tar (GHSA-25mm-r35j-6hgm), nicht Teil dieses Fixes
+
+Der lokale Scan (`security-scan.mjs --max-severity=high`) meldet zusätzlich `tar@7.5.23` (HIGH, `UnpackSync` beendet die
+synchrone Extraktion nach einem fehlgeschlagenen Eintrag nicht). Der Fix liegt in Major 8; der Override `tar: ^7.5.21`
+löst darauf nicht auf. Die Version steht unverändert auch auf `origin/main`. Der Fund ist nicht Gegenstand von
+panary/panary-core#1560 und hier weder geprüft (Prod- oder Dev-Pfad) noch behoben.

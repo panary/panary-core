@@ -184,6 +184,14 @@ trägt mehr als Beilage und Getränk, und der Slot steht zusätzlich neben der g
 - **Einzige Abweichung:** Eine Zeile aus der Zeit seit core#1450, deren Menü zwei Beilagen-Gruppen hatte, trägt
   beide Beilagen in `components[]` und eine im Slot. Sie rechnet künftig beide ein, denn beide wurden ausgegeben.
   Eine Neuberechnung eines solchen Tages liefert dort mehr Verbrauch als früher.
+- **Rolle und Platz können abweichen.** Die Kasse setzt die Rolle der Komponente allein am Gruppennamen
+  (`roleFromGroupName`), den Slot dagegen nach `kind` oder Namen (`menuOptionGroupKind`). Weichen beide ab (Gruppe
+  „Getraenk“ ohne Umlaut, `kind` gegen Namen), steht dieselbe Wahl als Modifier oder im Slot der anderen Rolle und
+  zusätzlich als Komponente. Eine Komponente zählt deshalb nicht, wenn dasselbe Produkt (`_id` und `externalId`)
+  schon als Modifier mit Menge über 0 oder als Slot der anderen Rolle gebucht ist. Die Rolle der Kasse am `kind`
+  auszurichten bleibt core#1455.
+- `cogs.ts` prüft `isMenu` nicht (wie vorher bei den Slots), `order-functions.ts` schon. Komponenten tragen nur
+  Bundle-Zeilen, die die Kasse mit `isMenu` schreibt; die Abweichung ist daher ohne Wirkung.
 - Ob zwei Beilagen aus einer Gruppe gewählt werden dürfen, entscheidet die Kasse (core#1572), nicht der Leser.
 
 **Steuer und Preis:** `computeOrderTax` bevorzugte `components[]` schon und zählt jede Komponente mit eigenem

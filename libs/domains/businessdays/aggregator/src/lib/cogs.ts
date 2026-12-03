@@ -1,4 +1,4 @@
-import { effectiveLineItems, Order, OrderLineItem } from '@panary/orders/domain'
+import { effectiveLineItems, menuPartsOf, Order, OrderLineItem } from '@panary/orders/domain'
 import { isRegularSale } from './classifications'
 import { multiplyCents } from './money'
 
@@ -154,13 +154,10 @@ export function explodeOrderConsumption(
 
   for (const item of effectiveLineItems(order)) {
     const removed = removedIngredientIds(item)
-    // Material-Verbrauch läuft bewusst über die Legacy-Slots (menuDrink/
-    // menuSideDish/modifiers) + die Zeilen-Rezepte. Der POS-Writer füllt diese
-    // Slots auch bei FIXED_PROPORTIONAL-Bundles weiter (das neue `components[]`
-    // dient nur der fiskalischen Preis-/Steuer-Verteilung, NICHT dem Verbrauch).
-    // Daher hier KEIN components[]-Pfad — sonst entstünde Doppel-Verbrauch
-    // (Slot + Komponente) bzw. fehlender Verbrauch von Ad-hoc-Modifiern. Der
-    // Umstieg auf components[] erfolgt erst beim Sunset der Legacy-Slots.
+    // Material-Verbrauch: Zeilen-Rezepte, Modifier und die Menü-Bestandteile (Beilagen/Getränke) aus
+    // `menuPartsOf` (core#1571): je Rolle `components[]`, sonst der Legacy-Slot, nie beide. Nur `side`/`drink`
+    // zählen. Das Hauptgericht (`main`) ist die Zeile selbst, Soßen/Extras stehen zusätzlich als Modifier —
+    // sie aus `components[]` zu lesen ergäbe Doppelverbrauch (ADR 0004 §4).
     accumulateLineItem(item, item.amount, dineLocation, usage, recipeIngredients, unresolved, removed)
     for (const mod of item.modifiers ?? []) {
       accumulateLineItem(
@@ -172,20 +169,12 @@ export function explodeOrderConsumption(
         unresolved,
       )
     }
-    if (item.menuDrink) {
+    // Getränke vor Beilagen: Reihenfolge der Bestandszeilen, die Ausgabereihenfolge der Zutaten bleibt bitgenau.
+    const parts = menuPartsOf(item)
+    for (const part of [...parts.filter(p => p.role === 'drink'), ...parts.filter(p => p.role === 'side')]) {
       accumulateLineItem(
-        item.menuDrink as OrderLineItem,
-        item.amount * item.menuDrink.amount,
-        dineLocation,
-        usage,
-        recipeIngredients,
-        unresolved,
-      )
-    }
-    if (item.menuSideDish) {
-      accumulateLineItem(
-        item.menuSideDish as OrderLineItem,
-        item.amount * item.menuSideDish.amount,
+        part.item as OrderLineItem,
+        item.amount * part.item.amount,
         dineLocation,
         usage,
         recipeIngredients,

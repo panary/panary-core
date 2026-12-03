@@ -1,4 +1,4 @@
-import { GenericOrderLineItem, Order, OrderLineItem } from '@panary/orders/domain'
+import { GenericOrderLineItem, menuPartsOf, Order, OrderLineItem } from '@panary/orders/domain'
 import { ProductSchema } from '@panary/products/domain'
 import { ProductService } from '@panary/products/data-access'
 import { IngredientReference as IngredientReferenceSchema } from '@panary/shared-common'
@@ -79,17 +79,12 @@ function getRecipeItemReferencesFromProducts(
   productService: ProductService | null = null,
 ): IngredientReferenceSchema[] {
   if (orderLineItem.isMenu) {
-    if (orderLineItem.menuSideDish) {
-      const sideDishRecipeItemReferences: IngredientReferenceSchema[] = productService
-        ? getArticleByIdAndExtractRecipeItemReferences(productService, orderLineItem.menuSideDish._id)
-        : orderLineItem.menuSideDish.ingredientReferences
-      ingredientReference.push(...sideDishRecipeItemReferences)
-    }
-    if (orderLineItem.menuDrink) {
-      const drinkRecipeItemReferences: IngredientReferenceSchema[] = productService
-        ? getArticleByIdAndExtractRecipeItemReferences(productService, orderLineItem.menuDrink._id)
-        : orderLineItem.menuDrink.ingredientReferences
-      ingredientReference.push(...drinkRecipeItemReferences)
+    // Menü-Bestandteile über denselben Leser wie der Verbrauch (core#1571): je Rolle `components[]`, sonst Slot.
+    for (const { item } of menuPartsOf(orderLineItem)) {
+      const partRecipeItemReferences: IngredientReferenceSchema[] = productService
+        ? getArticleByIdAndExtractRecipeItemReferences(productService, item._id)
+        : item.ingredientReferences
+      ingredientReference.push(...partRecipeItemReferences)
     }
   }
   return ingredientReference
@@ -152,17 +147,11 @@ function getRecipesFromPrducts(
   productService: ProductService | null = null,
 ): RecipeReferenceSchema[] {
   if (orderLineItem.isMenu) {
-    if (orderLineItem.menuSideDish) {
-      const sideDishRecipes: RecipeReferenceSchema[] = productService
-        ? getArticleByIdAndExtractRecipes(productService, orderLineItem.menuSideDish._id)
-        : orderLineItem.menuSideDish.recipeReferences
-      recipeReference.push(...sideDishRecipes)
-    }
-    if (orderLineItem.menuDrink) {
-      const drinkRecipes: RecipeReferenceSchema[] = productService
-        ? getArticleByIdAndExtractRecipes(productService, orderLineItem.menuDrink._id)
-        : orderLineItem.menuDrink.recipeReferences
-      recipeReference.push(...drinkRecipes)
+    for (const { item } of menuPartsOf(orderLineItem)) {
+      const partRecipes: RecipeReferenceSchema[] = productService
+        ? getArticleByIdAndExtractRecipes(productService, item._id)
+        : item.recipeReferences
+      recipeReference.push(...partRecipes)
     }
   }
   return recipeReference

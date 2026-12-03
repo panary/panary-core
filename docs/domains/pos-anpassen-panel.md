@@ -77,7 +77,7 @@ Seitdem gilt:
   einen **Leerzustand** („Keine Extras hinterlegt", `model.empty`, `data-testid="customize-empty"`).
   Anzahl, Rabatt und Notiz bleiben in der Steuerleiste.
 - **Menüs** öffnen das Sheet ebenfalls, aber ihre Optionsgruppen erscheinen dort **nicht**: Sie sind
-  Menüschritte, die der Bundle-Flow mit seinen Pflichtschritten abarbeitet. Bis core#1085 öffnete ein
+  Menüschritte, die der Bundle-Flow in der Reihenfolge des Produkts abarbeitet (core#1572, vorher Pflicht vor optional). Bis core#1085 öffnete ein
   Menü gar kein Panel, sondern ebenfalls das Raster.
 - Nur die ganz markierte Kombination öffnet nichts. Dort heißt die Taste „Kombi lösen".
 - Das Raster-Gerüst (`setExtraSubButtons`, `#fillAllModifierButtons`, `#increaseExtraFromRaster`, die

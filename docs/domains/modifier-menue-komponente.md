@@ -43,7 +43,9 @@ bekommen `componentExternalId`; direkt getippte Extras und Modifier aus den Grup
 - **Nur UUIDs.** Trägt die Komponente keine UUID als `externalId`, bleibt das Feld weg. Ein anderer Wert würde nach dem
   `@panary/orders`-Bump in der Cloud abgelehnt — als TERMINAL-Fehler in der Outbox.
 - **Komponente ersetzt** (andere Beilage bzw. anderes Getränk): Die zugeordneten Modifier der alten Komponente fallen
-  mit weg (`dropComponentModifiers`).
+  mit weg (`BundleFlow.recordSlotChoice`). Ersetzt wird je Gruppe (`optionGroupId`): Die zweite Beilagen-Gruppe
+  lässt die Extras der ersten stehen (core#1572). Steht dasselbe Produkt in zwei Gruppen, bleiben auch die Extras
+  des ersetzten Eintrags.
   Beilage und Getränk stehen dabei zugleich als Legacy-Slot und als `components[]`-Eintrag mit eigenem Steuersatz
   (core#1450, [ADR 0004](../adr/0004-order-bundle-pricing-modell.md)); der Eintrag mit gleicher `optionGroupId`
   wird ersetzt, nicht ergänzt.
@@ -94,8 +96,18 @@ Komponenten mit `main`, `sauce` oder `extra` sind keine Bestandteile; ihre Extra
 `groupModifiersByMenuPart(line)` hängt die Modifier über `componentExternalId` an den ersten Bestandteil mit dieser
 `externalId`, der Rest bleibt in `main`. Der Warenkorb setzt vor die Zeile `optionGroupName`, sonst „Beilage“ bzw.
 „Getränk“, und zeigt „ohne“, wenn die Zeile keinen Bestandteil der Art trägt; „Offen“, Verlauf und Bon geben nur den Namen
-aus. Die Rolle einer Komponente setzt das Buchen weiter aus dem Gruppennamen (`roleFromGroupName`), bis die Kasse auf
-`kind` umgestellt ist (core#1572).
+aus.
+
+**Buchen mehrerer Beilagen (core#1572).** Die Kasse fragt die Gruppen eines Menüs in der Reihenfolge des Produkts ab,
+optionale Gruppen an ihrer Stelle (überspringbar). Jede Wahl einer Beilagen- oder Getränkegruppe wird eine Komponente mit
+`optionGroupName` (Gruppenname zum Buchungszeitpunkt, höchstens 120 Zeichen) und der Rolle der Gruppe: `kind`, sonst der
+Name (`roleOfGroup`; Bestandsgruppen ohne Art behalten `sauce` für Soße/Dip). Die Legacy-Slots `menuSideDish` und
+`menuDrink` tragen die **erste gewählte** Wahl der Art und bleiben für alte Leser gefüllt. Eine weitere Gruppe derselben
+Art überschreibt sie nicht, eine Neuwahl derselben Gruppe ersetzt sie.
+
+⚠️ **Bekannte Grenze:** Dasselbe Produkt in zwei Beilagen-Gruppen (Pommes in „Beilage“ und „Beilage 2“) teilt sich die
+`componentExternalId`, die Extras landen beim ersten Eintrag (`groupModifiersByMenuPart`). Eine Zuordnung je Gruppe
+bräuchte ein neues Feld am Modifier.
 
 - **Warenkorb des Bestelldialogs** (`order-dialog.component.html`, core#1218): `modifierGroups` ruft den Helfer mit
   `{ components: false }`. Hauptartikel-Extras stehen direkt unter dem Artikel, Beilage- und Getränk-Extras eine Stufe

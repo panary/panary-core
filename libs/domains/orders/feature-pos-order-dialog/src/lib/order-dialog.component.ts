@@ -195,20 +195,6 @@ function extraTopicOf(event: CustomizeOptionEvent): string | undefined {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * Wird eine Menü-Komponente durch eine andere ersetzt, gehen die Modifier mit, die zu ihr gewählt wurden (#1127):
- * Die Mayonnaise der Pommes gehört nicht zum Salat, der sie ersetzt.
- */
-function dropComponentModifiers(
-  line: OrderLineItem,
-  previous: { externalId?: string } | null | undefined,
-  next: { externalId?: string },
-): void {
-  const ref = previous?.externalId
-  if (!ref || ref === next.externalId) return
-  line.modifiers = line.modifiers.filter(mod => mod.componentExternalId !== ref)
-}
-
-/**
  * Die eine Meldung nach dem Abschicken (core#1087). Vorher standen „Bestellung wurde erstellt“,
  * „Bestellungen aktualisiert“ und „Bestellung abgeschickt · Neue Bestellung“ zugleich über dem Druckdialog.
  */
@@ -2710,14 +2696,8 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         ? this.#bundleFlow.surchargeOfChoice(selected, group)
         : 0
     if (surcharge > 0) genericItem.surcharge = surcharge
-    if (slot === 'side') {
-      dropComponentModifiers(lineItem, lineItem.menuSideDish, genericItem)
-      lineItem.menuSideDish = genericItem
-      this.#bundleFlow.recordSlotComponent(lineItem, selected, group, surcharge)
-    } else if (slot === 'drink') {
-      dropComponentModifiers(lineItem, lineItem.menuDrink, genericItem)
-      lineItem.menuDrink = genericItem
-      this.#bundleFlow.recordSlotComponent(lineItem, selected, group, surcharge)
+    if (slot) {
+      this.#bundleFlow.recordSlotChoice(lineItem, slot, selected, genericItem, group, surcharge)
     } else {
       // Soßen, Extras etc. als Modifier (freeQuantity berücksichtigen)
       const freeQty = group.freeQuantity || 0

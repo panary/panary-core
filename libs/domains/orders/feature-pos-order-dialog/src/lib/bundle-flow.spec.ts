@@ -89,26 +89,37 @@ describe('BundleFlow.getNextMandatoryGroup / pendingGroups / reset', () => {
     ],
   })
 
-  it('liefert Pflicht-Gruppen vor optionalen — unabhängig von der Array-Reihenfolge', () => {
+  it('fragt die Gruppen in der Reihenfolge des Produkts ab, optionale an ihrer Stelle (core#1572)', () => {
     const flow = new BundleFlow(catalog())
+    expect(flow.getNextMandatoryGroup(bundle)?.id).toBe('optional-1')
+    flow.markCompleted('optional-1')
     expect(flow.getNextMandatoryGroup(bundle)?.id).toBe('pflicht-1')
-  })
-
-  it('überspringt abgeschlossene Gruppen und fällt zuletzt auf optionale zurück', () => {
-    const flow = new BundleFlow(catalog())
     flow.markCompleted('pflicht-1')
     expect(flow.getNextMandatoryGroup(bundle)?.id).toBe('pflicht-2')
     flow.markCompleted('pflicht-2')
-    expect(flow.getNextMandatoryGroup(bundle)?.id).toBe('optional-1')
-    flow.markCompleted('optional-1')
     expect(flow.getNextMandatoryGroup(bundle)).toBeNull()
+  })
+
+  it('eine optionale Gruppe zwischen Pflichtgruppen wird dort abgefragt, nicht am Ende', () => {
+    const flow = new BundleFlow(catalog())
+    const menu = product({
+      optionGroups: [
+        { id: 'beilage', name: 'Beilage', minSelections: 1 },
+        { id: 'beilage-2', name: 'Beilage 2', minSelections: 0 },
+        { id: 'getraenk', name: 'Getränk', minSelections: 1 },
+      ],
+    })
+    flow.markCompleted('beilage')
+    expect(flow.getNextMandatoryGroup(menu)?.id).toBe('beilage-2')
+    flow.markCompleted('beilage-2')
+    expect(flow.getNextMandatoryGroup(menu)?.id).toBe('getraenk')
   })
 
   it('reset() vergisst abgeschlossene Gruppen (neuer Bundle-Durchlauf)', () => {
     const flow = new BundleFlow(catalog())
-    flow.markCompleted('pflicht-1')
+    flow.markCompleted('optional-1')
     flow.reset()
-    expect(flow.getNextMandatoryGroup(bundle)?.id).toBe('pflicht-1')
+    expect(flow.getNextMandatoryGroup(bundle)?.id).toBe('optional-1')
   })
 
   it('pendingGroups filtert abgeschlossene Gruppen', () => {
@@ -189,6 +200,26 @@ describe('BundleFlow.roleFromGroupName', () => {
   })
 })
 
+describe('BundleFlow.roleOfGroup (core#1572)', () => {
+  const flow = new BundleFlow(catalog())
+
+  it('die gesetzte Art gewinnt gegen den Namen', () => {
+    expect(flow.roleOfGroup({ name: 'Salat', kind: 'side' })).toBe('side')
+    expect(flow.roleOfGroup({ name: 'Beilage', kind: 'extra' })).toBe('extra')
+    expect(flow.roleOfGroup({ name: 'Soße', kind: 'drink' })).toBe('drink')
+  })
+
+  it('ohne Art (Bestand) gilt der Name wie vorher: Soße bleibt sauce, Getraenke bleibt drink', () => {
+    expect(flow.roleOfGroup({ name: 'Soße' })).toBe('sauce')
+    expect(flow.roleOfGroup({ name: 'Getraenke' })).toBe('drink')
+    expect(flow.roleOfGroup({ name: 'Salat', kind: null })).toBe('extra')
+  })
+
+  it('ein unbekannter Wert in kind zählt als nicht gesetzt', () => {
+    expect(flow.roleOfGroup({ name: 'Beilage', kind: 'futuristisch' })).toBe('side')
+  })
+})
+
 describe('BundleFlow.toGenericLineItem / toComponent', () => {
   const flow = new BundleFlow(catalog())
 
@@ -203,6 +234,21 @@ describe('BundleFlow.toGenericLineItem / toComponent', () => {
       name: 'Getränke',
     })
     expect(component).toMatchObject({ price: 2.5, optionGroupId: 'g-drinks', role: 'drink' })
+  })
+
+  it('toComponent hält den Gruppennamen als Snapshot fest (core#1572)', () => {
+    const component = flow.toComponent(product({ _id: 'p1', name: 'Krautsalat' }), { id: 'g2', name: 'Beilage 2' })
+    expect(component.optionGroupName).toBe('Beilage 2')
+  })
+
+  it('toComponent kürzt einen überlangen Gruppennamen auf die Schemagrenze', () => {
+    const component = flow.toComponent(product({ _id: 'p1' }), { id: 'g', name: 'x'.repeat(200) })
+    expect(component.optionGroupName).toHaveLength(120)
+  })
+
+  it('toComponent liest die Rolle aus der Art, nicht allein aus dem Namen', () => {
+    const component = flow.toComponent(product({ _id: 'p1' }), { id: 'g', name: 'Salat', kind: 'side' })
+    expect(component.role).toBe('side')
   })
 })
 
@@ -339,5 +385,114 @@ describe('BundleFlow.surchargeOfChoice / recordSlotComponent mit Aufschlag (core
     f.recordSlotComponent(li, cola, drinks, 0)
     expect(li.components).toHaveLength(1)
     expect(li.components?.[0]).not.toHaveProperty('surcharge')
+  })
+})
+
+describe('BundleFlow.recordSlotChoice: mehrere Gruppen einer Art (core#1572)', () => {
+  const flow = new BundleFlow(catalog())
+  const prod = (id: string, ext: string, name: string) =>
+    product({ _id: id, externalId: ext, name, price: 2, taxInside: 7, taxOutside: 7 })
+  const pommes = prod('p-pommes', 'ext-pommes', 'Pommes')
+  const salat = prod('p-salat', 'ext-salat', 'Krautsalat')
+  const cola = prod('p-cola', 'ext-cola', 'Cola')
+  const beilage = { id: 'g-beilage', name: 'Beilage' }
+  const beilage2 = { id: 'g-beilage-2', name: 'Beilage 2' }
+  const getraenk = { id: 'g-getraenk', name: 'Getränk' }
+  const mod = (ext: string, name: string) => ({
+    _id: `m-${name}`,
+    externalId: `m-${name}`,
+    name,
+    componentExternalId: ext,
+  })
+  const choose = (li: OrderLineItem, kind: 'side' | 'drink', p: ProductSchema, group: { id: string; name: string }) =>
+    flow.recordSlotChoice(li, kind, p, flow.toGenericLineItem(p), group)
+
+  it('zwei Beilagen-Gruppen und ein Getränk ergeben drei Komponenten; der Slot trägt die erste Beilage', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', pommes, beilage)
+    choose(li, 'side', salat, beilage2)
+    choose(li, 'drink', cola, getraenk)
+
+    expect(li.components?.map(c => [c.role, c.name, c.optionGroupName])).toEqual([
+      ['side', 'Pommes', 'Beilage'],
+      ['side', 'Krautsalat', 'Beilage 2'],
+      ['drink', 'Cola', 'Getränk'],
+    ])
+    expect(li.menuSideDish?.name).toBe('Pommes')
+    expect(li.menuDrink?.name).toBe('Cola')
+  })
+
+  it('die zweite Beilage löscht die Extras der ersten nicht', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', pommes, beilage)
+    li.modifiers.push(mod('ext-pommes', 'Mayo') as never)
+    choose(li, 'side', salat, beilage2)
+
+    expect(li.modifiers.map(m => m.name)).toEqual(['Mayo'])
+  })
+
+  it('wurde die erste optionale Gruppe übersprungen, trägt die zweite den Slot', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', salat, beilage2)
+    expect(li.menuSideDish?.name).toBe('Krautsalat')
+  })
+
+  it('eine Neuwahl derselben Gruppe ersetzt Slot und Komponente und verwirft nur deren Extras', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', pommes, beilage)
+    choose(li, 'side', salat, beilage2)
+    li.modifiers.push(mod('ext-pommes', 'Mayo') as never, mod('ext-salat', 'Essig') as never)
+
+    choose(li, 'side', prod('p-kroketten', 'ext-kroketten', 'Kroketten'), beilage)
+
+    expect(li.menuSideDish?.name).toBe('Kroketten')
+    expect(li.components?.map(c => c.name)).toEqual(['Kroketten', 'Krautsalat'])
+    expect(li.modifiers.map(m => m.name)).toEqual(['Essig'])
+  })
+
+  it('dasselbe Produkt in zwei Beilagen-Gruppen: der Tausch in einer Gruppe verwirft die Extras nicht', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', pommes, beilage)
+    choose(li, 'side', pommes, beilage2)
+    li.modifiers.push(mod('ext-pommes', 'Mayo') as never)
+
+    choose(li, 'side', salat, beilage2)
+
+    expect(li.modifiers.map(m => m.name)).toEqual(['Mayo'])
+  })
+
+  it('dasselbe Produkt in zwei Gruppen: die Neuwahl der zweiten Gruppe lässt den Slot der ersten Wahl stehen', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', pommes, beilage)
+    choose(li, 'side', pommes, beilage2)
+
+    choose(li, 'side', salat, beilage2)
+
+    expect(li.menuSideDish?.name).toBe('Pommes')
+    expect(li.components?.map(c => c.name)).toEqual(['Pommes', 'Krautsalat'])
+  })
+
+  it('ein Tausch gegen dasselbe Produkt behält die Extras', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', pommes, beilage)
+    li.modifiers.push(mod('ext-pommes', 'Mayo') as never)
+    choose(li, 'side', pommes, beilage)
+    expect(li.modifiers.map(m => m.name)).toEqual(['Mayo'])
+  })
+
+  it('Bestandszeile nur mit Slot: eine Neuwahl ersetzt den Slot wie vorher', () => {
+    const li = lineItem({ modifiers: [], menuSideDish: flow.toGenericLineItem(pommes) })
+    li.modifiers.push(mod('ext-pommes', 'Mayo') as never)
+    choose(li, 'side', salat, beilage)
+    expect(li.menuSideDish?.name).toBe('Krautsalat')
+    expect(li.modifiers).toEqual([])
+  })
+
+  it('der Getränke-Slot bleibt unabhängig vom Beilagen-Slot', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'drink', cola, getraenk)
+    choose(li, 'side', pommes, beilage)
+    expect(li.menuDrink?.name).toBe('Cola')
+    expect(li.menuSideDish?.name).toBe('Pommes')
   })
 })

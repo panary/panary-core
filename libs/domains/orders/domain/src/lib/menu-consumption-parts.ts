@@ -13,11 +13,12 @@ const productKey = (item: Pick<GenericOrderLineItem, '_id' | 'externalId'>): str
  * die, die schon an anderer Stelle gebucht sind.
  *
  * 🚨 Die Anzeige darf eine Wahl doppelt zeigen, der Verbrauch nicht. Die Kasse setzt die Rolle der Komponente
- * allein am Gruppennamen (`roleFromGroupName`), den Slot dagegen nach `kind` oder Namen (`menuOptionGroupKind`).
+ * nach `kind`, sonst am Gruppennamen (`roleOfGroup`, `roleFromGroupName`), den Slot dagegen nach `kind` oder Namen
+ * (`menuOptionGroupKind`); sie weichen nur bei Gruppen ohne Art ab.
  * Weichen beide ab (Gruppe „Getraenk“ ohne Umlaut, `kind` gegen Namen), steht dieselbe Wahl als Modifier oder im Slot
  * der anderen Rolle und zusätzlich als Komponente. Eine Komponente zählt deshalb nicht, wenn dasselbe Produkt
- * (`_id` und `externalId`) schon als Modifier mit Menge über 0 oder als Slot der anderen Rolle gebucht ist. Die Rolle
- * der Kasse am `kind` auszurichten bleibt core#1455.
+ * (`_id` und `externalId`) schon als Modifier mit Menge über 0 oder als Slot der anderen Rolle gebucht ist. Den Namen-Rückfall
+ * der Rolle an den des Slots anzugleichen bleibt core#1455.
  *
  * `main`, `sauce` und `extra` sind nie Bestandteil: Das Hauptgericht ist die Zeile selbst, Soßen und Extras stehen
  * bei FIXED_PROPORTIONAL zusätzlich als Modifier. Bestandszeilen ohne `components[]` lesen die Slots wie bisher.

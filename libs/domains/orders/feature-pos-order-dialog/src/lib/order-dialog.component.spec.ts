@@ -4428,6 +4428,105 @@ describe('OrderDialog — Modifier je Menü-Komponente (#1127)', () => {
   })
 })
 
+describe('OrderDialog — mehrere Beilagen je Menü (core#1572)', () => {
+  const POMMES = '019ecd00-0000-7000-8000-000000000011'
+  const KRAUT = '019ecd00-0000-7000-8000-000000000012'
+  const mayo = () => product('mayo', { name: 'Mayo', price: 0.5, productType: 'MODIFIER' } as never)
+  const cola = () => product('cola', { name: 'Cola' } as never)
+  const kraut = () => product('kraut', { name: 'Krautsalat', externalId: KRAUT } as never)
+  const sauces = { id: 'g-sauce', name: 'Soßen', minSelections: 0, maxSelections: 2, options: [{ productId: 'mayo' }] }
+  const pommes = () => product('pommes', { name: 'Pommes', externalId: POMMES, optionGroups: [sauces] } as never)
+  const menu = (groups?: unknown[]) =>
+    product('menu', {
+      name: 'Burger-Menü',
+      productType: 'BUNDLE',
+      optionGroups: groups ?? [
+        { id: 'g-side', name: 'Beilage', minSelections: 1, maxSelections: 1, options: [{ productId: 'pommes' }] },
+        { id: 'g-side-2', name: 'Beilage 2', minSelections: 0, maxSelections: 1, options: [{ productId: 'kraut' }] },
+        { id: 'g-drink', name: 'Getränk', minSelections: 1, maxSelections: 1, options: [{ productId: 'cola' }] },
+      ],
+    } as never)
+  const tap = (component: any, name: string) => component.productButtons.find((b: any) => b.name === name).callback()
+  const buttonNames = (component: any) => component.productButtons.map((b: any) => b.name)
+
+  it('Pommes + Mayo, Krautsalat, Cola: drei Bestandteile, nichts überschrieben, Mayo bleibt an den Pommes', () => {
+    const { component } = setup({ catalog: [menu(), pommes(), kraut(), mayo(), cola()] })
+    component.increaseLineItem(menu())
+
+    tap(component, 'Pommes')
+    tap(component, 'Mayo')
+    tap(component, 'Krautsalat')
+    tap(component, 'Cola')
+
+    const line = component.lineItems[0]
+    expect(line.components.map((c: any) => [c.role, c.name, c.optionGroupName])).toEqual([
+      ['side', 'Pommes', 'Beilage'],
+      ['side', 'Krautsalat', 'Beilage 2'],
+      ['drink', 'Cola', 'Getränk'],
+    ])
+    expect(line.menuSideDish.name).toBe('Pommes')
+    expect(line.menuDrink.name).toBe('Cola')
+    expect(line.modifiers.map((m: any) => [m.name, m.componentExternalId])).toEqual([['Mayo', POMMES]])
+  })
+
+  it('fragt die Gruppen in der Reihenfolge des Produkts ab, die optionale zwischen den Pflichtgruppen', () => {
+    const { component } = setup({ catalog: [menu(), pommes(), kraut(), mayo(), cola()] })
+    component.increaseLineItem(menu())
+
+    expect(buttonNames(component)).toEqual(['Pommes'])
+    tap(component, 'Pommes')
+    expect(buttonNames(component)).toEqual(['Mayo'])
+    tap(component, 'Mayo')
+    expect(buttonNames(component)).toEqual(['Krautsalat'])
+    tap(component, 'Krautsalat')
+    expect(buttonNames(component)).toEqual(['Cola'])
+  })
+
+  it('eine Gruppe „Salat“ mit Art side wird Beilage mit Gruppennamen und eigenem Steuersatz', () => {
+    const salat = () => product('salat', { name: 'Salat', price: 3, taxInside: 7, taxOutside: 19 } as never)
+    const parent = menu([])
+    const { component } = setup({ catalog: [parent, salat()] })
+    component.increaseLineItem(parent)
+    component['_selectedProductIndex'] = 0
+
+    component['selectOptionGroupItem'](salat(), { id: 'g-salat', name: 'Salat', kind: 'side' }, parent)
+
+    const line = component.lineItems[0]
+    expect(line.components[0]).toMatchObject({
+      role: 'side',
+      optionGroupName: 'Salat',
+      optionGroupId: 'g-salat',
+      price: 3,
+      taxInside: 7,
+      taxOutside: 19,
+    })
+    expect(line.menuSideDish.name).toBe('Salat')
+  })
+
+  it('Bestandsprodukt ohne Art: Gruppen Hauptgericht, Beilage, Getränk laufen wie vorher', () => {
+    const groups = [
+      { id: 'g-main', name: 'Hauptgericht', minSelections: 1, maxSelections: 1, options: [{ productId: 'kraut' }] },
+      { id: 'g-side', name: 'Beilage', minSelections: 1, maxSelections: 1, options: [{ productId: 'pommes' }] },
+      { id: 'g-drink', name: 'Getränk', minSelections: 1, maxSelections: 1, options: [{ productId: 'cola' }] },
+    ]
+    const { component } = setup({ catalog: [menu(groups), pommes(), kraut(), mayo(), cola()] })
+    component.increaseLineItem(menu(groups))
+
+    expect(buttonNames(component)).toEqual(['Krautsalat'])
+    tap(component, 'Krautsalat')
+    expect(buttonNames(component)).toEqual(['Pommes'])
+    tap(component, 'Pommes')
+    tap(component, 'Mayo')
+    expect(buttonNames(component)).toEqual(['Cola'])
+    tap(component, 'Cola')
+
+    const line = component.lineItems[0]
+    expect(line.menuSideDish.name).toBe('Pommes')
+    expect(line.menuDrink.name).toBe('Cola')
+    expect(line.modifiers.map((m: any) => m.name)).toEqual(['Krautsalat', 'Mayo'])
+  })
+})
+
 describe('OrderDialogComponent — Ruhetag-Freigabe vor dem Anlegen (#1133)', () => {
   const CLOSED = { approvalRequired: true, state: 'closed', date: '2026-10-26', policy: 'manager-approval' }
 

@@ -799,3 +799,41 @@ describe('ROLLUP-Menü ohne Festpreis — Beilage und Getränk am eigenen Satz (
     expect(roundCents(r.brutto)).toBe(2600)
   })
 })
+
+describe('ROLLUP-Menü mit zwei Beilagen — beide zählen zum Normalpreis (core#1571, Anker core#1568)', () => {
+  // Menü 8,00 € (7 % Speisen), zwei Beilagen je 2,00 / 2,50 € (7 %), Getränk 3,00 € (19 %). Take-out: 7 / 7 / 19.
+  const beilageA = makeGeneric(2.0, 1, { _id: 'side-a', taxInside: 19, taxOutside: 7, topic: 'Beilagen' })
+  const beilageB = makeGeneric(2.5, 1, { _id: 'side-b', taxInside: 19, taxOutside: 7, topic: 'Salate' })
+  const getraenk = makeGeneric(3.0, 1, { _id: 'drink', taxInside: 19, taxOutside: 19, topic: 'Getränke' })
+
+  const zweiBeilagen = (amount: number) =>
+    makeLine(8.0, amount, 19, 7, {
+      isMenu: true,
+      // Der Slot trägt nur die zuletzt gewählte Beilage; die Steuer liest `components[]` und zählt den Slot nicht mit.
+      menuSideDish: beilageB,
+      menuDrink: getraenk,
+      modifierScope: 'unit',
+      components: [
+        { ...beilageA, optionGroupId: 'g-side-1', role: 'side' },
+        { ...beilageB, optionGroupId: 'g-side-2', role: 'side' },
+        { ...getraenk, optionGroupId: 'g-drink', role: 'drink' },
+      ],
+    })
+
+  it.each([1, 2, 3])('beide Beilagen und das Getränk gehen in den Positionsbetrag ein (Menge %i)', amount => {
+    expect(lineItemGrossCents(zweiBeilagen(amount))).toBe(1550 * amount)
+  })
+
+  it('jede Beilage am eigenen Satz, das Getränk bei 19 %, Summe cent-genau', () => {
+    const r = computeOrderTax(makeOrder([zweiBeilagen(1)], 'take-out'))
+    const byRate = Object.fromEntries(r.taxes.map(t => [t.taxRate, t.amount + t.tax]))
+    expect(byRate[7]).toBeCloseTo(12.5, 5)
+    expect(byRate[19]).toBeCloseTo(3.0, 5)
+    expect(roundCents(r.brutto)).toBe(1550)
+  })
+
+  it('der Slot zählt nicht zusätzlich: gleiche Summe ohne Slot', () => {
+    const ohneSlot = { ...zweiBeilagen(1), menuSideDish: null, menuDrink: null }
+    expect(lineItemGrossCents(ohneSlot)).toBe(lineItemGrossCents(zweiBeilagen(1)))
+  })
+})

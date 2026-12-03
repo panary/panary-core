@@ -376,6 +376,119 @@ describe('computeCogs — Verbrauchsmathematik', () => {
     })
   })
 
+  describe('Menue-Bestandteile aus components[] (core#1571)', () => {
+    const part = (amount: number, ingredientId: string, quantity: number, role?: string) =>
+      ({
+        ...makeLineItem({
+          amount,
+          // je Zutat ein eigenes Produkt: gleiche IDs gälten als dieselbe Wahl (siehe menuPartsOf)
+          _id: `p-${ingredientId}`,
+          externalId: `e-${ingredientId}`,
+          ingredientReferences: [directIngredient(ingredientId, quantity)],
+        }),
+        ...(role ? { role } : {}),
+      }) as never
+
+    const consumption = (line: OrderLineItem) =>
+      Object.fromEntries(
+        computeCogs([makeRegularOrder([line])], new Map(), new Map()).consumptionLines.map(l => [
+          l.ingredientId,
+          l.quantityUsed,
+        ]),
+      )
+
+    it('Bestandszeile (nur Slots): bitgenau wie bisher, Reihenfolge Getraenk vor Beilage', () => {
+      const line = makeLineItem({
+        amount: 2,
+        menuDrink: part(1, ING_SYRUP, 25),
+        menuSideDish: part(1, ING_TOMATO, 5),
+      })
+      const result = explodeOrderConsumption(makeRegularOrder([line]), new Map())
+      expect(result.lines.map(l => [l.ingredientId, l.quantityUsed])).toEqual([
+        [ING_SYRUP, 50],
+        [ING_TOMATO, 10],
+      ])
+    })
+
+    it('heutige Zeile (Slot + gleiche Komponente): gleicher Verbrauch wie nur mit Slots, nicht doppelt', () => {
+      const slots = {
+        menuDrink: part(1, ING_SYRUP, 25),
+        menuSideDish: part(1, ING_TOMATO, 5),
+      }
+      const nurSlots = makeLineItem({ amount: 2, ...slots })
+      const mitKomponenten = makeLineItem({
+        amount: 2,
+        ...slots,
+        components: [part(1, ING_TOMATO, 5, 'side'), part(1, ING_SYRUP, 25, 'drink')] as never,
+      })
+      const expected = computeCogs([makeRegularOrder([nurSlots])], new Map(), new Map()).consumptionLines
+      expect(computeCogs([makeRegularOrder([mitKomponenten])], new Map(), new Map()).consumptionLines).toEqual(expected)
+    })
+
+    it('FIXED-Zeile: Hauptgericht (main) und Extra/Sauce in components[] werden nicht zusaetzlich gezaehlt', () => {
+      const line = makeLineItem({
+        amount: 1,
+        bundlePricingMode: 'FIXED_PROPORTIONAL',
+        ingredientReferences: [directIngredient(ING_FLOUR, 100)],
+        menuSideDish: part(1, ING_TOMATO, 5),
+        components: [
+          part(1, ING_FLOUR, 100, 'main'),
+          part(1, ING_CHEESE, 7, 'extra'),
+          part(1, ING_SAUCE, 3, 'sauce'),
+          part(1, ING_TOMATO, 5, 'side'),
+        ] as never,
+      })
+      expect(consumption(line)).toEqual({ [ING_FLOUR]: 100, [ING_TOMATO]: 5 })
+    })
+
+    it('zwei Beilagen-Komponenten: beide werden gezaehlt, der Slot nicht zusaetzlich', () => {
+      const line = makeLineItem({
+        amount: 3,
+        menuSideDish: part(1, ING_CHEESE, 4),
+        components: [part(1, ING_TOMATO, 5, 'side'), part(1, ING_CHEESE, 4, 'side')] as never,
+      })
+      expect(consumption(line)).toEqual({ [ING_TOMATO]: 15, [ING_CHEESE]: 12 })
+    })
+
+    it('Komponente mit Menge > 1 skaliert mit der Zeilenmenge', () => {
+      const line = makeLineItem({ amount: 2, components: [part(2, ING_TOMATO, 5, 'side')] as never })
+      expect(consumption(line)).toEqual({ [ING_TOMATO]: 20 })
+    })
+
+    it('Bestandszeile seit core#1450 mit zwei Beilagen-Gruppen: beide Beilagen verbraucht', () => {
+      const line = makeLineItem({
+        amount: 1,
+        menuSideDish: part(1, ING_CHEESE, 4),
+        menuDrink: part(1, ING_SYRUP, 25),
+        components: [
+          part(1, ING_TOMATO, 5, 'side'),
+          part(1, ING_CHEESE, 4, 'side'),
+          part(1, ING_SYRUP, 25, 'drink'),
+        ] as never,
+      })
+      expect(consumption(line)).toEqual({ [ING_SYRUP]: 25, [ING_TOMATO]: 5, [ING_CHEESE]: 4 })
+    })
+
+    it('FIXED mit Getraenke-Gruppe als Modifier und Komponente derselben Wahl: Verbrauch einmal', () => {
+      const cola = part(1, ING_SYRUP, 25)
+      const line = makeLineItem({
+        amount: 1,
+        modifiers: [cola] as never,
+        components: [{ ...(cola as object), role: 'drink' }] as never,
+      })
+      expect(consumption(line)).toEqual({ [ING_SYRUP]: 25 })
+    })
+
+    it('Rolle nur im Slot (Komponente fehlt): Slot zaehlt weiter', () => {
+      const line = makeLineItem({
+        amount: 1,
+        menuDrink: part(1, ING_SYRUP, 25),
+        components: [part(1, ING_TOMATO, 5, 'side')] as never,
+      })
+      expect(consumption(line)).toEqual({ [ING_SYRUP]: 25, [ING_TOMATO]: 5 })
+    })
+  })
+
   describe('Verschachtelte Kombination (direkt + Rezept + Modifier(Rezept) + menuDrink)', () => {
     it('aggregiert die Mengen pro Zutat ueber alle Pfade korrekt', () => {
       const map: RecipeIngredientMap = new Map([

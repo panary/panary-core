@@ -60,7 +60,12 @@ Verbrauch je Rezept-Zutat
 ```
 
 - **Modifier** (Extras): `lineItem.amount × modifier.amount` (multiplikativ).
-- **Menü-Bestandteile** (`menuDrink`/`menuSideDish`): `lineItem.amount × child.amount`.
+- **Menü-Bestandteile** (Beilagen und Getränke): `lineItem.amount × child.amount`. Gelesen über `menuConsumptionPartsOf`
+  (core#1571): die Einträge aus `components[]` mit Rolle `side`/`drink` plus der Legacy-Slot
+  `menuSideDish`/`menuDrink`, den keine solche Komponente abdeckt, nie dieselbe Wahl doppelt (auch nicht, wenn sie
+  zugleich als Modifier gebucht ist). `main`, `extra` und `sauce` aus `components[]` zählen nicht (Hauptgericht
+  ist die Zeile, Extras und Soßen stehen zusätzlich als Modifier). Bestandszeilen rechnen bitgenau wie zuvor
+  ([ADR 0004](../adr/0004-order-bundle-pricing-modell.md), Update 2026-12-03).
 - **Direkte Zutaten** (`ingredientReferences`): `Menge × amount` (ohne Rezept-Faktor).
 
 > **Keine Einheiten-Umrechnung.** Alle Mengen (Rezept-Zutat, `recipe.baseQuantity`,

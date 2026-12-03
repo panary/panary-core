@@ -96,10 +96,9 @@ gegen Doppel-`main`) in `@panary/orders/domain`; der POS-Writer ruft sie nur noc
   summiert seit core#634 `lineItemGrossCents` je Zeile und rechnet damit exakt wie
   die Engine (Tabelle unten). Vorher hatte er eine eigene Formel, die Modifier im
   Legacy-Pfad mit der Zeilen-Menge skalierte und HIGHEST-Gruppen selbst auswertete.
-- **COGS** (`cogs.ts`): Material-Verbrauch bleibt **bewusst** auf den Legacy-Slots
-  (vom Writer weiter gefüllt). `components[]` dient nur der fiskalischen Preis-/
-  Steuer-Verteilung, NICHT dem Verbrauch — sonst Doppel-/Fehlverbrauch. Umstieg
-  erst beim Legacy-Sunset.
+- **COGS** (`cogs.ts`): Der Material-Verbrauch liest Beilagen und Getränke seit core#1571 über `menuConsumptionPartsOf`
+  (`components[]` mit Rolle side/drink plus der Slot, den keine Komponente abdeckt, nie dieselbe Wahl doppelt), siehe das Update vom 2026-12-03. Bis dahin
+  blieb er bewusst auf den Legacy-Slots, weil `components[]` auch Hauptgericht, Extras und Soßen trägt.
 
 ## Berechnungsregeln (Engine `collectLineGrosses`)
 
@@ -162,6 +161,48 @@ achte Regel dafür braucht die Bestätigung von Michael.
 Die Zuordnung zu Beilage oder Getränk hängt am Gruppennamen. Eine anders benannte Gruppe bucht ihre Wahl
 als Modifier und bleibt am Satz der Zeile; die Prüfung solcher Konfigurationen ist core#1455. Seit
 [ADR 0073](0073-art-einer-optionsgruppe-statt-namenserkennung.md) kann die Gruppe ihre Art im Feld `kind` tragen; der Name gilt nur noch, wo das Feld fehlt.
+
+### Update 2026-12-03 — Verbrauch liest Menü-Bestandteile aus `components[]` (core#1571)
+
+**Problem:** Mit mehreren Beilagen je Menü (Anker core#1568) steht die zweite Beilage nur in `components[]`, der
+Slot `menuSideDish` trägt die zuletzt gewählte. Der Verbrauch las bisher ausschließlich die Slots und ließ die
+zweite Beilage ohne Fehlermeldung weg. Die Rückstellung bis zum Legacy-Sunset (§4) hatte einen Grund: `components[]`
+trägt mehr als Beilage und Getränk, und der Slot steht zusätzlich neben der gleichen Komponente.
+
+**Entscheidung:** Verbrauch und Rezept-Referenzen lesen die Menü-Bestandteile über `menuConsumptionPartsOf`
+(`libs/domains/orders/domain/src/lib/menu-consumption-parts.ts`). Es baut auf `menuPartsOf` auf, dem Leser der
+Anzeige (`menu-parts.ts`, core#1570), und lässt weg, was der Verbrauch nicht doppelt zählen darf:
+
+- Es zählen nur Komponenten mit `role` `side` oder `drink`. `main` ist die Zeile selbst, `extra` und `sauce`
+  stehen bei FIXED_PROPORTIONAL zusätzlich als Modifier und zählen dort. Damit entsteht der Doppelverbrauch nicht,
+  vor dem §4 warnte.
+- Es zählen die Komponenten dieser Rollen plus jeder Slot, den keine Komponente mit gleicher Rolle und gleicher
+  `externalId` abdeckt. Slot und Komponente derselben Wahl zählen nie beide, denn die Kasse schreibt sie seit
+  core#1450 an beide Stellen.
+- **Bestandszeilen bleiben bitgenau.** Zeilen ohne `components[]` und Zeilen, deren Komponenten keine Rolle
+  `side`/`drink` tragen, lesen wie bisher die Slots. Bei Slot plus gleicher Komponente kommt dasselbe Produkt mit
+  denselben Rezept-Referenzen und `amount 1` heraus, der Verbrauch ist derselbe. Die Reihenfolge der Zutaten
+  (Getränk vor Beilage) bleibt erhalten. Kein Backfill.
+- **Einzige Abweichung:** Eine Zeile aus der Zeit seit core#1450, deren Menü zwei Beilagen-Gruppen hatte, trägt
+  beide Beilagen in `components[]` und eine im Slot. Sie rechnet künftig beide ein, denn beide wurden ausgegeben.
+  Eine Neuberechnung eines solchen Tages liefert dort mehr Verbrauch als früher.
+- **Rolle und Platz können abweichen.** Die Kasse setzt die Rolle der Komponente allein am Gruppennamen
+  (`roleFromGroupName`), den Slot dagegen nach `kind` oder Namen (`menuOptionGroupKind`). Weichen beide ab (Gruppe
+  „Getraenk“ ohne Umlaut, `kind` gegen Namen), steht dieselbe Wahl als Modifier oder im Slot der anderen Rolle und
+  zusätzlich als Komponente. Eine Komponente zählt deshalb nicht, wenn dasselbe Produkt (`_id` und `externalId`)
+  schon als Modifier mit Menge über 0 oder als Slot der anderen Rolle gebucht ist. Die Rolle der Kasse am `kind`
+  auszurichten bleibt core#1455.
+- `cogs.ts` prüft `isMenu` nicht (wie vorher bei den Slots), `order-functions.ts` schon. Komponenten tragen nur
+  Bundle-Zeilen, die die Kasse mit `isMenu` schreibt; die Abweichung ist daher ohne Wirkung.
+- Ob zwei Beilagen aus einer Gruppe gewählt werden dürfen, entscheidet die Kasse (core#1572), nicht der Leser.
+
+**Steuer und Preis:** `computeOrderTax` bevorzugte `components[]` schon und zählt jede Komponente mit eigenem
+Satz, der Slot zählt dort nicht mit. Bei ROLLUP zählen zwei Beilagen beide zum Normalpreis (`product.price`); das
+ist die Entscheidung am Anker, per Spec belegt (`compute-order-tax.spec.ts`).
+
+**Konsequenzen:** Edge und Cloud rechnen bis zum cloud-Pin-Bump mit verschiedenen Aggregatoren. Die cloud-Skripte
+`repair-order-consumption-snapshots.helper.ts` und `bestandsnachweis/*` lesen weiter nur Slots und zählen eine zweite
+Beilage nicht, ein Folge-Issue in panary-cloud folgt, wenn der POS-Schritt ausgerollt ist.
 
 ### Beispiel — Festpreis-Menü „Hamburger 100gr" (7,00 € fix, take-out)
 
@@ -247,7 +288,9 @@ abgesichert.
 | taxSnapshot-Stempel (Backend) | `apps/api-edge/src/hooks/calculate-tax-details.ts` |
 | Bon-Renderer | `apps/api-edge/src/print-server/order-receipt.renderer.ts` |
 | Order-Total-Fallback | `libs/domains/businessdays/aggregator/src/lib/order-total.ts` |
-| COGS (Legacy-Slots) | `libs/domains/businessdays/aggregator/src/lib/cogs.ts` |
+| COGS (`menuConsumptionPartsOf`) | `libs/domains/businessdays/aggregator/src/lib/cogs.ts` |
+| Menü-Bestandteile (Leser Anzeige) | `libs/domains/orders/domain/src/lib/menu-parts.ts` |
+| Menü-Bestandteile (Leser Verbrauch) | `libs/domains/orders/domain/src/lib/menu-consumption-parts.ts` |
 | Katalog-Feld `mainPrice` | `libs/domains/products/domain/src/lib/product.schema.ts` |
 | Migration | `apps/api-edge/migrations/20260525000003_products_add_main_price.ts` |
 

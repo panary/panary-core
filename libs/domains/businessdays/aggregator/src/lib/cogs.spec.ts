@@ -474,7 +474,7 @@ describe('computeCogs — Verbrauchsmathematik', () => {
       const line = makeLineItem({
         amount: 1,
         modifiers: [cola] as never,
-        components: [{ ...cola, role: 'drink' }] as never,
+        components: [{ ...(cola as object), role: 'drink' }] as never,
       })
       expect(consumption(line)).toEqual({ [ING_SYRUP]: 25 })
     })

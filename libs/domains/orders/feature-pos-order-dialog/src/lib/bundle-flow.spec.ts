@@ -390,14 +390,20 @@ describe('BundleFlow.surchargeOfChoice / recordSlotComponent mit Aufschlag (core
 
 describe('BundleFlow.recordSlotChoice: mehrere Gruppen einer Art (core#1572)', () => {
   const flow = new BundleFlow(catalog())
-  const prod = (id: string, ext: string, name: string) => product({ _id: id, externalId: ext, name, price: 2, taxInside: 7, taxOutside: 7 })
+  const prod = (id: string, ext: string, name: string) =>
+    product({ _id: id, externalId: ext, name, price: 2, taxInside: 7, taxOutside: 7 })
   const pommes = prod('p-pommes', 'ext-pommes', 'Pommes')
   const salat = prod('p-salat', 'ext-salat', 'Krautsalat')
   const cola = prod('p-cola', 'ext-cola', 'Cola')
   const beilage = { id: 'g-beilage', name: 'Beilage' }
   const beilage2 = { id: 'g-beilage-2', name: 'Beilage 2' }
   const getraenk = { id: 'g-getraenk', name: 'Getränk' }
-  const mod = (ext: string, name: string) => ({ _id: `m-${name}`, externalId: `m-${name}`, name, componentExternalId: ext })
+  const mod = (ext: string, name: string) => ({
+    _id: `m-${name}`,
+    externalId: `m-${name}`,
+    name,
+    componentExternalId: ext,
+  })
   const choose = (li: OrderLineItem, kind: 'side' | 'drink', p: ProductSchema, group: { id: string; name: string }) =>
     flow.recordSlotChoice(li, kind, p, flow.toGenericLineItem(p), group)
 
@@ -453,6 +459,17 @@ describe('BundleFlow.recordSlotChoice: mehrere Gruppen einer Art (core#1572)', (
     choose(li, 'side', salat, beilage2)
 
     expect(li.modifiers.map(m => m.name)).toEqual(['Mayo'])
+  })
+
+  it('dasselbe Produkt in zwei Gruppen: die Neuwahl der zweiten Gruppe lässt den Slot der ersten Wahl stehen', () => {
+    const li = lineItem({ modifiers: [] })
+    choose(li, 'side', pommes, beilage)
+    choose(li, 'side', pommes, beilage2)
+
+    choose(li, 'side', salat, beilage2)
+
+    expect(li.menuSideDish?.name).toBe('Pommes')
+    expect(li.components?.map(c => c.name)).toEqual(['Pommes', 'Krautsalat'])
   })
 
   it('ein Tausch gegen dasselbe Produkt behält die Extras', () => {

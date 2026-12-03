@@ -239,10 +239,13 @@ export class BundleFlow {
     const slotKey = kind === 'side' ? 'menuSideDish' : 'menuDrink'
     const slot = lineItem[slotKey]
     const previous = group?.id ? (lineItem.components ?? []).find(c => c.optionGroupId === group.id) : undefined
-    // Ein Slot ohne Komponente stammt von einem älteren Weg (Bestandszeile): Er gehört der neuen Wahl wie vorher.
-    const slotHasComponent = !!slot && (lineItem.components ?? []).some(c => c.externalId === slot.externalId)
-    const ownsSlot = !slot || !slotHasComponent || (!!previous && previous.externalId === slot.externalId)
-
+    // Die Komponente, die der Slot trägt: bei demselben Produkt in zwei Gruppen die erste, also die der ersten Wahl.
+    // Ein Slot ohne Komponente (oder ohne `externalId`) stammt von einem älteren Weg (Bestandszeile) und gehört der
+    // neuen Wahl wie vorher.
+    const slotComponent = slot?.externalId
+      ? (lineItem.components ?? []).find(c => c.externalId === slot.externalId)
+      : undefined
+    const ownsSlot = !slot || !slotComponent || slotComponent === previous
     const replacedRef = previous?.externalId ?? (ownsSlot ? slot?.externalId : undefined)
     const keptByOther = (lineItem.components ?? []).some(c => c !== previous && c.externalId === replacedRef)
     if (replacedRef && replacedRef !== genericItem.externalId && !keptByOther) {

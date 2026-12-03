@@ -1006,6 +1006,30 @@ describe('order-receipt.renderer — Modifier je Menü-Komponente (#1127)', () =
     expect(zeilen).toEqual(['XXL Hamburger', '+ Pommes', 'Mayo', '+ Salat', 'Dressing'])
   })
 
+  it('druckt den festgeschriebenen Aufschlag einer Beilage aus components[] in der Betragsspalte', () => {
+    const o = order([])
+    const line = (o.lineItems as Record<string, unknown>[])[0]
+    line['menuSideDish'] = null
+    line['menuDrink'] = null
+    line['components'] = [
+      {
+        _id: 'c-1',
+        externalId: POMMES,
+        name: 'Pommes',
+        role: 'side',
+        price: 1,
+        amount: 1,
+        surcharge: 0.6,
+        taxInside: 19,
+        taxOutside: 7,
+        topic: 'Menues',
+      },
+    ]
+
+    const zeile = positions(o, 'full').find(t => t.includes('+ Pommes'))
+    expect(zeile).toMatch(/0,60/)
+  })
+
   it('ändert keine Summe: Gesamt mit und ohne Zuordnung bitgenau gleich', () => {
     // Der Fuss mit dem Schnitt liegt hinter dem, was der Layout-Decoder kennt — die Summe steht im Klartext.
     const gesamt = (o: Record<string, unknown>) => {

@@ -239,28 +239,16 @@
       [ngTemplateOutletContext]="{ $implicit: line.modifiers, indent: 'pl-6' }"
     />
     @if (line.item.isMenu) {
-      @if (line.item.menuSideDish) {
+      @for (part of line.menuParts; track part.key) {
         <div class="pl-6 flex justify-between items-start text-sm text-ink" data-testid="menu-part">
-          <span>{{ line.item.menuSideDish.name }}</span>
-          @if (line.sideDishSurcharge !== null) {
-            <span data-testid="menu-part-surcharge">{{ line.sideDishSurcharge | eur }}</span>
+          <span>{{ part.name }}</span>
+          @if (part.surcharge !== null) {
+            <span data-testid="menu-part-surcharge">{{ part.surcharge | eur }}</span>
           }
         </div>
         <ng-container
           [ngTemplateOutlet]="historyExtras"
-          [ngTemplateOutletContext]="{ $implicit: line.sideDishModifiers, indent: 'pl-10' }"
-        />
-      }
-      @if (line.item.menuDrink) {
-        <div class="pl-6 flex justify-between items-start text-sm text-ink" data-testid="menu-part">
-          <span>{{ line.item.menuDrink.name }}</span>
-          @if (line.drinkSurcharge !== null) {
-            <span data-testid="menu-part-surcharge">{{ line.drinkSurcharge | eur }}</span>
-          }
-        </div>
-        <ng-container
-          [ngTemplateOutlet]="historyExtras"
-          [ngTemplateOutletContext]="{ $implicit: line.drinkModifiers, indent: 'pl-10' }"
+          [ngTemplateOutletContext]="{ $implicit: part.modifiers, indent: 'pl-10' }"
         />
       }
     }

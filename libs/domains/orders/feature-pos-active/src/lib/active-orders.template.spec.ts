@@ -89,11 +89,11 @@ describe('Offene Bestellungen — Bon-Karte (core#1126)', () => {
     expect(template.match(/extra\.priceFormatted\s*\}\}<\/span\s*>/g)).toHaveLength(3)
     expect(template).not.toMatch(/@if \(extra\.priceFormatted\)/)
     expect(menuParts).not.toMatch(/@if \(line\.(sideDish|drink)PriceFormatted\)/)
-    expect(menuParts.match(/text-right">\{\{/g)).toHaveLength(2)
+    expect(menuParts.match(/text-right">\{\{/g)).toHaveLength(1) // eine Schleife über alle Bestandteile (core#1570)
   })
 
   it('Beilage und Getränk stehen in weißer Schrift, Modifier bleiben gedämpft', () => {
-    expect(menuParts.match(/col-start-2 text-sm text-ink /g)).toHaveLength(2)
+    expect(menuParts.match(/col-start-2 text-sm text-ink /g)).toHaveLength(1)
     expect(menuParts).not.toMatch(/text-xs text-ink-muted pl-2/)
   })
 
@@ -132,17 +132,15 @@ describe('Offene Bestellungen — Modifier je Menü-Komponente (core#1127)', () 
   const componentModifiers = template.slice(template.indexOf('<ng-template #componentModifiers'))
 
   it('gruppiert über den Domain-Helfer und lässt components[]-Modifier am Hauptartikel', () => {
-    expect(component).toMatch(/groupModifiersByComponent\(item, \{ components: false \}\)/)
+    expect(component).toMatch(/groupModifiersByMenuPart\(item\)/)
     expect(component).toMatch(/modifiers: groups\.main\.map/)
-    expect(component).toMatch(/sideDishModifiers: groups\.sideDish\.map/)
-    expect(component).toMatch(/drinkModifiers: groups\.drink\.map/)
+    expect(component).toMatch(/menuParts: groups\.parts\.map/)
   })
 
-  it('Beilage und Getränk geben ihre Modifier direkt unter sich aus', () => {
-    const side = menuParts.slice(menuParts.indexOf('menuSideDish.name'), menuParts.indexOf('@if (line.item.menuDrink)'))
-    const drink = menuParts.slice(menuParts.indexOf('menuDrink.name'))
-    expect(side).toMatch(/\$implicit: line\.sideDishModifiers/)
-    expect(drink).toMatch(/\$implicit: line\.drinkModifiers/)
+  it('jeder Bestandteil gibt seine Modifier direkt unter sich aus, über die Liste statt fester Slots (core#1570)', () => {
+    expect(menuParts).toMatch(/@for \(part of line\.menuParts; track part\.key\)/)
+    expect(menuParts).toMatch(/\$implicit: part\.modifiers/)
+    expect(menuParts).not.toMatch(/line\.item\.menu(SideDish|Drink)/)
   })
 
   it('Komponenten-Modifier tragen ihre Preiszelle in der Preisspalte', () => {

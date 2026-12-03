@@ -1,6 +1,7 @@
 import { calculateArticlePrice, calculateModifierPrice, menuComponentSurcharge } from '@panary/orders/data-access'
 import {
-  groupModifiersByComponent,
+  groupModifiersByMenuPart,
+  type MenuPart,
   modifiersCountPerUnit,
   type ModifierLineItem,
   type OrderLineItem,
@@ -25,13 +26,17 @@ export interface HistoryLineVm {
   item: OrderLineItem
   /** Positionsbetrag der Hauptzeile (`lineItemGrossCents`: Artikel, Komponenten und Extras), wie auf dem Bon. */
   lineTotal: number
-  /** Festgeschriebener Aufschlag der Beilage für alle Stück der Zeile, `null` ohne Aufschlag (core#1453). */
-  sideDishSurcharge: number | null
-  /** Festgeschriebener Aufschlag des Getränks für alle Stück der Zeile, `null` ohne Aufschlag (core#1453). */
-  drinkSurcharge: number | null
   modifiers: HistoryModifierVm[]
-  sideDishModifiers: HistoryModifierVm[]
-  drinkModifiers: HistoryModifierVm[]
+  /** Beilagen und Getränke des Menüs in Bestellreihenfolge, je mit ihren Extras (core#1570). */
+  menuParts: HistoryMenuPartVm[]
+}
+
+export interface HistoryMenuPartVm {
+  key: string
+  name: string
+  /** Festgeschriebener Aufschlag für alle Stück der Zeile, `null` ohne Aufschlag (core#1453). */
+  surcharge: number | null
+  modifiers: HistoryModifierVm[]
 }
 
 function modifierVm(item: OrderLineItem, extra: ModifierLineItem): HistoryModifierVm {
@@ -50,27 +55,29 @@ function modifierVm(item: OrderLineItem, extra: ModifierLineItem): HistoryModifi
 }
 
 /**
- * Ansicht einer Position der Historie: Extras beim Hauptartikel, bei Beilage und Getränk — dieselbe Zuordnung wie
- * „Offen" und Warenkorb (core#1127). Nur Anzeige: gespeicherte Werte, der Positionsbetrag kommt aus der geteilten
- * Engine-Quelle. Der Aufschlag der Komponenten ist der beim Buchen an der Zeile festgeschriebene (core#1452/#1453);
- * eine Bestandszeile ohne das Feld zeigt keinen Betrag. Aus der aktuellen Standort-Konfiguration wird nichts abgeleitet,
- * das wäre für alte Bestellungen falsch (core#1235).
+ * Ansicht einer Position der Historie: Extras beim Hauptartikel und bei Beilage bzw. Getränk — dieselbe Zuordnung wie
+ * „Offen" und Warenkorb (core#1127, core#1570). Nur Anzeige: gespeicherte Werte, der Positionsbetrag kommt aus der
+ * geteilten Engine-Quelle. Der Aufschlag der Komponenten ist der beim Buchen an der Zeile festgeschriebene
+ * (core#1452/#1453); eine Bestandszeile ohne das Feld zeigt keinen Betrag. Aus der aktuellen Standort-Konfiguration
+ * wird nichts abgeleitet, das wäre für alte Bestellungen falsch (core#1235).
  */
 export function buildHistoryLineVm(item: OrderLineItem): HistoryLineVm {
-  // `components[]` gibt die Historie nicht aus — deren Modifier bleiben am Hauptartikel statt zu verschwinden.
-  const groups = groupModifiersByComponent(item, { components: false })
+  // Extras ohne Zuordnung zu einem Bestandteil bleiben am Hauptartikel statt zu verschwinden.
+  const groups = groupModifiersByMenuPart(item)
   const vm = (list: ModifierLineItem[]) => list.map(extra => modifierVm(item, extra))
-  const surcharge = (component: OrderLineItem['menuDrink']): number | null => {
+  const surcharge = (component: MenuPart['component']): number | null => {
     const value = menuComponentSurcharge(item, component)
     return value > 0 ? value : null
   }
   return {
     item,
     lineTotal: calculateArticlePrice(item),
-    sideDishSurcharge: surcharge(item.menuSideDish),
-    drinkSurcharge: surcharge(item.menuDrink),
     modifiers: vm(groups.main),
-    sideDishModifiers: vm(groups.sideDish),
-    drinkModifiers: vm(groups.drink),
+    menuParts: groups.parts.map(({ part, modifiers }, index) => ({
+      key: `${part.role}-${index}`,
+      name: part.name,
+      surcharge: surcharge(part.component),
+      modifiers: vm(modifiers),
+    })),
   }
 }

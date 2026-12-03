@@ -36,8 +36,9 @@ die Vorlage `#menuParts` als zwei Zellen ins Raster der Position, für freie Pos
 
 Seit [core#1127](https://github.com/panary/panary-core/issues/1127) stehen Modifier, die zu Beilage oder Getränk
 gewählt wurden, direkt unter der Komponente: `text-xs text-ink-muted pl-6`, eine Stufe weiter eingerückt, Preis in
-derselben Preisspalte (Vorlage `#componentModifiers`). Die Gruppierung kommt aus `groupModifiersByComponent(item,
-{ components: false })`; Modifier ohne Zuordnung bleiben unter der Position wie bisher. Modell und Regeln:
+derselben Preisspalte (Vorlage `#componentModifiers`). Die Gruppierung kommt seit
+[core#1570](https://github.com/panary/panary-core/issues/1570) aus `groupModifiersByMenuPart(item)`: eine Zeile je
+Bestandteil (auch mehrere Beilagen) mit eigenen Extras; Modifier ohne Zuordnung bleiben unter der Position wie bisher. Modell und Regeln:
 [Modifier je Menü-Komponente](modifier-menue-komponente.md).
 
 ## Kopf in einer Zeile

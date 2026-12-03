@@ -240,30 +240,25 @@
                     class="flex flex-col gap-0.5 text-xs text-ink-muted ml-[2.5rem] mt-0.5"
                     [ngClass]="isMenuComplete(lineItem) ? '' : 'text-red-500'"
                   >
-                    <div class="flex justify-between">
-                      <span
-                        >{{ 'ORDER_DIALOG.SIDE_DISH' | translate }}: {{ lineItem.menuSideDish?.name || 'ohne' }}</span
-                      >
-                      @let sideSurcharge = menuSurcharge(lineItem, lineItem.menuSideDish);
-                      @if (sideSurcharge > 0) {
-                        <span>+ {{ sideSurcharge | eur }}</span>
-                      }
-                    </div>
-                    <ng-container
-                      [ngTemplateOutlet]="comboModifiers"
-                      [ngTemplateOutletContext]="{ line: lineItem, modifiers: groups.sideDish }"
-                    />
-                    <div class="flex justify-between">
-                      <span>{{ 'ORDER_DIALOG.DRINK' | translate }}: {{ lineItem.menuDrink?.name || 'ohne' }}</span>
-                      @let drinkSurcharge = menuSurcharge(lineItem, lineItem.menuDrink);
-                      @if (drinkSurcharge > 0) {
-                        <span>+ {{ drinkSurcharge | eur }}</span>
-                      }
-                    </div>
-                    <ng-container
-                      [ngTemplateOutlet]="comboModifiers"
-                      [ngTemplateOutletContext]="{ line: lineItem, modifiers: groups.drink }"
-                    />
+                    @for (row of groups.rows; track row.key) {
+                      <div class="flex justify-between" data-testid="menu-part-row">
+                        <span
+                          >{{
+                            row.groupName ||
+                              (row.role === 'side'
+                                ? ('ORDER_DIALOG.SIDE_DISH' | translate)
+                                : ('ORDER_DIALOG.DRINK' | translate))
+                          }}: {{ row.name || 'ohne' }}</span
+                        >
+                        @if (row.surcharge > 0) {
+                          <span>+ {{ row.surcharge | eur }}</span>
+                        }
+                      </div>
+                      <ng-container
+                        [ngTemplateOutlet]="comboModifiers"
+                        [ngTemplateOutletContext]="{ line: lineItem, modifiers: row.modifiers }"
+                      />
+                    }
                   </div>
                 }
               </div>
@@ -366,30 +361,25 @@
                     class="mt-1 flex flex-col gap-0.5 text-xs text-ink-muted"
                     [ngClass]="isMenuComplete(lineItem) ? '' : 'text-red-500'"
                   >
-                    <div class="flex justify-between">
-                      <span
-                        >{{ 'ORDER_DIALOG.SIDE_DISH' | translate }}: {{ lineItem.menuSideDish?.name || 'ohne' }}</span
-                      >
-                      @let sideSurcharge = menuSurcharge(lineItem, lineItem.menuSideDish);
-                      @if (sideSurcharge > 0) {
-                        <span>+{{ sideSurcharge | eur }}</span>
-                      }
-                    </div>
-                    <ng-container
-                      [ngTemplateOutlet]="cartModifiers"
-                      [ngTemplateOutletContext]="{ line: lineItem, modifiers: groups.sideDish }"
-                    />
-                    <div class="flex justify-between">
-                      <span>{{ 'ORDER_DIALOG.DRINK' | translate }}: {{ lineItem.menuDrink?.name || 'ohne' }}</span>
-                      @let drinkSurcharge = menuSurcharge(lineItem, lineItem.menuDrink);
-                      @if (drinkSurcharge > 0) {
-                        <span>+{{ drinkSurcharge | eur }}</span>
-                      }
-                    </div>
-                    <ng-container
-                      [ngTemplateOutlet]="cartModifiers"
-                      [ngTemplateOutletContext]="{ line: lineItem, modifiers: groups.drink }"
-                    />
+                    @for (row of groups.rows; track row.key) {
+                      <div class="flex justify-between" data-testid="menu-part-row">
+                        <span
+                          >{{
+                            row.groupName ||
+                              (row.role === 'side'
+                                ? ('ORDER_DIALOG.SIDE_DISH' | translate)
+                                : ('ORDER_DIALOG.DRINK' | translate))
+                          }}: {{ row.name || 'ohne' }}</span
+                        >
+                        @if (row.surcharge > 0) {
+                          <span>+{{ row.surcharge | eur }}</span>
+                        }
+                      </div>
+                      <ng-container
+                        [ngTemplateOutlet]="cartModifiers"
+                        [ngTemplateOutletContext]="{ line: lineItem, modifiers: row.modifiers }"
+                      />
+                    }
                   </div>
                 }
               </div>

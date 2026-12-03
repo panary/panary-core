@@ -1,4 +1,4 @@
-import { effectiveLineItems, menuPartsOf, Order, OrderLineItem } from '@panary/orders/domain'
+import { effectiveLineItems, menuConsumptionPartsOf, Order, OrderLineItem } from '@panary/orders/domain'
 import { isRegularSale } from './classifications'
 import { multiplyCents } from './money'
 
@@ -155,9 +155,9 @@ export function explodeOrderConsumption(
   for (const item of effectiveLineItems(order)) {
     const removed = removedIngredientIds(item)
     // Material-Verbrauch: Zeilen-Rezepte, Modifier und die Menü-Bestandteile (Beilagen/Getränke) aus
-    // `menuPartsOf` (core#1571): je Rolle `components[]`, sonst der Legacy-Slot, nie beide. Nur `side`/`drink`
-    // zählen. Das Hauptgericht (`main`) ist die Zeile selbst, Soßen/Extras stehen zusätzlich als Modifier —
-    // sie aus `components[]` zu lesen ergäbe Doppelverbrauch (ADR 0004 §4).
+    // `menuConsumptionPartsOf` (core#1571): `components[]` mit Rolle side/drink plus der Legacy-Slot, den keine
+    // Komponente abdeckt, nie dieselbe Wahl doppelt. Das Hauptgericht (`main`) ist die Zeile selbst, Soßen/Extras
+    // stehen zusätzlich als Modifier, sie aus `components[]` zu lesen ergäbe Doppelverbrauch (ADR 0004 §4).
     accumulateLineItem(item, item.amount, dineLocation, usage, recipeIngredients, unresolved, removed)
     for (const mod of item.modifiers ?? []) {
       accumulateLineItem(
@@ -170,11 +170,11 @@ export function explodeOrderConsumption(
       )
     }
     // Getränke vor Beilagen: Reihenfolge der Bestandszeilen, die Ausgabereihenfolge der Zutaten bleibt bitgenau.
-    const parts = menuPartsOf(item)
+    const parts = menuConsumptionPartsOf(item)
     for (const part of [...parts.filter(p => p.role === 'drink'), ...parts.filter(p => p.role === 'side')]) {
       accumulateLineItem(
-        part.item as OrderLineItem,
-        item.amount * part.item.amount,
+        part.component as OrderLineItem,
+        item.amount * part.component.amount,
         dineLocation,
         usage,
         recipeIngredients,

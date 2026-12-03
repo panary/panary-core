@@ -1,4 +1,4 @@
-import { GenericOrderLineItem, menuPartsOf, Order, OrderLineItem } from '@panary/orders/domain'
+import { GenericOrderLineItem, menuConsumptionPartsOf, Order, OrderLineItem } from '@panary/orders/domain'
 import { ProductSchema } from '@panary/products/domain'
 import { ProductService } from '@panary/products/data-access'
 import { IngredientReference as IngredientReferenceSchema } from '@panary/shared-common'
@@ -80,7 +80,7 @@ function getRecipeItemReferencesFromProducts(
 ): IngredientReferenceSchema[] {
   if (orderLineItem.isMenu) {
     // Menü-Bestandteile über denselben Leser wie der Verbrauch (core#1571): je Rolle `components[]`, sonst Slot.
-    for (const { item } of menuPartsOf(orderLineItem)) {
+    for (const { component: item } of menuConsumptionPartsOf(orderLineItem)) {
       const partRecipeItemReferences: IngredientReferenceSchema[] = productService
         ? getArticleByIdAndExtractRecipeItemReferences(productService, item._id)
         : item.ingredientReferences
@@ -147,7 +147,7 @@ function getRecipesFromPrducts(
   productService: ProductService | null = null,
 ): RecipeReferenceSchema[] {
   if (orderLineItem.isMenu) {
-    for (const { item } of menuPartsOf(orderLineItem)) {
+    for (const { component: item } of menuConsumptionPartsOf(orderLineItem)) {
       const partRecipes: RecipeReferenceSchema[] = productService
         ? getArticleByIdAndExtractRecipes(productService, item._id)
         : item.recipeReferences

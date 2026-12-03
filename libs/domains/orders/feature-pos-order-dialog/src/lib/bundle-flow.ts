@@ -7,6 +7,9 @@ import {
   withFixedBundleMainComponent,
 } from '@panary/orders/domain'
 
+/** Obergrenze von `optionGroupName` im Order-Schema. */
+const OPTION_GROUP_NAME_MAX = 120
+
 /**
  * Katalog-Lookups des Bundle-Flows — als Funktionen injiziert, damit die Klasse
  * ohne Angular-DI (und damit ohne TestBed) testbar bleibt.
@@ -19,8 +22,8 @@ export interface BundleFlowCatalog {
 }
 
 /**
- * Menü-/Bundle-Flow des Bestelldialogs: OptionGroup-Sequenz (Pflicht vor
- * optional), HIGHEST-Preisregel und FIXED_PROPORTIONAL-Komponentenaufbau.
+ * Menü-/Bundle-Flow des Bestelldialogs: OptionGroup-Sequenz (Reihenfolge des
+ * Produkts), HIGHEST-Preisregel und FIXED_PROPORTIONAL-Komponentenaufbau.
  * Bewusst eine plain class ohne Angular-Abhängigkeiten — die UI-Orchestrierung
  * (Buttons, Blocking, InfoBox) bleibt in der OrderDialogComponent.
  */
@@ -46,14 +49,13 @@ export class BundleFlow {
     return (product as any).isMenu === true
   }
 
-  /** Gibt die nächste unvollständige OptionGroup zurück (Pflicht zuerst, dann optional) */
+  /**
+   * Gibt die nächste noch nicht abgeschlossene OptionGroup zurück, in der Reihenfolge des Produkts (core#1572).
+   * Optionale Gruppen (minSelections === 0) stehen an ihrer Stelle und sind überspringbar; eine Pflichtgruppe
+   * dahinter wird erst danach abgefragt. Der Name stammt aus der Zeit „Pflicht zuerst“.
+   */
   getNextMandatoryGroup(product: ProductSchema): any | null {
-    if (!product.optionGroups?.length) return null
-    // Zuerst Pflicht-Gruppen (minSelections > 0)
-    const mandatory = product.optionGroups.find(g => g.minSelections > 0 && !this.#completedGroups.has(g.id))
-    if (mandatory) return mandatory
-    // Dann optionale Gruppen (minSelections === 0) — mit Skip-Möglichkeit
-    return product.optionGroups.find(g => g.minSelections === 0 && !this.#completedGroups.has(g.id)) ?? null
+    return product.optionGroups?.find(g => !this.#completedGroups.has(g.id)) ?? null
   }
 
   /** Noch nicht abgearbeitete OptionGroups eines (Unter-)Produkts. */
@@ -146,17 +148,29 @@ export class BundleFlow {
   }
 
   /**
+   * Rolle der Komponente einer Gruppe: die gesetzte Art (`kind`), sonst am Namen erkannt. Bestandsgruppen ohne
+   * Art behalten so `sauce` für Soße/Dip und `drink` für „Getraenke“, die Bestelldetails zeigen weiter dasselbe.
+   */
+  roleOfGroup(group: { name?: string; kind?: string | null } | null | undefined): LineComponent['role'] {
+    const kind = group?.kind
+    if (kind === 'side' || kind === 'drink' || kind === 'extra') return kind
+    return this.roleFromGroupName(group?.name ?? '')
+  }
+
+  /**
    * Generische Bundle-Komponente (Engine-Eingabe) mit NORMALPREIS-Gewicht. Anders
    * als der Legacy-Slot wird hier bewusst der volle Normalpreis geführt (kein
    * freeQuantity-0): bei FIXED_PROPORTIONAL ist er das Marktwert-Gewicht der
-   * Festpreis-Verteilung, nicht der berechnete Aufpreis.
+   * Festpreis-Verteilung, nicht der berechnete Aufpreis. `optionGroupName` hält den Namen der Gruppe zum
+   * Buchungszeitpunkt fest (Snapshot, core#1572): Anzeige und Bon lesen ihn dort statt im Katalog.
    */
-  toComponent(product: ProductSchema, group: { id?: string; name?: string }): LineComponent {
+  toComponent(product: ProductSchema, group: { id?: string; name?: string; kind?: string | null }): LineComponent {
     return {
       ...this.toGenericLineItem(product),
       price: product.price || 0,
       optionGroupId: group?.id,
-      role: this.roleFromGroupName(group?.name ?? ''),
+      ...(group?.name ? { optionGroupName: group.name.slice(0, OPTION_GROUP_NAME_MAX) } : {}),
+      role: this.roleOfGroup(group),
     } as LineComponent
   }
 
@@ -196,7 +210,7 @@ export class BundleFlow {
   recordSlotComponent(
     lineItem: OrderLineItem,
     product: ProductSchema,
-    group: { id?: string; name?: string },
+    group: { id?: string; name?: string; kind?: string | null },
     surcharge = 0,
   ): void {
     const component = this.toComponent(product, group)
@@ -204,6 +218,39 @@ export class BundleFlow {
     const current = lineItem.components ?? []
     const index = group?.id ? current.findIndex(c => c.optionGroupId === group.id) : -1
     lineItem.components = index >= 0 ? current.map((c, i) => (i === index ? component : c)) : [...current, component]
+  }
+
+  /**
+   * Bucht die Wahl einer Beilagen- oder Getränkegruppe (core#1572): Komponente je Gruppe (`recordSlotComponent`)
+   * und den Legacy-Slot für alte Leser. Mehrere Gruppen derselben Art überschreiben einander nicht mehr:
+   * - Der Slot trägt die erste gewählte Wahl dieser Art. Eine weitere Gruppe lässt ihn stehen und lebt nur als
+   *   Komponente; eine Neuwahl derselben Gruppe ersetzt ihn, ebenso ein Slot ohne Komponente (Bestand).
+   * - Die Extras der ersetzten Wahl gehen mit (#1127), die Extras der übrigen Bestandteile bleiben. Trägt ein
+   *   anderer Bestandteil dasselbe Produkt, bleiben auch die Extras des ersetzten.
+   */
+  recordSlotChoice(
+    lineItem: OrderLineItem,
+    kind: 'side' | 'drink',
+    product: ProductSchema,
+    genericItem: any,
+    group: { id?: string; name?: string; kind?: string | null },
+    surcharge = 0,
+  ): void {
+    const slotKey = kind === 'side' ? 'menuSideDish' : 'menuDrink'
+    const slot = lineItem[slotKey]
+    const previous = group?.id ? (lineItem.components ?? []).find(c => c.optionGroupId === group.id) : undefined
+    // Ein Slot ohne Komponente stammt von einem älteren Weg (Bestandszeile): Er gehört der neuen Wahl wie vorher.
+    const slotHasComponent = !!slot && (lineItem.components ?? []).some(c => c.externalId === slot.externalId)
+    const ownsSlot = !slot || !slotHasComponent || (!!previous && previous.externalId === slot.externalId)
+
+    const replacedRef = previous?.externalId ?? (ownsSlot ? slot?.externalId : undefined)
+    const keptByOther = (lineItem.components ?? []).some(c => c !== previous && c.externalId === replacedRef)
+    if (replacedRef && replacedRef !== genericItem.externalId && !keptByOther) {
+      lineItem.modifiers = lineItem.modifiers.filter(mod => mod.componentExternalId !== replacedRef)
+    }
+
+    if (ownsSlot) lineItem[slotKey] = genericItem
+    this.recordSlotComponent(lineItem, product, group, surcharge)
   }
 
   /**

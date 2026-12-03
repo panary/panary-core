@@ -56,4 +56,22 @@ describe('order-functions — Menü-Bestandteile über menuPartsOf (core#1571)',
     expect(recipeIds(l)).toEqual(['r-pommes'])
     expect(recipeIds(line({ isMenu: false, menuSideDish: part('pommes') }))).toEqual([])
   })
+
+  it('Modus update: Rezepte jeder Komponente kommen aus dem Katalog (productService)', () => {
+    const catalog = new Map([
+      ['main', { recipeReferences: [recipe('r-main')] }],
+      ['pommes', { recipeReferences: [recipe('r-katalog-pommes')] }],
+      ['salat', { recipeReferences: [recipe('r-katalog-salat')] }],
+    ])
+    const productService = { findProductById: (id: string) => catalog.get(id) } as never
+    const l = line({
+      _id: 'main',
+      components: [part('pommes', 'side'), part('salat', 'side')] as never,
+    })
+    expect(getRecipeReferences(l, 'update', productService).map(r => r.externalId)).toEqual([
+      'r-main',
+      'r-katalog-pommes',
+      'r-katalog-salat',
+    ])
+  })
 })

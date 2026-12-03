@@ -379,7 +379,13 @@ describe('computeCogs — Verbrauchsmathematik', () => {
   describe('Menue-Bestandteile aus components[] (core#1571)', () => {
     const part = (amount: number, ingredientId: string, quantity: number, role?: string) =>
       ({
-        ...makeLineItem({ amount, ingredientReferences: [directIngredient(ingredientId, quantity)] }),
+        ...makeLineItem({
+          amount,
+          // je Zutat ein eigenes Produkt: gleiche IDs gälten als dieselbe Wahl (siehe menuPartsOf)
+          _id: `p-${ingredientId}`,
+          externalId: `e-${ingredientId}`,
+          ingredientReferences: [directIngredient(ingredientId, quantity)],
+        }),
         ...(role ? { role } : {}),
       }) as never
 
@@ -461,6 +467,16 @@ describe('computeCogs — Verbrauchsmathematik', () => {
         ] as never,
       })
       expect(consumption(line)).toEqual({ [ING_SYRUP]: 25, [ING_TOMATO]: 5, [ING_CHEESE]: 4 })
+    })
+
+    it('FIXED mit Getraenke-Gruppe als Modifier und Komponente derselben Wahl: Verbrauch einmal', () => {
+      const cola = part(1, ING_SYRUP, 25)
+      const line = makeLineItem({
+        amount: 1,
+        modifiers: [cola] as never,
+        components: [{ ...cola, role: 'drink' }] as never,
+      })
+      expect(consumption(line)).toEqual({ [ING_SYRUP]: 25 })
     })
 
     it('Rolle nur im Slot (Komponente fehlt): Slot zaehlt weiter', () => {

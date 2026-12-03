@@ -96,8 +96,8 @@ gegen Doppel-`main`) in `@panary/orders/domain`; der POS-Writer ruft sie nur noc
   summiert seit core#634 `lineItemGrossCents` je Zeile und rechnet damit exakt wie
   die Engine (Tabelle unten). Vorher hatte er eine eigene Formel, die Modifier im
   Legacy-Pfad mit der Zeilen-Menge skalierte und HIGHEST-Gruppen selbst auswertete.
-- **COGS** (`cogs.ts`): Der Material-Verbrauch liest Beilagen und Getränke seit core#1571 über `menuPartsOf`
-  (je Rolle `components[]`, sonst der Legacy-Slot, nie beide), siehe das Update vom 2026-12-03. Bis dahin
+- **COGS** (`cogs.ts`): Der Material-Verbrauch liest Beilagen und Getränke seit core#1571 über `menuConsumptionPartsOf`
+  (`components[]` mit Rolle side/drink plus der Slot, den keine Komponente abdeckt, nie dieselbe Wahl doppelt), siehe das Update vom 2026-12-03. Bis dahin
   blieb er bewusst auf den Legacy-Slots, weil `components[]` auch Hauptgericht, Extras und Soßen trägt.
 
 ## Berechnungsregeln (Engine `collectLineGrosses`)
@@ -169,14 +169,16 @@ Slot `menuSideDish` trägt die zuletzt gewählte. Der Verbrauch las bisher aussc
 zweite Beilage ohne Fehlermeldung weg. Die Rückstellung bis zum Legacy-Sunset (§4) hatte einen Grund: `components[]`
 trägt mehr als Beilage und Getränk, und der Slot steht zusätzlich neben der gleichen Komponente.
 
-**Entscheidung:** Verbrauch und Rezept-Referenzen lesen die Menü-Bestandteile über `menuPartsOf`
-(`libs/domains/orders/domain/src/lib/menu-parts.ts`):
+**Entscheidung:** Verbrauch und Rezept-Referenzen lesen die Menü-Bestandteile über `menuConsumptionPartsOf`
+(`libs/domains/orders/domain/src/lib/menu-consumption-parts.ts`). Es baut auf `menuPartsOf` auf, dem Leser der
+Anzeige (`menu-parts.ts`, core#1570), und lässt weg, was der Verbrauch nicht doppelt zählen darf:
 
 - Es zählen nur Komponenten mit `role` `side` oder `drink`. `main` ist die Zeile selbst, `extra` und `sauce`
   stehen bei FIXED_PROPORTIONAL zusätzlich als Modifier und zählen dort. Damit entsteht der Doppelverbrauch nicht,
   vor dem §4 warnte.
-- Je Rolle gilt: Trägt `components[]` Einträge dieser Rolle, sind sie die Bestandteile, sonst der Slot. Slot und
-  Komponente derselben Rolle zählen nie beide, denn die Kasse schreibt die Wahl seit core#1450 an beide Stellen.
+- Es zählen die Komponenten dieser Rollen plus jeder Slot, den keine Komponente mit gleicher Rolle und gleicher
+  `externalId` abdeckt. Slot und Komponente derselben Wahl zählen nie beide, denn die Kasse schreibt sie seit
+  core#1450 an beide Stellen.
 - **Bestandszeilen bleiben bitgenau.** Zeilen ohne `components[]` und Zeilen, deren Komponenten keine Rolle
   `side`/`drink` tragen, lesen wie bisher die Slots. Bei Slot plus gleicher Komponente kommt dasselbe Produkt mit
   denselben Rezept-Referenzen und `amount 1` heraus, der Verbrauch ist derselbe. Die Reihenfolge der Zutaten
@@ -286,8 +288,9 @@ abgesichert.
 | taxSnapshot-Stempel (Backend) | `apps/api-edge/src/hooks/calculate-tax-details.ts` |
 | Bon-Renderer | `apps/api-edge/src/print-server/order-receipt.renderer.ts` |
 | Order-Total-Fallback | `libs/domains/businessdays/aggregator/src/lib/order-total.ts` |
-| COGS (`menuPartsOf`) | `libs/domains/businessdays/aggregator/src/lib/cogs.ts` |
-| Menü-Bestandteile (Leser) | `libs/domains/orders/domain/src/lib/menu-parts.ts` |
+| COGS (`menuConsumptionPartsOf`) | `libs/domains/businessdays/aggregator/src/lib/cogs.ts` |
+| Menü-Bestandteile (Leser Anzeige) | `libs/domains/orders/domain/src/lib/menu-parts.ts` |
+| Menü-Bestandteile (Leser Verbrauch) | `libs/domains/orders/domain/src/lib/menu-consumption-parts.ts` |
 | Katalog-Feld `mainPrice` | `libs/domains/products/domain/src/lib/product.schema.ts` |
 | Migration | `apps/api-edge/migrations/20260525000003_products_add_main_price.ts` |
 

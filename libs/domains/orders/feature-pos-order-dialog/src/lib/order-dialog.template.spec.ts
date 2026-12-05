@@ -956,7 +956,8 @@ describe('OrderDialog-Template — Zeilenbetrag ohne Durchstrich (core#1583)', (
 
   it('zeigt den Zeilenbetrag in kompakter und freier Zeile ohne line-through', () => {
     const marker = 'calculateArticlePrice(lineItem) | eur'
-    const stellen = [...template.matchAll(new RegExp(marker.replace(/[()|]/g, '\\$&'), 'g'))].map(m => m.index)
+    const stellen: number[] = []
+    for (let i = template.indexOf(marker); i > -1; i = template.indexOf(marker, i + 1)) stellen.push(i)
     expect(stellen).toHaveLength(2)
     for (const i of stellen) {
       // Der Durchstrich stand als Geschwister-Span direkt vor dem Betrag, nicht im selben Tag.

@@ -945,3 +945,22 @@ describe('Kasse-Template — Hinweis auf fehlenden Geschäftstag (core#1171)', (
     expect(branch).toContain("'ORDER_DIALOG.BUSINESS_DAY_HINT_ACTION'")
   })
 })
+
+// core#1583: Ein durchgestrichener Preis im Warenkorb heißt „Rabatt“. Der Grundpreis ohne Extras stand durchgestrichen
+// vor dem Zeilenbetrag und las sich so, obwohl Extras den Preis erhöhen. Wie der Betrag entsteht, erklären die
+// Extras-Zeilen darunter. Die Namen abgewählter Zutaten bleiben durchgestrichen, deshalb nur der enge Ausschnitt.
+describe('OrderDialog-Template — Zeilenbetrag ohne Durchstrich (core#1583)', () => {
+  it('kennt den Grundpreis ohne Extras im Template nicht mehr', () => {
+    expect(template).not.toContain('calculateArticlePriceWithoutExtras')
+  })
+
+  it('zeigt den Zeilenbetrag in kompakter und freier Zeile ohne line-through', () => {
+    const marker = 'calculateArticlePrice(lineItem) | eur'
+    const stellen = [...template.matchAll(new RegExp(marker.replace(/[()|]/g, '\\$&'), 'g'))].map(m => m.index)
+    expect(stellen).toHaveLength(2)
+    for (const i of stellen) {
+      // Der Durchstrich stand als Geschwister-Span direkt vor dem Betrag, nicht im selben Tag.
+      expect(template.slice(i - 250, i + marker.length)).not.toContain('line-through')
+    }
+  })
+})

@@ -69,6 +69,13 @@ Kombination auf.
 - **Modifier-Menge** wie abgerechnet: Bei „alle 3" steht „3x Ketchup +€2,10", nicht „1x". Die
   Entscheidung kommt aus `modifiersCountPerUnit` (`compute-order-tax.ts`), derselben Quelle wie das
   „je 1x" auf dem Bon. Die Summe rechnet weiter allein `compute-order-tax`.
+- **Durchstrich heißt Rabatt** ([core#1583](https://github.com/panary/panary-core/issues/1583)). Die Zeile
+  zeigt ihren Betrag (`calculateArticlePrice`) ohne Durchstrich, auch mit Extras, abgewählten Zutaten oder
+  Menü-Aufschlägen. Vorher stand der Grundpreis ohne Extras durchgestrichen davor und las sich wie ein
+  Rabatt, obwohl Extras den Preis erhöhen. Wie der Betrag entsteht, zeigen die Extras-Zeilen darunter mit
+  ihren Auf- und Abpreisen. Durchgestrichen bleiben nur der Bestellrabatt in der Summe („Ohne Rabatt“) und
+  die Namen abgewählter Zutaten. Die Funktion `calculateArticlePriceWithoutExtras` bleibt Teil von
+  `@panary/orders`, der Dialog nutzt sie nicht mehr. Gegenstelle: [Rabatte](rabatte.md).
 
 ### Beim Hinzufügen (core#1116)
 

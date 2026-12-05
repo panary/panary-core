@@ -946,6 +946,37 @@ describe('Kasse-Template — Hinweis auf fehlenden Geschäftstag (core#1171)', (
   })
 })
 
+describe('Anpassen-Panel — Zutaten-Raster (core#1584)', () => {
+  const panel = readFileSync(fileURLToPath(new URL('./product-customize-panel.component.ts', import.meta.url)), 'utf8')
+  const ingredients = panel.slice(
+    panel.indexOf('class="mb-5 overflow-y-auto"'),
+    panel.indexOf('data-testid="customize-extras"'),
+  )
+
+  it('nimmt die Spaltenklassen aus der Zählregel, nicht aus auto-fill', () => {
+    expect(ingredients).toContain('[class]="ingredientGridClass(m.ingredients.length)"')
+    expect(ingredients).toContain('max-w-[56rem]')
+    expect(ingredients).not.toContain('auto-fill')
+  })
+
+  it('zeigt den vollen Namen: kein truncate, zwei Zeilen, title als Rückfall', () => {
+    expect(ingredients).not.toContain('truncate')
+    expect(ingredients).toContain('line-clamp-2 break-words')
+    expect(ingredients).toContain('[attr.title]="ingredient.name"')
+  })
+
+  it('nutzt die große Touch-Höhe statt einer überstimmten min-h-Klasse', () => {
+    expect(ingredients).toContain('pnry-touch-primary')
+    expect(ingredients).not.toMatch(/class="pnry-touch /)
+    expect(ingredients).not.toContain('min-h-14')
+  })
+
+  it('begrenzt die Höhe nur, wenn Optionsgruppen darunter stehen', () => {
+    expect(ingredients).toContain(`m.groups.length > 0 ? 'max-h-[60%] shrink-0' : 'min-h-0'`)
+    expect(ingredients).not.toContain('max-h-[40%]')
+  })
+})
+
 // core#1583: Ein durchgestrichener Preis im Warenkorb heißt „Rabatt“. Der Grundpreis ohne Extras stand durchgestrichen
 // vor dem Zeilenbetrag und las sich so, obwohl Extras den Preis erhöhen. Wie der Betrag entsteht, erklären die
 // Extras-Zeilen darunter. Die Namen abgewählter Zutaten bleiben durchgestrichen, deshalb nur der enge Ausschnitt.

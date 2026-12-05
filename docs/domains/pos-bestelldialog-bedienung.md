@@ -66,9 +66,15 @@ Kombination auf.
 
 - **Menge 1** zeigt kein „1×". Die Spalte bleibt reserviert, damit die Namen bündig stehen. Der Bon
   zeigt „1×" weiterhin.
-- **Modifier-Menge** wie abgerechnet: Bei „alle 3" steht „3x Ketchup +€2,10", nicht „1x". Die
-  Entscheidung kommt aus `modifiersCountPerUnit` (`compute-order-tax.ts`), derselben Quelle wie das
-  „je 1x" auf dem Bon. Die Summe rechnet weiter allein `compute-order-tax`.
+- **Modifier-Menge je Stück mit „je“** ([core#1589](https://github.com/panary/panary-core/issues/1589), löst die
+  Gesamtzahl aus core#795 Punkt 2 ab). Zählt die Zeile ihre Extras je Stück und hat mehrere Stück, steht die Menge
+  je Stück davor: „2× Pommes / + je 2x Mayonaise +2,80 €“. Die Menge ist die je Stück, der Betrag der für alle
+  Stück, wie der Bon. Mit „je“ bleibt auch „je 1x“ stehen. Eine Zeile mit einem Stück zeigt „2x Mayonaise“ ohne
+  „je“, Menge 1 zeigt keine Angabe. Abgewählte Zutaten („ohne Eier“) und Minus-Marker zeigen nie eine Menge.
+  Dieselbe Regel gilt im Warenkorb (auch in der Kombination), unter „Offen“ (freie Position, Kombination, Extras an
+  Beilage und Getränk) und im Verlauf. Sie liegt in `modifierQuantity` (`libs/domains/orders/domain`, neben
+  `modifiersCountPerUnit`, derselben Quelle wie das „je“ auf dem Bon); das Wort „je“ steht als
+  `COMMON.PER_UNIT` in den Sprachdateien. Die Summe rechnet weiter allein `compute-order-tax`.
 - **Durchstrich heißt Rabatt** ([core#1583](https://github.com/panary/panary-core/issues/1583)). Die Zeile
   zeigt ihren Betrag (`calculateArticlePrice`) ohne Durchstrich, auch mit Extras, abgewählten Zutaten oder
   Menü-Aufschlägen. Vorher stand der Grundpreis ohne Extras durchgestrichen davor und las sich wie ein

@@ -123,12 +123,31 @@ Modifier sortiert und je Id/Preis/`topic`/`pricingMode`/Abwahl summiert, dazu de
   wird; es bezöge sich auf einen Warenkorb, den es so nicht mehr gibt.
 - Zusammenführen ist **kein** Löschen: Es entsteht kein `item-delete`-Ereignis.
 
+## Zutaten-Raster (core#1584)
+
+Die Spaltenzahl hängt an der **Zahl der Zutaten** und an der **Panelbreite**, nicht mehr nur an der Breite:
+
+- `ingredientColumns(count)` (`product-customize.ts`): bis vier Zutaten zwei Spalten, ab fünf drei.
+- Die Klassen stehen als vollständige Literale in `INGREDIENT_GRID_CLASSES` (Tailwind v4 erzeugt keine
+  zusammengesetzten Namen). Container-Queries messen das Panel (`@container` am Panel), nicht das Fenster:
+  unter 28rem eine Spalte, ab 28rem zwei, ab 44rem drei (nur bei fünf und mehr Zutaten). Gemessene Panelbreiten
+  am 2026-12-05: 518 px (1024×768) → 2 Spalten, 774 px (1280×800) und mehr → 3.
+- Das Raster ist höchstens 56rem breit; auf großen Bildschirmen werden die Tasten nicht absurd breit.
+- Die Höhe der Sektion: Stehen darunter Optionsgruppen (`m.groups.length > 0`, auch durch „Alle Extras"),
+  höchstens 60 % der Spalte (drei Reihen auch mit zweizeilig abgewählten Tasten à rund 74 px), darüber
+  scrollt sie. Ohne Gruppen nutzt sie die ganze Höhe. `m.empty` taugt nicht als Bedingung: Es ist nur wahr,
+  wenn weder Zutaten noch Gruppen da sind.
+- Die Taste nutzt `pnry-touch-primary` (4rem). Eine zusätzliche `min-h-16` würde vom ungelayerten `.pnry-touch`
+  (`apps/pos-client/src/styles.scss`) überstimmt.
+- Die rem-Schwellen folgen der Geräte-Dichte ([pos-fluid-ui-scaling](../architecture/pos-fluid-ui-scaling.md));
+  gemessen wurde nur mit Dichte 1.
+
 ## Aufbau
 
 | Bereich | Inhalt | Bedienung |
 | --- | --- | --- |
 | Kopf | Produktname, Umschalter „1 Stück \| alle n" (seit #795 neben dem Titel) bzw. „gilt für n×", Zusammenfassung einzeilig („ohne Ketchup · 2× Käse") | Umschalter nur vor der ersten Änderung |
-| Zutaten | jede `isRemovable`-Zutat als Chip, Name aus `displayName` vor `ingredientName` | Tipp schaltet „drin" ↔ „ohne" (rot, durchgestrichen, Preis-Effekt) |
+| Zutaten | jede `isRemovable`-Zutat als Taste (4rem hoch, 16 px), Name aus `displayName` vor `ingredientName`, bis zu zwei Zeilen, `title` mit dem vollen Namen; Raster in 2 bis 3 Spalten, höchstens 56rem breit (core#1584, unten) | Tipp schaltet „drin" ↔ „ohne" (rot, durchgestrichen, Preis-Effekt) |
 | Extras | je Optionsgruppe Karten mit Name, Aufpreis, `−` Menge `+`, seit #795 spaltenweise (erst untereinander, dann rechts weiter) | Plus gesperrt bei `maxSelections`, Minus bei Menge 0 |
 | Leerzustand | nur ohne Zutaten und Extras: „Keine Extras hinterlegt" mit Hinweis auf „Alle Extras" (core#1085) | — |
 | Fuß | Abbrechen · Alle Extras (Umschalter) · (an einer Kombinations-Position) n herauslösen · Fertig; unter 42rem Panelbreite kompakt | Fertig gesperrt („Noch n wählen"), solange `minSelections` fehlt |

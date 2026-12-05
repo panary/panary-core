@@ -147,7 +147,7 @@ Die Spaltenzahl hängt an der **Zahl der Zutaten** und an der **Panelbreite**, n
 | Bereich | Inhalt | Bedienung |
 | --- | --- | --- |
 | Kopf | Produktname, Umschalter „1 Stück \| alle n" (seit #795 neben dem Titel) bzw. „gilt für n×", Zusammenfassung einzeilig („ohne Ketchup · 2× Käse") | Umschalter nur vor der ersten Änderung |
-| Zutaten | jede `isRemovable`-Zutat als Taste (4rem hoch, 16 px), Name aus `displayName` vor `ingredientName`, bis zu zwei Zeilen, `title` mit dem vollen Namen; Raster in 2 bis 3 Spalten, höchstens 56rem breit (core#1584, unten) | Tipp schaltet „drin" ↔ „ohne" (rot, durchgestrichen, Preis-Effekt) |
+| Zutaten | jede `isRemovable`-Zutat als Taste (4rem hoch, 16 px), Name aus `displayName` vor `ingredientName`, bis zu zwei Zeilen, `title` mit dem vollen Namen; Raster in 2 bis 3 Spalten, höchstens 56rem breit (core#1584, Abschnitt „Zutaten-Raster") | Tipp schaltet „drin" ↔ „ohne" (rot, durchgestrichen, Preis-Effekt) |
 | Extras | je Optionsgruppe Karten mit Name, Aufpreis, `−` Menge `+`, seit #795 spaltenweise (erst untereinander, dann rechts weiter) | Plus gesperrt bei `maxSelections`, Minus bei Menge 0 |
 | Leerzustand | nur ohne Zutaten und Extras: „Keine Extras hinterlegt" mit Hinweis auf „Alle Extras" (core#1085) | — |
 | Fuß | Abbrechen · Alle Extras (Umschalter) · (an einer Kombinations-Position) n herauslösen · Fertig; unter 42rem Panelbreite kompakt | Fertig gesperrt („Noch n wählen"), solange `minSelections` fehlt |

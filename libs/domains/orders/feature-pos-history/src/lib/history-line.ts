@@ -3,6 +3,7 @@ import {
   groupModifiersByMenuPart,
   type MenuPart,
   type ModifierLineItem,
+  modifierKind,
   modifierQuantity,
   type OrderLineItem,
 } from '@panary/orders/domain'
@@ -42,8 +43,8 @@ export interface HistoryMenuPartVm {
 }
 
 function modifierVm(item: OrderLineItem, extra: ModifierLineItem): HistoryModifierVm {
-  const removed = extra.amount > 0 && extra.name.startsWith(REMOVED_INGREDIENT_PREFIX)
-  const kind = removed ? 'removed' : extra.amount < 0 ? 'without' : 'extra'
+  const kind = modifierKind(extra)
+  const removed = kind === 'removed'
   const { amount, perUnit } = modifierQuantity(item, extra)
   const priced = removed ? extra.price !== 0 : extra.amount > 0 && extra.price > 0
   return {

@@ -1005,10 +1005,15 @@ describe('OrderDialog-Template — Menge der Extras je Stück (core#1589)', () =
     return template.slice(start, template.indexOf('</ng-template>', start))
   }
 
-  it.each(['cartModifier', 'comboModifier'])('%s schreibt „je“ vor die Menge je Stück aus modifierQty', name => {
+  it.each([
+    ['cartModifier', 'qty'],
+    ['comboModifier', 'comboQty'],
+  ])('%s schreibt „je“ vor die Menge je Stück aus modifierQty', (name, ref) => {
     const body = block(name)
-    expect(body).toContain('modifierQty(line, extra)')
-    expect(body).toContain("'COMMON.PER_UNIT' | translate")
+    expect(body).toContain(`@let ${ref} = modifierQty(line, extra)`)
+    expect(body).toMatch(
+      new RegExp(`@if \\(${ref}\\.perUnit\\) \\{[^}]*'COMMON\\.PER_UNIT' \\| translate \\}\\} \\{\\{ ${ref}\\.amount`),
+    )
   })
 
   it('rechnet die Gesamtzahl nicht mehr im Template', () => {

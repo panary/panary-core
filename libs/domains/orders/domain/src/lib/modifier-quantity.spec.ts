@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { mergeIdenticalLines } from './line-identity'
-import { modifierQuantity } from './modifier-quantity'
+import { modifierKind, modifierQuantity } from './modifier-quantity'
 import type { GenericOrderLineItem, OrderLineItem } from './order.schema'
 import { modifierLineGrossCents } from './pricing/compute-order-tax'
 
@@ -76,5 +76,14 @@ describe('modifierQuantity (core#1589)', () => {
     expect(modifierQuantity(merged, merged.modifiers[0])).toEqual({ perUnit: true, amount: 2 })
     // 2 Pommes × 2 Mayo × 0,70 € = 2,80 €
     expect(modifierLineGrossCents(merged, merged.modifiers[0])).toBe(280)
+  })
+
+  it('modifierKind trennt Extra, abgewählte Zutat und Minus-Marker', () => {
+    expect([extra(2), extra(1, 'Ohne Eier'), extra(-1, 'Salat'), extra(-1, 'Ohne Salat')].map(modifierKind)).toEqual([
+      'extra',
+      'removed',
+      'without',
+      'without',
+    ])
   })
 })

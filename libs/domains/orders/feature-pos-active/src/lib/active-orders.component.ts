@@ -53,6 +53,7 @@ import {
   isSyntheticSettlementScope,
   type AppliedDiscount,
   type ModifierLineItem,
+  modifierKind,
   modifierQuantity,
 } from '@panary/orders/domain'
 import { DiscountService } from '@panary/discounts/data-access'
@@ -938,10 +939,8 @@ export class ActiveOrdersComponent {
 
   #buildModifierVm(item: OrderLineItem, extra: ModifierLineItem): ModifierVm {
     const { amount, perUnit } = modifierQuantity(item, extra)
-    // Wie im Verlauf: „Ohne X" mit Menge über 0 ist eine abgewählte Zutat, Menge unter 0 ein Minus-Marker.
-    const kind = extra.amount < 0 ? 'without' : extra.name.startsWith('Ohne ') ? 'removed' : 'extra'
     return {
-      kind,
+      kind: modifierKind(extra),
       amount,
       perUnit,
       id: extra._id,

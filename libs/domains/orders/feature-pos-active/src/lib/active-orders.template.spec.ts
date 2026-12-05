@@ -343,12 +343,16 @@ describe('Offene Bestellungen — Menge der Extras (core#1589)', () => {
 
   it('alle drei Ausgaben (freie Position, Kombination, Komponenten-Extras) zeigen die Menge mit „je“ nur bei Extras', () => {
     expect(template.match(/@if \(extra\.kind === 'extra'\)/g)).toHaveLength(3)
-    expect(template.match(/'COMMON\.PER_UNIT' \| translate/g)).toHaveLength(3)
+    expect(
+      template.match(
+        /@if \(extra\.perUnit\) \{\s*<span[^>]*>\{\{ 'COMMON\.PER_UNIT' \| translate \}\} \{\{ extra\.amount \}\}x/g,
+      ),
+    ).toHaveLength(3)
     expect(template.match(/@else if \(extra\.amount > 1\)/g)).toHaveLength(3)
   })
 
   it('die View-Model-Menge kommt aus der Domain-Funktion, die Art der Zeile aus dem Namen und Vorzeichen', () => {
     expect(component).toMatch(/modifierQuantity\(item, extra\)/)
-    expect(component).toMatch(/kind,\s+amount,\s+perUnit,/)
+    expect(component).toMatch(/kind: modifierKind\(extra\),\s+amount,\s+perUnit,/)
   })
 })

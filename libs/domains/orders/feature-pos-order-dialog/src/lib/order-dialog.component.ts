@@ -50,7 +50,6 @@ import { ItemType, menuOptionGroupKind, ProductSchema } from '@panary/products/d
 import { ProductService } from '@panary/products/data-access'
 import {
   calculateArticlePrice,
-  calculateArticlePriceWithoutExtras,
   calculateCombinationPrice,
   calculateSumPrice,
   CustomerPaymentInfo,
@@ -3711,10 +3710,6 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   isLineItemBundled(articleItem: OrderLineItem): boolean {
     return articleItem.bundleNumber !== null && articleItem.bundleNumber !== undefined
-  }
-
-  calculateArticlePriceWithoutExtras(articleItem: OrderLineItem): number | undefined {
-    return calculateArticlePriceWithoutExtras(articleItem)
   }
 
   calculateArticlePrice(articleItem: OrderLineItem): number {

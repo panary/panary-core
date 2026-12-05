@@ -976,3 +976,23 @@ describe('Anpassen-Panel — Zutaten-Raster (core#1584)', () => {
     expect(ingredients).not.toContain('max-h-[40%]')
   })
 })
+
+// core#1583: Ein durchgestrichener Preis im Warenkorb heißt „Rabatt“. Der Grundpreis ohne Extras stand durchgestrichen
+// vor dem Zeilenbetrag und las sich so, obwohl Extras den Preis erhöhen. Wie der Betrag entsteht, erklären die
+// Extras-Zeilen darunter. Die Namen abgewählter Zutaten bleiben durchgestrichen, deshalb nur der enge Ausschnitt.
+describe('OrderDialog-Template — Zeilenbetrag ohne Durchstrich (core#1583)', () => {
+  it('kennt den Grundpreis ohne Extras im Template nicht mehr', () => {
+    expect(template).not.toContain('calculateArticlePriceWithoutExtras')
+  })
+
+  it('zeigt den Zeilenbetrag in kompakter und freier Zeile ohne line-through', () => {
+    const marker = 'calculateArticlePrice(lineItem) | eur'
+    const stellen: number[] = []
+    for (let i = template.indexOf(marker); i > -1; i = template.indexOf(marker, i + 1)) stellen.push(i)
+    expect(stellen).toHaveLength(2)
+    for (const i of stellen) {
+      // Der Durchstrich stand als Geschwister-Span direkt vor dem Betrag, nicht im selben Tag.
+      expect(template.slice(i - 250, i + marker.length)).not.toContain('line-through')
+    }
+  })
+})

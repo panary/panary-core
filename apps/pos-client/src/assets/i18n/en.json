@@ -117,6 +117,7 @@
     "CONFIRM": "Confirm",
     "CLEAR": "Clear",
     "OK": "OK",
+    "PER_UNIT": "each",
     "TOTAL": "Total",
     "SAVING": "Saving...",
     "SAVE_ERROR": "Error saving",

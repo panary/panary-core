@@ -53,6 +53,7 @@ import {
   isSyntheticSettlementScope,
   type AppliedDiscount,
   type ModifierLineItem,
+  modifierQuantity,
 } from '@panary/orders/domain'
 import { DiscountService } from '@panary/discounts/data-access'
 import type { Discount as ManagedDiscount } from '@panary/discounts/domain'
@@ -80,6 +81,12 @@ interface ModifierVm {
   name: string
   icon?: string
   priceFormatted: string | null
+  /** `extra`: „+ Name" mit Menge, `removed`: abgewählte Zutat, `without`: Minus-Marker; beide ohne Mengenangabe. */
+  kind: 'extra' | 'removed' | 'without'
+  /** Menge ohne Vorzeichen; bei `perUnit` die Menge je Stück. */
+  amount: number
+  /** Gilt die Menge je Stück der Zeile? Dann steht „je" davor, auch bei 1 (core#1589). */
+  perUnit: boolean
 }
 
 interface MenuPartVm {
@@ -930,7 +937,13 @@ export class ActiveOrdersComponent {
   }
 
   #buildModifierVm(item: OrderLineItem, extra: ModifierLineItem): ModifierVm {
+    const { amount, perUnit } = modifierQuantity(item, extra)
+    // Wie im Verlauf: „Ohne X" mit Menge über 0 ist eine abgewählte Zutat, Menge unter 0 ein Minus-Marker.
+    const kind = extra.amount < 0 ? 'without' : extra.name.startsWith('Ohne ') ? 'removed' : 'extra'
     return {
+      kind,
+      amount,
+      perUnit,
       id: extra._id,
       name: extra.name,
       icon: extra.icon,

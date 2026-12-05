@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { mergeIdenticalLines } from './line-identity'
 import { modifierQuantity } from './modifier-quantity'
 import type { GenericOrderLineItem, OrderLineItem } from './order.schema'
+import { modifierLineGrossCents } from './pricing/compute-order-tax'
 
 const extra = (amount: number, name = 'Mayonaise'): GenericOrderLineItem =>
   ({ _id: `extra-${name}`, name, amount, price: 0.7 }) as GenericOrderLineItem
@@ -59,5 +61,20 @@ describe('modifierQuantity (core#1589)', () => {
       perUnit: false,
       amount: 1,
     })
+  })
+
+  it('zwei Mal „Pommes mit 2 Mayo“ zusammengeführt: je 2x, der Betrag für alle vier Mayo', () => {
+    const pommes = () =>
+      line(1, {
+        _id: 'p',
+        externalId: 'pommes',
+        price: 3,
+        modifiers: [{ ...extra(2), externalId: 'mayo' } as GenericOrderLineItem],
+      } as Partial<OrderLineItem>)
+    const merged = mergeIdenticalLines([pommes(), pommes()]).lines[0]
+    expect(merged.amount).toBe(2)
+    expect(modifierQuantity(merged, merged.modifiers[0])).toEqual({ perUnit: true, amount: 2 })
+    // 2 Pommes × 2 Mayo × 0,70 € = 2,80 €
+    expect(modifierLineGrossCents(merged, merged.modifiers[0])).toBe(280)
   })
 })

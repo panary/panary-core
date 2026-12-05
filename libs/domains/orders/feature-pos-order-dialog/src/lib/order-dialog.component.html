@@ -1022,8 +1022,15 @@
           <span class="bg-shell text-white text-[0.5625rem] font-bold px-1.5 py-0.5 rounded uppercase leading-none"
             >ohne</span
           >
-        } @else if (modifierDisplayAmount(line, extra) > 1) {
-          <span class="text-ink-faint">{{ modifierDisplayAmount(line, extra) }}x</span>
+        } @else {
+          @let qty = modifierQty(line, extra);
+          @if (qty.perUnit) {
+            <span class="text-ink-faint" data-testid="cart-modifier-qty"
+              >{{ 'COMMON.PER_UNIT' | translate }} {{ qty.amount }}x</span
+            >
+          } @else if (qty.amount > 1) {
+            <span class="text-ink-faint" data-testid="cart-modifier-qty">{{ qty.amount }}x</span>
+          }
         }
         @if (!isRemovedIngredient(extra)) {
           <span [class.line-through]="extra.amount < 0" [class.text-ink-faint]="extra.amount < 0">{{
@@ -1064,12 +1071,14 @@
         </span>
       } @else {
         <span>
-          @let comboExtraAmount = modifierDisplayAmount(line, extra) | abs;
+          @let comboQty = modifierQty(line, extra);
           @if (extra.amount > 0) {
             <span data-testid="combo-modifier-plus">+</span>
           }
-          @if (comboExtraAmount > 1) {
-            {{ comboExtraAmount }}x
+          @if (comboQty.perUnit) {
+            {{ 'COMMON.PER_UNIT' | translate }} {{ comboQty.amount }}x
+          } @else if (comboQty.amount > 1) {
+            {{ comboQty.amount }}x
           }
           @if (extra.amount < 0) {
             <span class="italic text-ink-faint">ohne</span>

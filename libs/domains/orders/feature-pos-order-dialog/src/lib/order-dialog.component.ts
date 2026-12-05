@@ -14,8 +14,6 @@ import {
   input,
   linkedSignal,
   output,
-  Pipe,
-  PipeTransform,
   signal,
   ViewChild,
   viewChild,
@@ -77,7 +75,8 @@ import {
   lineConfigKey,
   mergeIdenticalLines,
   type ModifierLineItem,
-  modifiersCountPerUnit,
+  type ModifierQuantity,
+  modifierQuantity,
   splitOffPieces,
 } from '@panary/orders/domain'
 import { Discount as ManagedDiscount } from '@panary/discounts/domain'
@@ -170,14 +169,6 @@ import { CorporateCustomerService } from '@panary/corporate-customers/data-acces
 // TODO: isLightColor fehlt noch in panary-core — nach Migration in @panary/shared/util-theme einbinden
 // TODO: PreOrderDialogComponent fehlt noch als eigene Lib in panary-core
 
-/** Inline-Implementierung von AbsPipe bis @panary/shared/pipes migriert ist */
-@Pipe({ name: 'abs', standalone: true, pure: true })
-export class AbsPipe implements PipeTransform {
-  transform(value: number): number {
-    return Math.abs(value)
-  }
-}
-
 /** Leerlauf-Text der früheren Infozeile — als Hinweis wäre er nur Rauschen (core#908). */
 const IDLE_INFO_TEXT = 'Bitte wählen Sie eine Produktkategorie'
 const IDLE_INFO_TEXTS: ReadonlySet<string> = new Set([IDLE_INFO_TEXT, `${IDLE_INFO_TEXT}!`])
@@ -225,7 +216,6 @@ interface MenuPartRow {
   imports: [
     IconComponent,
     A11yModule,
-    AbsPipe,
     CommonModule,
     EurPipe,
     MatMenuModule,
@@ -1971,12 +1961,12 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Menge eines Modifiers, wie sie abgerechnet wird. Je Stück gebucht („alle 3", #698) gilt er
-   * für jedes Stück der Zeile — „1x Ketchup +2,10 €" bei 3 Stück las sich wie ein Rechenfehler (#795).
-   * Dieselbe Entscheidung wie der Bon („je 1x"), damit Anzeige und Beleg nicht auseinanderlaufen.
+   * Mengenangabe eines Modifiers: Je Stück gebucht („alle 3", #698), steht „je 2x" für die Menge je Stück und der
+   * Betrag daneben gilt für alle Stück — wie auf dem Bon. Die Gesamtzahl neben „2×" der Zeile las sich wie die
+   * Menge je Stück (core#1589, löst #795 ab). Die Regel liegt in `modifierQuantity` (`@panary/orders/domain`).
    */
-  modifierDisplayAmount(line: OrderLineItem, extra: OrderLineItem['modifiers'][number]): number {
-    return modifiersCountPerUnit(line) ? extra.amount * line.amount : extra.amount
+  modifierQty(line: OrderLineItem, extra: OrderLineItem['modifiers'][number]): ModifierQuantity {
+    return modifierQuantity(line, extra)
   }
 
   /**

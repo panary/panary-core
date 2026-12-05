@@ -81,14 +81,39 @@ describe('buildHistoryLineVm (core#1235)', () => {
     ])
   })
 
-  it('zeigt die Menge eines Extras (+ 2x Name) und bei Je-Stück-Modifiern für alle Stück', () => {
-    expect(buildHistoryLineVm(line({ modifiers: [mod({ amount: 2 })] })).modifiers[0].amount).toBe(2)
+  it('zeigt die Menge eines Extras (+ 2x Name) und bei Je-Stück-Modifiern die Menge je Stück mit „je“ (core#1589)', () => {
+    const einzeln = buildHistoryLineVm(line({ modifiers: [mod({ amount: 2 })] })).modifiers[0]
+    expect([einzeln.amount, einzeln.perUnit]).toEqual([2, false])
     const perUnit = buildHistoryLineVm(
       line({ amount: 3, modifierScope: 'unit', modifiers: [mod({ amount: 1, price: 0.7 })] } as Partial<OrderLineItem>),
     )
-    expect(perUnit.modifiers[0].amount).toBe(3)
+    expect([perUnit.modifiers[0].amount, perUnit.modifiers[0].perUnit]).toEqual([1, true])
+    // Der Betrag bleibt der für alle Stück.
     expect(perUnit.modifiers[0].price).toBeCloseTo(2.1)
   })
+
+  it('führt bei mehreren Stück und Menge 2 je Stück „je 2x“, den Betrag aber für alle Stück (core#1589)', () => {
+    const vm = buildHistoryLineVm(
+      line({ amount: 2, modifierScope: 'unit', modifiers: [mod({ amount: 2, price: 0.7 })] } as Partial<OrderLineItem>),
+    )
+    expect([vm.modifiers[0].amount, vm.modifiers[0].perUnit]).toEqual([2, true])
+    expect(vm.modifiers[0].price).toBeCloseTo(2.8)
+  })
+
+  it('trägt bei abgewählter Zutat und Minus-Marker nie „je“, auch bei mehreren Stück (core#1589)', () => {
+    const vm = buildHistoryLineVm(
+      line({
+        amount: 2,
+        modifierScope: 'unit',
+        modifiers: [mod({ _id: 'a', name: 'Ohne Zwiebeln' }), mod({ _id: 'b', name: 'Käse', amount: -1 })],
+      } as Partial<OrderLineItem>),
+    )
+    expect(vm.modifiers.map(m => [m.kind, m.perUnit])).toEqual([
+      ['removed', false],
+      ['without', false],
+    ])
+  })
+
   it('lässt Extras einer reinen components[]-Komponente am Hauptartikel statt sie zu verlieren', () => {
     const X = '01a19000-0000-7000-8000-000000000003'
     const vm = buildHistoryLineVm(

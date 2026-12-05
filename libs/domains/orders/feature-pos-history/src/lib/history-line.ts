@@ -2,8 +2,9 @@ import { calculateArticlePrice, calculateModifierPrice, menuComponentSurcharge }
 import {
   groupModifiersByMenuPart,
   type MenuPart,
-  modifiersCountPerUnit,
   type ModifierLineItem,
+  modifierKind,
+  modifierQuantity,
   type OrderLineItem,
 } from '@panary/orders/domain'
 
@@ -16,8 +17,10 @@ export interface HistoryModifierVm {
   kind: 'extra' | 'removed' | 'without'
   name: string
   icon?: string
-  /** Abgerechnete Menge, ohne Vorzeichen — beim Je-Stück-Modifier für alle Stück (wie der Warenkorb). */
+  /** Menge ohne Vorzeichen; bei `perUnit` die Menge je Stück, der Betrag daneben gilt für alle Stück (wie der Bon). */
   amount: number
+  /** Gilt die Menge je Stück der Zeile? Dann steht „je" davor, auch bei 1 (core#1589). */
+  perUnit: boolean
   /** Gespeicherter Betrag, `null` bei 0. */
   price: number | null
 }
@@ -40,9 +43,9 @@ export interface HistoryMenuPartVm {
 }
 
 function modifierVm(item: OrderLineItem, extra: ModifierLineItem): HistoryModifierVm {
-  const removed = extra.amount > 0 && extra.name.startsWith(REMOVED_INGREDIENT_PREFIX)
-  const kind = removed ? 'removed' : extra.amount < 0 ? 'without' : 'extra'
-  const amount = Math.abs(modifiersCountPerUnit(item) ? extra.amount * item.amount : extra.amount)
+  const kind = modifierKind(extra)
+  const removed = kind === 'removed'
+  const { amount, perUnit } = modifierQuantity(item, extra)
   const priced = removed ? extra.price !== 0 : extra.amount > 0 && extra.price > 0
   return {
     id: extra._id,
@@ -50,6 +53,7 @@ function modifierVm(item: OrderLineItem, extra: ModifierLineItem): HistoryModifi
     name: removed ? extra.name.slice(REMOVED_INGREDIENT_PREFIX.length) : extra.name,
     icon: extra.icon,
     amount,
+    perUnit,
     price: priced ? calculateModifierPrice(item, extra) : null,
   }
 }

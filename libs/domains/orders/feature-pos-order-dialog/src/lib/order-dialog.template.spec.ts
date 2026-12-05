@@ -996,3 +996,33 @@ describe('OrderDialog-Template — Zeilenbetrag ohne Durchstrich (core#1583)', (
     }
   })
 })
+
+// core#1589: Extras bei mehreren Stück zeigen die Menge je Stück mit „je“ (wie der Bon), nicht die Gesamtzahl. Die
+// Regel steckt in `modifierQuantity`; das Template rechnet nichts.
+describe('OrderDialog-Template — Menge der Extras je Stück (core#1589)', () => {
+  const block = (name: string) => {
+    const start = template.indexOf(`<ng-template #${name} `)
+    return template.slice(start, template.indexOf('</ng-template>', start))
+  }
+
+  it.each([
+    ['cartModifier', 'qty'],
+    ['comboModifier', 'comboQty'],
+  ])('%s schreibt „je“ vor die Menge je Stück aus modifierQty', (name, ref) => {
+    const body = block(name)
+    expect(body).toContain(`@let ${ref} = modifierQty(line, extra)`)
+    expect(body).toMatch(
+      new RegExp(`@if \\(${ref}\\.perUnit\\) \\{[^}]*'COMMON\\.PER_UNIT' \\| translate \\}\\} \\{\\{ ${ref}\\.amount`),
+    )
+  })
+
+  it('rechnet die Gesamtzahl nicht mehr im Template', () => {
+    expect(template).not.toContain('modifierDisplayAmount')
+  })
+
+  it('der Warenkorb zeigt „je“ nur für Extras, nicht für abgewählte Zutaten und „ohne“-Marker', () => {
+    const body = block('cartModifier')
+    const qty = body.indexOf('modifierQty(line, extra)')
+    expect(qty).toBeGreaterThan(body.indexOf('@else if (extra.amount < 0)'))
+  })
+})

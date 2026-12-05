@@ -112,3 +112,20 @@ describe('Historie: Menge erst ab 2 (core#1257)', () => {
     )
   })
 })
+
+// core#1589: Menge je Stück mit „je“ wie auf dem Bon; abgewählte Zutaten und Minus-Marker (else-Zweig) ohne Menge.
+describe('Historie-Extras — Menge je Stück (core#1589)', () => {
+  const extras = source.slice(source.indexOf('<ng-template #historyExtras'))
+
+  it('schreibt „je“ vor die Menge, wenn sie je Stück gilt, und die Menge ab 2 sonst', () => {
+    expect(extras).toContain('@if (extra.perUnit)')
+    expect(extras).toContain("'COMMON.PER_UNIT' | translate")
+    expect(extras).toContain('@else if (extra.amount > 1)')
+  })
+
+  it('zeigt die Menge nur im Extra-Zweig, nicht bei „ohne“', () => {
+    const qty = extras.indexOf('data-testid="history-extra-qty"')
+    expect(qty).toBeGreaterThan(extras.indexOf("extra.kind === 'extra'"))
+    expect(qty).toBeLessThan(extras.indexOf('@else {'))
+  })
+})

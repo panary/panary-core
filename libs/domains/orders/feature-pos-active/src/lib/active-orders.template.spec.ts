@@ -334,3 +334,25 @@ describe('Offene Bestellungen — Aktionszeilen gleich hoch (core#1316)', () => 
     expect(height(rowClasses(circle))).toEqual(height(rowClasses(single)))
   })
 })
+
+// core#1589: Offen zeigte bei Extras gar keine Menge. Jetzt wie der Verlauf: „je 2x“ bei Je-Stück-Zeilen mit mehreren
+// Stück, „2x“ ab Menge 2, nie bei abgewählter Zutat oder Minus-Marker.
+describe('Offene Bestellungen — Menge der Extras (core#1589)', () => {
+  const template = read('./active-orders.component.html')
+  const component = read('./active-orders.component.ts')
+
+  it('alle drei Ausgaben (freie Position, Kombination, Komponenten-Extras) zeigen die Menge mit „je“ nur bei Extras', () => {
+    expect(template.match(/@if \(extra\.kind === 'extra'\)/g)).toHaveLength(3)
+    expect(
+      template.match(
+        /@if \(extra\.perUnit\) \{\s*<span[^>]*>\{\{ 'COMMON\.PER_UNIT' \| translate \}\} \{\{ extra\.amount \}\}x/g,
+      ),
+    ).toHaveLength(3)
+    expect(template.match(/@else if \(extra\.amount > 1\)/g)).toHaveLength(3)
+  })
+
+  it('die View-Model-Menge kommt aus der Domain-Funktion, die Art der Zeile aus dem Namen und Vorzeichen', () => {
+    expect(component).toMatch(/modifierQuantity\(item, extra\)/)
+    expect(component).toMatch(/kind: modifierKind\(extra\),\s+amount,\s+perUnit,/)
+  })
+})

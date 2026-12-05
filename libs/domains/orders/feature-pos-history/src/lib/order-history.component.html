@@ -262,8 +262,10 @@
       <span class="flex items-center gap-1">
         @if (extra.kind === 'extra') {
           <span data-testid="history-extra-plus">+</span>
-          @if (extra.amount > 1) {
-            <span>{{ extra.amount }}x</span>
+          @if (extra.perUnit) {
+            <span data-testid="history-extra-qty">{{ 'COMMON.PER_UNIT' | translate }} {{ extra.amount }}x</span>
+          } @else if (extra.amount > 1) {
+            <span data-testid="history-extra-qty">{{ extra.amount }}x</span>
           }
           <span>{{ extra.name }}</span>
         } @else {

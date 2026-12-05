@@ -2561,21 +2561,36 @@ describe('Kasse — Abmelden mit angefangener Bestellung (core#1064)', () => {
 })
 
 /**
- * „1x Ketchup +2,10 €" bei 3× Currywurst: der Betrag galt für drei Stück, die Menge nannte
- * eins (#795). Angezeigt wird jetzt die abgerechnete Menge — gleiche Entscheidung wie der Bon.
+ * „1x Ketchup +2,10 €" bei 3× Currywurst las sich wie ein Rechenfehler (#795), die Gesamtzahl „4x Mayo“ neben „2×
+ * Pommes“ wie die Menge je Stück (core#1589). Angezeigt wird jetzt die Menge je Stück mit „je“, der Betrag gilt für
+ * alle Stück — gleiche Entscheidung wie der Bon.
  */
-describe('OrderDialog — Modifier-Menge im Warenkorb (#795)', () => {
+describe('OrderDialog — Modifier-Menge im Warenkorb (#795, core#1589)', () => {
   const extra = { amount: 1, price: 0.7, name: 'Ketchup' }
 
-  it('je Stück gebucht: die Menge zählt alle Stücke der Zeile', () => {
+  it('je Stück gebucht: die Menge je Stück mit „je“, nicht die Gesamtzahl über alle Stücke', () => {
     const { component } = setup()
-    expect(component.modifierDisplayAmount({ amount: 3, modifierScope: 'unit', modifiers: [extra] }, extra)).toBe(3)
+    expect(component.modifierQty({ amount: 3, modifierScope: 'unit', modifiers: [extra] }, extra)).toEqual({
+      perUnit: true,
+      amount: 1,
+    })
+    const zwei = { ...extra, amount: 2 }
+    expect(component.modifierQty({ amount: 2, modifierScope: 'unit', modifiers: [zwei] }, zwei)).toEqual({
+      perUnit: true,
+      amount: 2,
+    })
   })
 
-  it('je Zeile gebucht oder ein Stück: die Menge bleibt, wie sie gespeichert ist', () => {
+  it('je Zeile gebucht oder ein Stück: die Menge bleibt, wie sie gespeichert ist, ohne „je“', () => {
     const { component } = setup()
-    expect(component.modifierDisplayAmount({ amount: 3, modifierScope: 'line', modifiers: [extra] }, extra)).toBe(1)
-    expect(component.modifierDisplayAmount({ amount: 1, modifierScope: 'unit', modifiers: [extra] }, extra)).toBe(1)
+    expect(component.modifierQty({ amount: 3, modifierScope: 'line', modifiers: [extra] }, extra)).toEqual({
+      perUnit: false,
+      amount: 1,
+    })
+    expect(component.modifierQty({ amount: 1, modifierScope: 'unit', modifiers: [extra] }, extra)).toEqual({
+      perUnit: false,
+      amount: 1,
+    })
   })
 })
 

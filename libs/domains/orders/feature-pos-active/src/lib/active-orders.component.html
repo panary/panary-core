@@ -524,7 +524,17 @@
                             <!-- Extras -->
                             @for (extra of line.modifiers; track extra.id) {
                               <span class="col-start-2 text-xs text-ink-muted pl-2"
-                                >+ {{ extra.name }}
+                                >+
+                                @if (extra.kind === 'extra') {
+                                  @if (extra.perUnit) {
+                                    <span data-testid="active-extra-qty"
+                                      >{{ 'COMMON.PER_UNIT' | translate }} {{ extra.amount }}x</span
+                                    >
+                                  } @else if (extra.amount > 1) {
+                                    <span data-testid="active-extra-qty">{{ extra.amount }}x</span>
+                                  }
+                                }
+                                {{ extra.name }}
                                 @if (extra.icon) {
                                   {{ extra.icon }}
                                 }
@@ -574,7 +584,17 @@
                                       }}</span>
                                       @for (extra of line.modifiers; track extra.id) {
                                         <span class="col-start-2 text-xs text-ink-muted pl-2"
-                                          >+ {{ extra.name }}
+                                          >+
+                                          @if (extra.kind === 'extra') {
+                                            @if (extra.perUnit) {
+                                              <span data-testid="active-extra-qty"
+                                                >{{ 'COMMON.PER_UNIT' | translate }} {{ extra.amount }}x</span
+                                              >
+                                            } @else if (extra.amount > 1) {
+                                              <span data-testid="active-extra-qty">{{ extra.amount }}x</span>
+                                            }
+                                          }
+                                          {{ extra.name }}
                                           @if (extra.icon) {
                                             {{ extra.icon }}
                                           }
@@ -676,7 +696,15 @@
 <ng-template #componentModifiers let-modifiers>
   @for (extra of modifiers; track extra.id) {
     <span class="col-start-2 text-xs text-ink-muted pl-6" data-testid="component-modifier"
-      >+ {{ extra.name }}
+      >+
+      @if (extra.kind === 'extra') {
+        @if (extra.perUnit) {
+          <span data-testid="active-extra-qty">{{ 'COMMON.PER_UNIT' | translate }} {{ extra.amount }}x</span>
+        } @else if (extra.amount > 1) {
+          <span data-testid="active-extra-qty">{{ extra.amount }}x</span>
+        }
+      }
+      {{ extra.name }}
       @if (extra.icon) {
         {{ extra.icon }}
       }

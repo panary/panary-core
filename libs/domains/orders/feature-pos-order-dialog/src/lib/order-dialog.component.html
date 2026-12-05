@@ -213,11 +213,6 @@
                   </span>
 
                   <span class="text-[0.9375rem] font-bold text-ink shrink-0">
-                    @if (calculateArticlePriceWithoutExtras(lineItem) !== calculateArticlePrice(lineItem)) {
-                      <span class="text-xs text-ink-faint line-through mr-1">{{
-                        calculateArticlePriceWithoutExtras(lineItem) | eur
-                      }}</span>
-                    }
                     {{ calculateArticlePrice(lineItem) | eur }}
                   </span>
                 </div>
@@ -310,11 +305,6 @@
                     }
                   </div>
                   <div class="text-[0.9375rem] font-bold text-ink whitespace-nowrap">
-                    @if (calculateArticlePriceWithoutExtras(lineItem) !== calculateArticlePrice(lineItem)) {
-                      <span class="text-xs text-ink-faint line-through mr-1">{{
-                        calculateArticlePriceWithoutExtras(lineItem) | eur
-                      }}</span>
-                    }
                     {{ calculateArticlePrice(lineItem) | eur }}
                   </div>
                 </div>

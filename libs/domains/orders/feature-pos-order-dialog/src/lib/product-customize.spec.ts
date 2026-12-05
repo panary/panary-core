@@ -7,6 +7,9 @@ import {
   ALL_MODIFIERS_GROUP_ID,
   buildCustomizeModel,
   hasCustomizableContent,
+  INGREDIENT_GRID_CLASSES,
+  ingredientColumns,
+  ingredientGridClass,
   opensCustomizeAutomatically,
   toggleIngredientRemoval,
 } from './product-customize'
@@ -283,5 +286,21 @@ describe('buildCustomizeModel — „Alle Extras" und Leerzustand (#1085)', () =
     const model = buildCustomizeModel(line({ ingredientReferences: [] }), product(), catalog, [])
     expect(model.empty).toBe(true)
     expect(model.showingAllModifiers).toBe(true)
+  })
+})
+
+describe('Zutaten-Raster (core#1584)', () => {
+  it('zählt: 1 bis 4 Zutaten zwei Spalten, ab 5 drei', () => {
+    expect([1, 2, 3, 4].map(ingredientColumns)).toEqual([2, 2, 2, 2])
+    expect([5, 6, 12, 40].map(ingredientColumns)).toEqual([3, 3, 3, 3])
+  })
+
+  it('gibt die Klassen als vollständige Literale aus (Tailwind erzeugt nur gescannte Literale)', () => {
+    expect(ingredientGridClass(4)).toBe('grid-cols-1 @md:grid-cols-2')
+    expect(ingredientGridClass(6)).toBe('grid-cols-1 @md:grid-cols-2 @[44rem]:grid-cols-3')
+    expect(INGREDIENT_GRID_CLASSES).toEqual({
+      2: 'grid-cols-1 @md:grid-cols-2',
+      3: 'grid-cols-1 @md:grid-cols-2 @[44rem]:grid-cols-3',
+    })
   })
 })

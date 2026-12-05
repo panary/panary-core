@@ -70,6 +70,29 @@ export interface CustomizeModel {
   empty: boolean
 }
 
+/**
+ * Spaltenzahl des Zutaten-Rasters im Anpassen-Panel (core#1584): bis vier Zutaten zwei Spalten, darüber drei.
+ * Mehr Spalten machen die Namen unlesbar (Pilotkunde, 1920×1080: sechs Tasten, vier abgeschnitten); weniger
+ * ließen bei 12 Zutaten eine lange Scrollliste. Die Breite begrenzt das Panel selbst (siehe `INGREDIENT_GRID_CLASSES`).
+ */
+export function ingredientColumns(count: number): 2 | 3 {
+  return count <= 4 ? 2 : 3
+}
+
+/**
+ * Tailwind-Klassen je Spaltenzahl — als vollständige Literale, weil Tailwind v4 keine zusammengesetzten Namen
+ * erzeugt. Container-Queries messen das Panel, nicht das Fenster: unter 28rem eine Spalte, unter 44rem höchstens
+ * zwei (gemessene Panelbreiten: 518 px = 2 Spalten, 774 px = 3). 1 Spalte und 2 Spalten gelten für beide Zählungen.
+ */
+export const INGREDIENT_GRID_CLASSES: Record<2 | 3, string> = {
+  2: 'grid-cols-1 @md:grid-cols-2',
+  3: 'grid-cols-1 @md:grid-cols-2 @[44rem]:grid-cols-3',
+}
+
+export function ingredientGridClass(count: number): string {
+  return INGREDIENT_GRID_CLASSES[ingredientColumns(count)]
+}
+
 export interface CustomizeCatalog {
   findProductById(id: string): ProductSchema | undefined
   isModifier(product: ProductSchema): boolean

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { EurPipe, IconComponent } from '@panary/shared/ui-common'
 
+import { ingredientGridClass } from './product-customize'
 import type { CustomizeGroup, CustomizeModel, CustomizeScope } from './product-customize'
 
 export interface CustomizeOptionEvent {
@@ -88,16 +89,25 @@ export interface CustomizeOptionEvent {
 
       <div class="flex min-h-0 flex-1 flex-col px-4 pb-4">
         @if (m.ingredients.length > 0) {
-          <section class="mb-5 max-h-[40%] shrink-0 overflow-y-auto" aria-labelledby="customize-ingredients">
+          <!-- Höhe (core#1584): Mit Optionsgruppen darunter höchstens 60 % (drei Reihen auch mit zweizeiligen,
+               abgewählten Tasten), sonst die ganze Spalte. „Alle Extras" blendet Gruppen ein — dann gilt die Grenze. -->
+          <section
+            class="mb-5 overflow-y-auto"
+            [class]="m.groups.length > 0 ? 'max-h-[60%] shrink-0' : 'min-h-0'"
+            aria-labelledby="customize-ingredients"
+          >
             <div class="mb-2 flex items-baseline justify-between">
               <h3 id="customize-ingredients" class="text-xs font-bold uppercase tracking-wider text-ink">Zutaten</h3>
               <span class="text-[0.6875rem] text-ink-faint">Antippen zum Abwählen</span>
             </div>
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
+            <!-- 2 bis 3 feste Spalten nach Zahl der Zutaten statt breitenabhängiger Auto-Spalten (core#1584): Die Spaltenzahl hing nur
+                 an der Breite, auf 1920×1080 standen neun Tasten nebeneinander und die Namen waren abgeschnitten. -->
+            <div class="grid max-w-[56rem] gap-2" [class]="ingredientGridClass(m.ingredients.length)">
               @for (ingredient of m.ingredients; track ingredient.externalId) {
                 <button
                   type="button"
-                  class="pnry-touch flex min-h-14 items-center gap-2 rounded-xl border-2 px-3 py-2 text-left text-sm font-semibold transition-all active:scale-95"
+                  class="pnry-touch-primary flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-left text-base font-semibold transition-all active:scale-95"
+                  [attr.title]="ingredient.name"
                   [class]="
                     ingredient.removed
                       ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300'
@@ -108,11 +118,13 @@ export interface CustomizeOptionEvent {
                 >
                   <lib-icon
                     [name]="ingredient.removed ? 'prohibit' : 'check-circle'"
-                    class="shrink-0 !text-[1.125rem]"
+                    class="shrink-0 !text-[1.25rem]"
                     aria-hidden="true"
                   />
                   <span class="flex min-w-0 flex-col leading-tight">
-                    <span [class.line-through]="ingredient.removed" class="truncate">{{ ingredient.name }}</span>
+                    <span [class.line-through]="ingredient.removed" class="line-clamp-2 break-words">{{
+                      ingredient.name
+                    }}</span>
                     @if (ingredient.removed) {
                       <span class="text-[0.6875rem] font-bold uppercase tracking-wide">
                         ohne
@@ -310,6 +322,8 @@ export class ProductCustomizePanelComponent {
   readonly showAllModifiers = output<void>()
   readonly scopeChanged = output<CustomizeScope>()
   readonly released = output<void>()
+
+  readonly ingredientGridClass = ingredientGridClass
 
   groupHint(group: CustomizeGroup): string {
     if (group.missing > 0) return `Pflicht · noch ${group.missing}`

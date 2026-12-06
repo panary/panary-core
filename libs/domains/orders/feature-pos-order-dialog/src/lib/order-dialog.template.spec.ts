@@ -26,7 +26,17 @@ describe('OrderDialog-Template — Menue-Beilage und -Getraenk (#564)', () => {
 // core#1585: Der Rendertest deckt nur das Anpassen-Panel. Für Warenkorb und Funktionsleiste sichert diese Spec am
 // Quelltext, dass dort keine festen deutschen Texte und keine festen aria-Labels mehr stehen (Kommentare ausgenommen).
 describe('OrderDialog-Template — keine festen deutschen Texte (core#1585)', () => {
-  const ohneKommentare = template.replace(/<!--[\s\S]*?-->/g, '')
+  // Per indexOf statt Regex: Ein einmaliges replace lässt aus „<!<!---->--“ wieder einen Kommentarbeginn entstehen
+  // (CodeQL: Incomplete multi-character sanitization). Hier wird der Quelltext nur geprüft, nicht ausgegeben.
+  const entferneKommentare = (html: string): string => {
+    let rest = html
+    for (let start = rest.indexOf('<!--'); start !== -1; start = rest.indexOf('<!--')) {
+      const end = rest.indexOf('-->', start + 4)
+      rest = end === -1 ? rest.slice(0, start) : rest.slice(0, start) + rest.slice(end + 3)
+    }
+    return rest
+  }
+  const ohneKommentare = entferneKommentare(template)
 
   it('setzt jedes aria-Label über eine Übersetzung', () => {
     expect(ohneKommentare.match(/\saria-label="/g)).toBeNull()

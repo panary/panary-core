@@ -76,9 +76,10 @@ const model = (over: Partial<CustomizeModel> = {}): CustomizeModel => ({
   ...over,
 })
 
-// Das Panel hat ein Pflicht-Input: Der Host rendert das Panel erst, wenn das Modell gesetzt ist: Zonenlos läuft die erste Change Detection schon beim Anlegen.
+// Das Panel hat ein Pflicht-Input. Der Host rendert es erst, wenn das Modell gesetzt ist: Zonenlos läuft die erste
+// Change Detection schon beim Anlegen.
 @Component({
-  selector: 'lib-test-host',
+  selector: 'app-test-host',
   imports: [ProductCustomizePanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (model) {
@@ -116,7 +117,7 @@ async function render(
     el.getAttribute('aria-label') ?? '',
     el.getAttribute('title') ?? '',
   ])
-  return { text: [root.textContent ?? '', ...attrs].join('\n'), root }
+  return { text: [root.textContent ?? '', ...attrs].join('\n'), root, fixture, translate }
 }
 
 describe('Anpassen-Panel — Sprache des Geräts (core#1585)', () => {
@@ -155,6 +156,17 @@ describe('Anpassen-Panel — Sprache des Geräts (core#1585)', () => {
     expect(switcher.text).toContain('all 2')
     expect(switcher.text).toContain('Done')
     for (const german of GERMAN) expect(switcher.text).not.toMatch(german)
+  })
+
+  it('zieht die Zusammenfassung beim Sprachwechsel nach dem Rendern mit', async () => {
+    const { root, fixture, translate } = await render('de', model(), { scopeLocked: true })
+    const summary = () => root.querySelector('[data-testid="customize-summary"]')?.textContent?.trim()
+    expect(summary()).toBe('ohne Eier · 2× Bacon')
+
+    translate.use('en')
+    await fixture.whenStable()
+
+    expect(summary()).toBe('without Eier · 2× Bacon')
   })
 
   it('lässt auf Deutsch den Wortlaut wie vor der Änderung', async () => {

@@ -23,6 +23,33 @@ describe('OrderDialog-Template — Menue-Beilage und -Getraenk (#564)', () => {
   })
 })
 
+// core#1585: Der Rendertest deckt nur das Anpassen-Panel. Für Warenkorb und Funktionsleiste sichert diese Spec am
+// Quelltext, dass dort keine festen deutschen Texte und keine festen aria-Labels mehr stehen (Kommentare ausgenommen).
+describe('OrderDialog-Template — keine festen deutschen Texte (core#1585)', () => {
+  const ohneKommentare = template.replace(/<!--[\s\S]*?-->/g, '')
+
+  it('setzt jedes aria-Label über eine Übersetzung', () => {
+    expect(ohneKommentare.match(/\saria-label="/g)).toBeNull()
+  })
+
+  it('enthält die bisher festen Texte nicht mehr', () => {
+    for (const text of [
+      '>ohne<',
+      'Firmenkundenbestellung von',
+      'Personalessen von',
+      '>Kombination<',
+      '>Im Haus<',
+      '>Außer Haus<',
+      'Keine Firmenkunden',
+      '>Reset<',
+      'Seite {{',
+    ]) {
+      expect(ohneKommentare).not.toContain(text)
+    }
+    expect(ohneKommentare).not.toMatch(/>\s*(ohne|Kombination|Reset|Im Haus|Außer Haus)\s*</)
+  })
+})
+
 // core#781: Der Aufpreis einer Menue-Komponente kommt aus menuSurcharge (Festpreis-Menue → 0, wie der Bon),
 // in Einzel- UND Kombinationszeile. Die rohe Differenz price − generalPrice zeigte „+€6.50" unter dem
 // Getraenk eines Festpreis-Menues; beim ersten Fix blieb sie in der Kombinationszeile stehen.

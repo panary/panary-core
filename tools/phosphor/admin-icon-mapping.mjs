@@ -25,6 +25,7 @@ const FROM_POS = [
   'person',
   'print',
   'receipt_long',
+  'refresh',
   'restaurant',
   'schedule',
   'store',
@@ -33,6 +34,7 @@ const FROM_POS = [
 ]
 
 const ADMIN_ONLY = {
+  auto_awesome: ['sparkle', 'Update-Hinweis'],
   category: ['stack', 'Warengruppen'],
   cloud_done: ['cloud-check', ''],
   dashboard: ['squares-four', ''],

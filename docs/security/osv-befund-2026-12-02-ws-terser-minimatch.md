@@ -63,3 +63,7 @@ Entscheidung (Michael, 2026-12-02): **kein Ignore für tar.** Der Scan bleibt in
 (publiziert 2026-11-28, `minimumReleaseAge` 7 Tage, reif ab 2026-12-05). Dann folgt ein zweiter PR mit dem Override
 `tar: ^8.0.0`, einer Prüfung von `pnpm exec cap sync android` (`@capacitor/cli` deklariert `^7.5.3`, ob es mit tar 8 läuft,
 ist ungeprüft) und der Entfernung dieses Hinweises; er schließt panary/panary-core#1560.
+
+**Nachtrag 2026-12-06:** tar ist per Override `^8.0.2` gehoben (8.0.0 ließe GHSA-7c32-79xj-j3jp offen). Die
+Capacitor-Templates entpacken mit tar 8 dateigleich zu bsdtar, `cap sync android` läuft durch
+([Befund vom 2026-12-06](osv-befund-2026-12-06-tar-glob-minimatch.md), panary/panary-core#1597).

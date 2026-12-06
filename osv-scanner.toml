@@ -26,7 +26,8 @@
 # docs/security/osv-befund-2026-11-24-url-cookie.md,
 # docs/security/osv-befund-2026-11-27-glob-minimatch-frist.md,
 # docs/security/osv-befund-2026-12-01-engine-io-cross-spawn.md,
-# docs/security/osv-befund-2026-12-02-ws-terser-minimatch.md.
+# docs/security/osv-befund-2026-12-02-ws-terser-minimatch.md,
+# docs/security/osv-befund-2026-12-06-tar-glob-minimatch.md.
 
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"  # glob: Advisory vom 2026-10-30 (CVSS 6.3)
@@ -47,6 +48,11 @@ reason = "Gleiche Lage wie GHSA-g3hv-75wg-m249: Fix nur in Major 11 (11.0.8), be
 id = "GHSA-qxr8-q827-836c"  # glob: ignore-Muster ohne braceExpandMax-Grenze (MEDIUM, CVSS 6.3), Range >= 13.0.5, < 14.0.6, veroeffentlicht 2026-12-01
 ignoreUntil = 2027-01-08
 reason = "Gleiche Lage wie GHSA-3g3m-2fjr-6pw4: Fix nur in Major 14 (14.0.6), betroffen ist allein glob 13.0.7 (@jest/reporters, jest-config, jest-runtime 30.5.2 unter @nx/jest); glob 10.5.0 liegt ausserhalb der Range. Ein Override ueber die Major-Grenze bricht die API der Jest-Konsumenten. Nur Dev-Abhaengigkeit (pnpm why glob --prod ist leer), nicht im Edge-Image; die ignore-Muster stammen aus der eigenen Test- und Build-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-01 (panary/panary-core#1545), Frist wie das Geschwister-Advisory; entfernen, sobald die Konsumenten glob >= 14.0.6 ziehen."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"  # glob: absolutes ignore-Muster wird umgangen, wenn root/cwd geschweifte Klammern enthaelt (MEDIUM, CVSS 6.3), Range < 14.0.6, veroeffentlicht 2026-12-04
+ignoreUntil = 2027-01-08
+reason = "Gleiche Lage wie GHSA-3g3m-2fjr-6pw4 und GHSA-qxr8-q827-836c: Fix nur in Major 14 (14.0.6), betroffen sind glob 8.1.0 (@rollup/plugin-commonjs 25.0.8 unter @nx/rollup 23.3.1), 10.5.0 (mocha 11.8.0, test-exclude 7.0.2) und 13.0.7 (@jest/reporters, jest-config, jest-runtime 30.5.2 unter @nx/jest); 14.0.6 (rimraf 6.1.4) liegt ausserhalb. Ein Override ueber die Major-Grenze bricht die API der Konsumenten. @rollup/plugin-commonjs 29 kommt ohne glob aus, @nx/rollup pinnt aber auch in 24.1.1 noch ^25.0.7, und ein Override wuerde den Build aller publizierten Domain-Libs aendern; commonjs 25 ruft glob nur fuer dynamicRequireTargets ohne ignore-Option auf, das kein Projekt setzt. Nur Dev-Abhaengigkeit (pnpm why glob --prod ist leer), nicht im Edge-Image; root, cwd und ignore-Muster stammen aus der eigenen Test- und Build-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-06 (panary/panary-core#1597), Frist wie die Geschwister-Advisories; entfernen, sobald kein Konsument mehr glob < 14.0.6 aufloest (docs/security/osv-befund-2026-12-06-tar-glob-minimatch.md)."
 
 # Entfernt am 2026-12-06: GHSA-ghv9-86vm-4v8m (cross-spawn) — Overrides `cross-spawn@6: ^6.0.8` und
 # `cross-spawn@7: ^7.1.1`, das Lockfile loest nur noch 6.0.8 und 7.1.1 auf; Frist war der 2026-12-06 (panary/panary-core#1552).

@@ -39,6 +39,7 @@ import { DeviceConfigService } from '@panary/shared/data-access-config'
 
 import { KasseDraftRegistry } from './kasse-draft-registry'
 import { OrderDialogComponent, ORDER_PLACED_MESSAGE } from './order-dialog.component'
+import { type PosLanguage, posInstant, posTranslateStub } from './pos-i18n.testing'
 
 /**
  * Charakterisierungs-Specs der Rabatt- und Checkout-Verdrahtung (#231).
@@ -107,6 +108,8 @@ interface SetupOptions {
   corporatePages?: Array<{ data: Array<Record<string, unknown>>; total: number }>
   /** Antwort der Ruhetag-Vorabfrage (#1133) — Standard: keine Freigabe nötig. Ein `Error` spielt Edge offline nach. */
   closedDayStatus?: Record<string, unknown> | Error
+  /** Sprache des `TranslateService`-Stubs, gespeist aus den echten Sprachdateien (core#1598); Standard `de`. */
+  language?: PosLanguage
 }
 
 const CURRENT_USER_ID = '018f0000-0000-7000-8000-000000000001'
@@ -366,7 +369,7 @@ function setup(options: SetupOptions = {}) {
         provide: PosHandednessService,
         useValue: { effective: (user: unknown) => chosenHandedness() ?? resolvePosHandedness(user as never) },
       },
-      { provide: TranslateService, useValue: { instant: (key: string) => key } },
+      { provide: TranslateService, useValue: posTranslateStub(options.language) },
       // Ausserhalb einer gerenderten Komponente gibt es keinen echten
       // ChangeDetectorRef — markForCheck ist hier ohne Wirkung und ohne Belang.
       { provide: ChangeDetectorRef, useValue: { markForCheck: () => undefined, detectChanges: () => undefined } },
@@ -3151,7 +3154,9 @@ describe('OrderDialog — Bezahlansicht „nur Bar" (core#831)', () => {
 
     await component.onCollect()
 
-    expect(notices).toEqual([{ message: 'ORDER_DIALOG.PAYMENT_TIMEOUT', action: undefined, sticky: true }])
+    expect(notices).toEqual([
+      { message: posInstant('de', 'ORDER_DIALOG.PAYMENT_TIMEOUT'), action: undefined, sticky: true },
+    ])
     expect(component.payment()).not.toBeNull()
     expect(closeCalls).toEqual([])
     expect(component.paying()).toBe(false)
@@ -3174,7 +3179,9 @@ describe('OrderDialog — Bezahlansicht „nur Bar" (core#831)', () => {
 
       await component.placeOrder()
 
-      expect(notices).toEqual([{ message: 'ORDER_DIALOG.ORDER_TIMEOUT', action: undefined, sticky: true }])
+      expect(notices).toEqual([
+        { message: posInstant('de', 'ORDER_DIALOG.ORDER_TIMEOUT'), action: undefined, sticky: true },
+      ])
       expect(component.payment()).toBeNull()
       expect(component.lineItems).toHaveLength(1)
       // Die eigene Meldung ersetzt die allgemeine aus `handleError`.
@@ -3201,7 +3208,10 @@ describe('OrderDialog — Bezahlansicht „nur Bar" (core#831)', () => {
       expect(component.payment()).toEqual({ orderId: createdOrders[0]['_id'], total: 10 })
       expect(component.lineItems).toEqual([])
       expect(refreshCalls).toHaveLength(1)
-      expect(notices.map(n => n.message)).toEqual(['ORDER_DIALOG.ORDER_TIMEOUT', 'ORDER_DIALOG.ORDER_ADOPTED'])
+      expect(notices.map(n => n.message)).toEqual([
+        posInstant('de', 'ORDER_DIALOG.ORDER_TIMEOUT'),
+        posInstant('de', 'ORDER_DIALOG.ORDER_ADOPTED'),
+      ])
       expect(closeCalls).toEqual([])
     })
 
@@ -4567,7 +4577,7 @@ describe('OrderDialogComponent — Ruhetag-Freigabe vor dem Anlegen (#1133)', ()
 
     expect(createdOrders).toHaveLength(0)
     expect(component.lineItems).toHaveLength(1)
-    expect(notices.map(n => n.message)).toContain('CLOSED_DAY.DECLINED')
+    expect(notices.map(n => n.message)).toContain(posInstant('de', 'CLOSED_DAY.DECLINED'))
   })
 
   it('legt an, wenn die Vorabfrage scheitert — erzwungen wird an der Edge', async () => {
@@ -4952,5 +4962,151 @@ describe('Menü-Auswahl schreibt den Aufschlag fest (core#1454)', () => {
     waehle(component, parent, gruppe(1), bier())
 
     expect(component['lineItems'][0].price).toBe(vorher)
+  })
+})
+
+// core#1598: Funktionsleiste in der Sprache des Geräts. Der Stub liest die echten Sprachdateien; ein fester deutscher
+// Text, der an der Übersetzung vorbei in eine Kachel oder Überschrift gelangt, taucht hier auf.
+describe('OrderDialog — Funktionsleiste in der Gerätesprache (core#1598)', () => {
+  /** Alles, was die Funktionsleiste und der Schrittkopf in der aktuellen Ebene als Text zeigen. */
+  const texts = (component: any): string[] =>
+    [
+      component.functionBlockLabel,
+      ...component.functionButtons.map((b: any) => b.name),
+      ...component.productButtons.flatMap((b: any) => [b.name, b.kindLabel]),
+      ...component.closingStepViews.flatMap((v: any) => [v.label, v.value]),
+    ].filter((t: unknown): t is string => typeof t === 'string' && t !== '')
+
+  const t = (lang: PosLanguage, key: string, params?: Record<string, unknown>) =>
+    posInstant(lang, `ORDER_DIALOG.${key}`, params)
+
+  const tap = (buttons: any[], name: string) => buttons.find(b => b.name === name).callback()
+
+  /** Schlüssel dieser Funktionsleiste, deren Wortlaut sich je Sprache unterscheidet; ihr deutscher Text darf nicht erscheinen. */
+  const KEYS = [
+    'STEP_PRODUCTION_TIME',
+    'SELECT_TABLE',
+    'SELECT_PAGER',
+    'MORE_ACTIONS',
+    'BLOCK_COMBINATION',
+    'BUTTON_IMMEDIATE',
+    'BUTTON_NO_TABLE',
+    'BUTTON_NO_PAGER',
+    'BUTTON_ABORT',
+    'BUTTON_SKIP',
+    'BUTTON_COMBINE_ALL',
+    'BUTTON_COMBINE',
+    'BUTTON_DELETE_CUSTOMER',
+    'BUTTON_CLEAR_ORDER',
+    'CLOSING_STEP_TABLE',
+    'CLOSING_STEP_TIME',
+  ]
+  const germanOnly = (lang: PosLanguage) =>
+    KEYS.map(key => t('de', key)).filter(german => !KEYS.some(key => t(lang, key) === german))
+
+  /** Die Ebenen der Abschlusskette, nacheinander aufgebaut; liefert je Ebene die gezeigten Texte. */
+  function closingChain(lang: PosLanguage) {
+    const { component } = setup({ language: lang })
+    component.increaseLineItem(product('p-1'))
+    component.locationService.showPagers = true
+    component.locationService.showTables = true
+    component.locationService.pagers = [7]
+    component.locationService.tables = ['3']
+    component.selectDineLocation('OUTSIDE')
+    const pager = texts(component)
+    tap(component.productButtons, '7')
+    const table = texts(component)
+    tap(component.productButtons, '3')
+    const time = texts(component)
+    return { pager, table, time }
+  }
+
+  for (const lang of ['en', 'tr'] as const) {
+    describe(lang, () => {
+      it('beschriftet Pager-, Tisch- und Zeitebene samt Schrittkopf in der Sprache', () => {
+        const { pager, table, time } = closingChain(lang)
+        expect(pager).toEqual(
+          expect.arrayContaining([
+            t(lang, 'SELECT_PAGER'),
+            t(lang, 'BUTTON_NO_PAGER'),
+            t(lang, 'CLOSING_STEP_PAGER'),
+            t(lang, 'CLOSING_STEP_TABLE'),
+            t(lang, 'CLOSING_STEP_TIME'),
+          ]),
+        )
+        expect(table).toEqual(
+          expect.arrayContaining([
+            t(lang, 'SELECT_TABLE'),
+            t(lang, 'BUTTON_NO_TABLE'),
+            `${t(lang, 'CLOSING_STEP_PAGER')} 7`,
+          ]),
+        )
+        expect(time).toEqual(
+          expect.arrayContaining([
+            t(lang, 'STEP_PRODUCTION_TIME'),
+            t(lang, 'BUTTON_IMMEDIATE'),
+            t(lang, 'BUTTON_MINUTES', { value: 5 }),
+            `${t(lang, 'CLOSING_STEP_TABLE')} 3`,
+          ]),
+        )
+      })
+
+      it('beschriftet „Weitere Aktionen“ samt Kunden-Taste in der Sprache', () => {
+        const { component } = setup({ language: lang })
+        component['_customer'] = { _id: 'c-1', name1: 'Firma' } as never
+        component.setDeleteSubbuttons()
+        expect(texts(component)).toEqual(
+          expect.arrayContaining([
+            t(lang, 'MORE_ACTIONS'),
+            t(lang, 'BUTTON_CLEAR_ORDER'),
+            t(lang, 'BUTTON_DELETE_CUSTOMER'),
+          ]),
+        )
+      })
+
+      it('beschriftet die Kombinations-Ebene in der Sprache', () => {
+        const { component } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        component.increaseLineItem(product('p-2'))
+        component.setCombiSubButtons()
+        expect(texts(component)).toEqual(
+          expect.arrayContaining([
+            t(lang, 'BLOCK_COMBINATION'),
+            t(lang, 'BUTTON_COMBINE'),
+            t(lang, 'BUTTON_COMBINE_ALL'),
+          ]),
+        )
+      })
+
+      it('beschriftet ABBRUCH und ÜBERSPRINGEN einer optionalen Menü-Gruppe in der Sprache', () => {
+        const kraut = product('kraut', { name: 'Krautsalat' } as never)
+        const menu = product('menu', {
+          name: 'Burger-Menü',
+          productType: 'BUNDLE',
+          optionGroups: [
+            { id: 'g-side', name: 'Beilage', minSelections: 0, maxSelections: 1, options: [{ productId: 'kraut' }] },
+          ],
+        } as never)
+        const { component } = setup({ language: lang, catalog: [menu, kraut] })
+        component.increaseLineItem(menu)
+        expect(texts(component)).toEqual(expect.arrayContaining([t(lang, 'BUTTON_ABORT'), t(lang, 'BUTTON_SKIP')]))
+      })
+
+      it('zeigt auf keiner Ebene den deutschen Text', () => {
+        const german = germanOnly(lang)
+        expect(german.length).toBeGreaterThan(8)
+        const { pager, table, time } = closingChain(lang)
+        const { component } = setup({ language: lang })
+        component['_customer'] = { _id: 'c-1', name1: 'Firma' } as never
+        component.setDeleteSubbuttons()
+        const all = [...pager, ...table, ...time, ...texts(component)]
+        expect(all.filter(text => german.includes(text))).toEqual([])
+      })
+    })
+  }
+
+  it('liefert in de die bekannten deutschen Texte', () => {
+    const { time } = closingChain('de')
+    expect(time).toEqual(expect.arrayContaining(['Fertigungszeit', 'Sofort', '5 min', 'Tisch 3']))
   })
 })

@@ -13,7 +13,8 @@ export interface ClosingStepView {
   value: string | null
 }
 
-const LABELS: Record<ClosingStep, string> = { pager: 'Pager', table: 'Tisch', time: 'Zeit' }
+/** Beschriftung je Schritt in der Sprache des Geräts; die Funktionen selbst bleiben frei von festen Texten (core#1598). */
+export type ClosingStepLabels = Record<ClosingStep, string>
 
 /**
  * Die Folge, wie die Kasse sie durchläuft: Die Tischwahl fragt jede Filiale mit aktiven Tischen, mit oder ohne Pager
@@ -37,19 +38,24 @@ export function closingStepViews(
   steps: readonly ClosingStep[],
   current: ClosingStep | null,
   chosen: { pager?: number | null; table?: string | null },
+  labels: ClosingStepLabels,
 ): ClosingStepView[] {
   const at = current ? steps.indexOf(current) : -1
   if (at < 0) return []
   return steps.map((key, index) => ({
     key,
-    label: LABELS[key],
+    label: labels[key],
     state: index < at ? 'done' : index === at ? 'current' : 'next',
-    value: index < at ? chosenValue(key, chosen) : null,
+    value: index < at ? chosenValue(key, chosen, labels) : null,
   }))
 }
 
-function chosenValue(key: ClosingStep, chosen: { pager?: number | null; table?: string | null }): string | null {
-  if (key === 'pager' && chosen.pager != null) return `${LABELS.pager} ${chosen.pager}`
-  if (key === 'table' && chosen.table) return `${LABELS.table} ${chosen.table}`
+function chosenValue(
+  key: ClosingStep,
+  chosen: { pager?: number | null; table?: string | null },
+  labels: ClosingStepLabels,
+): string | null {
+  if (key === 'pager' && chosen.pager != null) return `${labels.pager} ${chosen.pager}`
+  if (key === 'table' && chosen.table) return `${labels.table} ${chosen.table}`
   return null
 }

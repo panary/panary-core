@@ -1746,10 +1746,10 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     return Math.min(Math.max(this.multiplier, 1), line.amount)
   }
 
-  /** Beschriftung der Taste „Herauslösen" mit der Zahl, die sie nimmt — `null`, wenn es nichts zu lösen gibt. */
-  releaseLabel(): string | null {
+  /** Zahl auf der Taste „Herauslösen" — `null`, wenn es nichts zu lösen gibt. Den Text setzt das Panel (core#1585). */
+  releaseCount(): number | null {
     const line = this.#selectedCombinationPosition()
-    return line ? `${this.#releaseCount(line)} herauslösen` : null
+    return line ? this.#releaseCount(line) : null
   }
 
   /**

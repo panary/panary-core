@@ -1744,7 +1744,7 @@ describe('OrderDialog — Anpassen-Panel (#639)', () => {
     expect(component.lineItems[0].modifiers.map((m: { name: string; price: number }) => [m.name, m.price])).toEqual([
       ['Ohne Ketchup', -0.3],
     ])
-    expect(component.customizeModel()?.summary).toBe('ohne Ketchup')
+    expect(component.customizeModel()?.summary).toEqual([{ kind: 'removed', name: 'Ketchup', amount: 1 }])
 
     component.onCustomizeIngredientToggled(KETCHUP)
     expect(component.lineItems[0].modifiers).toEqual([])
@@ -2765,14 +2765,14 @@ describe('OrderDialog — Stückzahlen beim Kombinieren und Herauslösen (#795)'
     expect(component.canApplyLineDiscount()).toBe(false)
   })
 
-  it('Herauslösen nimmt so viele Stück, wie der Multiplikator zeigt, und nennt die Zahl', () => {
+  it('Herauslösen nimmt so viele Stück, wie der Multiplikator zeigt, und liefert die Zahl', () => {
     const { component } = setup()
     threeSchnitzelAndWine(component)
     component.combineAllArticles()
     component.selectCombinationByIndex(0, 0)
     component.numpadAction(2)
 
-    expect(component.releaseLabel()).toBe('2 herauslösen')
+    expect(component.releaseCount()).toBe(2)
     component.releaseFromCombination()
 
     expect(shape(component)).toEqual({
@@ -2792,7 +2792,7 @@ describe('OrderDialog — Stückzahlen beim Kombinieren und Herauslösen (#795)'
     component.increaseCombination() // Kombination 2× Schnitzel + Wein, frei 1× Schnitzel
     component.selectCombinationByIndex(0, 0)
 
-    expect(component.releaseLabel()).toBe('1 herauslösen')
+    expect(component.releaseCount()).toBe(1)
     component.releaseFromCombination()
 
     expect(shape(component)).toEqual({
@@ -2820,7 +2820,7 @@ describe('OrderDialog — Stückzahlen beim Kombinieren und Herauslösen (#795)'
     component.selectCombinationByIndex(0, 0)
     component.numpadAction(9)
 
-    expect(component.releaseLabel()).toBe('3 herauslösen')
+    expect(component.releaseCount()).toBe(3)
   })
 
   it('an einer freien Zeile gibt es nichts herauszulösen', () => {
@@ -2828,7 +2828,7 @@ describe('OrderDialog — Stückzahlen beim Kombinieren und Herauslösen (#795)'
     threeSchnitzelAndWine(component)
     component.selectProduct(0)
 
-    expect(component.releaseLabel()).toBeNull()
+    expect(component.releaseCount()).toBeNull()
   })
 })
 
@@ -4023,7 +4023,7 @@ describe('OrderDialog — ein Anpassen-Sheet für jedes Produkt (#1085)', () => 
 
     component.onCustomizeShowAllModifiers() // ausblenden
     expect(component.customizeModel()?.empty).toBe(false)
-    expect(component.customizeModel()?.summary).toBe('Bacon')
+    expect(component.customizeModel()?.summary).toEqual([{ kind: 'extra', name: 'Bacon', amount: 1 }])
 
     component.onCustomizeFinished()
     component.selectProduct(0)

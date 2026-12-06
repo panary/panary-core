@@ -17,7 +17,8 @@ describe('OrderDialog-Template — Menue-Beilage und -Getraenk (#564)', () => {
 
   it('zeigt in Einzel- und Kombinationszeile je Bestandteil den Namen oder „ohne“, mit Gruppenname als Überschrift (core#1570)', () => {
     expect(template.match(/@for \(row of groups\.rows; track row\.key\)/g)).toHaveLength(2)
-    expect(template.match(/\{\{ row\.name \|\| 'ohne' \}\}/g)).toHaveLength(2)
+    expect(template.match(/\{\{ row\.name \|\| \('ORDER_DIALOG\.STEP_SKIPPED' \| translate\) \}\}/g)).toHaveLength(2)
+    expect(template).not.toContain("|| 'ohne'")
     expect(template.match(/row\.groupName \|\|/g)).toHaveLength(2)
   })
 })
@@ -756,14 +757,30 @@ describe('Anpassen-Sheet — eine Ansicht für jedes Produkt (#1085)', () => {
     expect(dialog).not.toContain("'Alle Modifier anzeigen'")
   })
 
-  it('beschriftet Taste und Leertext einheitlich mit „Extras“ (#1565)', () => {
-    expect(panel).toContain('>Alle Extras<')
-    expect(panel).toContain('>Extras</span>')
-    expect(panel).toContain('Im Katalog gibt es keine Extras')
-    expect(panel).toContain('unter „Alle Extras“')
-    expect(panel).toContain('im Admin den Produkttyp auf „Extra“ stellen')
-    for (const alt of ['Alle Modifier', 'keine Modifier', 'auf Modifier stellen', '>Modifier<']) {
-      expect(panel).not.toContain(alt)
+  // core#1585: Die Texte stehen seit der Übersetzung in den Sprachdateien. Der Wächter aus #1565 prüft dort die
+  // **Werte**; im Panel selbst steht nur noch der Schlüssel.
+  it('beschriftet Taste und Leertext einheitlich mit „Extras“ (#1565) in allen Sprachen', () => {
+    const i18n = (lang: string) =>
+      JSON.parse(
+        readFileSync(
+          fileURLToPath(new URL(`../../../../../../apps/pos-client/src/assets/i18n/${lang}.json`, import.meta.url)),
+          'utf8',
+        ),
+      ).ORDER_DIALOG as Record<string, string>
+    const de = i18n('de')
+    expect(de['CUSTOMIZE_ALL_EXTRAS']).toBe('Alle Extras')
+    expect(de['CUSTOMIZE_EXTRAS']).toBe('Extras')
+    expect(de['CUSTOMIZE_EMPTY_CATALOG']).toBe('Im Katalog gibt es keine Extras')
+    expect(de['CUSTOMIZE_EMPTY_HINT']).toContain('unter „Alle Extras“')
+    expect(de['CUSTOMIZE_NOT_EXTRA']).toContain('im Admin den Produkttyp auf „Extra“ stellen')
+    for (const lang of ['de', 'en', 'tr']) {
+      const texts = Object.entries(i18n(lang))
+        .filter(([key]) => key.startsWith('CUSTOMIZE_'))
+        .map(([, value]) => value)
+      for (const text of texts) expect(text).not.toMatch(/modifier/i)
+    }
+    for (const key of ['CUSTOMIZE_ALL_EXTRAS', 'CUSTOMIZE_EXTRAS', 'CUSTOMIZE_EMPTY_CATALOG', 'CUSTOMIZE_EMPTY_HINT']) {
+      expect(panel).toContain(`ORDER_DIALOG.${key}`)
     }
   })
 })

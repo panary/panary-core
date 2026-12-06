@@ -19,8 +19,13 @@ function literalLabels(source: string): string[] {
     /\bblockLabel:\s*['`"][^'`"]*\p{L}/u,
     /\bkindLabel:\s*['`"][^'`"]*\p{L}/u,
     /\bname:\s*['`"][^'`"]*\p{L}/u,
+    /\bget\s+_\w+Name\(\)\s*\{\s*return\s+['`"][^'`"]*\p{L}/u,
   ]
-  return source.split('\n').filter(line => patterns.some(pattern => pattern.test(line)))
+  // Getter wie `get _skipSauceName() { return … }` sind mehrzeilig: Zeilen werden vorher zusammengezogen.
+  return source
+    .replace(/\n\s*return\b/g, ' return')
+    .split('\n')
+    .filter(line => patterns.some(pattern => pattern.test(line)))
 }
 
 describe('Bestelldialog — keine festen Beschriftungen im Quelltext (core#1598)', () => {

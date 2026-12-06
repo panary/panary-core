@@ -5092,6 +5092,16 @@ describe('OrderDialog — Funktionsleiste in der Gerätesprache (core#1598)', ()
         expect(texts(component)).toEqual(expect.arrayContaining([t(lang, 'BUTTON_ABORT'), t(lang, 'BUTTON_SKIP')]))
       })
 
+      it('beschriftet die Soßen-Ebene samt Überspringen in der Sprache', () => {
+        const { component } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        component['_selectedProductIndex'] = 0
+        component.setSauceSubButtons(['mayo'])
+        expect(texts(component)).toEqual(
+          expect.arrayContaining([t(lang, 'SELECT_SAUCE'), t(lang, 'BUTTON_ABORT'), t(lang, 'BUTTON_SKIP')]),
+        )
+      })
+
       it('zeigt auf keiner Ebene den deutschen Text', () => {
         const german = germanOnly(lang)
         expect(german.length).toBeGreaterThan(8)

@@ -48,22 +48,31 @@ describe('UpdateBannerComponent', () => {
     expect(buttons).toHaveLength(2)
   })
 
-  it('ist eine deckend grüne Pille mit heller Schrift, Symbol und fester Breite (core#1603)', async () => {
+  it('ist eine weiße Pille mit grünem Rand und schwarzem Knopf, in beiden Themes gleich (core#1609)', async () => {
     const { banner, el } = await render(true)
     const pill = banner() as HTMLElement
-    expect(['bg-accent-ink', 'text-white', 'dark:text-on-action'].map(c => pill.classList.contains(c))).toEqual([
+    expect(['bg-white', 'border-2', 'border-green-600', 'text-gray-900'].map(c => pill.classList.contains(c))).toEqual([
+      true,
       true,
       true,
       true,
     ])
-    // Durchscheinende Fläche und gedämpfte Schrift wären auf Grün unlesbar bzw. im Dark-Theme durchsichtig.
-    expect(Array.from(pill.classList).filter(c => /backdrop-blur|\/\d+$|text-ink-muted/.test(c))).toEqual([])
-    expect(el.querySelectorAll('app-icon')).toHaveLength(2)
+    // Pixelgleich mit cloud: Standardpalette statt Theme-Tokens, keine dark:-Varianten, keine Deckkraft-Modifier.
+    const alles = Array.from(el.querySelectorAll('[class]')).flatMap(n => Array.from(n.classList))
+    expect(alles.filter(c => /^dark:|accent|surface|^text-ink|^bg-ink|^(bg|text|border)-.*\/\d+$/.test(c))).toEqual([])
+    const icons = el.querySelectorAll('app-icon')
+    expect(icons).toHaveLength(2)
+    expect(icons[0].classList.contains('text-green-700')).toBe(true)
     const wrapper = pill.parentElement as HTMLElement
     expect(['bottom-4', 'z-[1000]', 'w-[92vw]'].map(c => wrapper.classList.contains(c))).toEqual([true, true, true])
     const [reload, later] = Array.from(el.querySelectorAll('button'))
     expect(reload.querySelector('app-icon')).not.toBeNull()
-    expect(Array.from(later.classList).filter(c => c.startsWith('text-ink'))).toEqual([])
+    expect(['bg-gray-900', 'text-white', 'hover:bg-gray-800'].map(c => reload.classList.contains(c))).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect(later.classList.contains('text-gray-700')).toBe(true)
   })
 
   it('„Neu laden“ ruft reload, „Später“ ruft dismiss', async () => {

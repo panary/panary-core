@@ -12,9 +12,10 @@ import type { Discount as ManagedDiscount } from '@panary/discounts/domain'
  * zweite Rechenstelle driftet gegen den fiskalischen Snapshot).
  */
 
-export const LINE_DISCOUNT_BLOCKED_STAFF_MEAL = 'Personalessen: kein zusätzlicher Rabatt möglich'
-export const LINE_DISCOUNT_BLOCKED_NO_SELECTION = 'Erst eine Position im Warenkorb antippen'
-export const LINE_DISCOUNT_BLOCKED_AMBIGUOUS = 'Position mehrfach im Warenkorb. Bitte Menge nutzen statt zweiter Zeile.'
+/** Sperrgründe als Schlüssel unter `ORDER_DIALOG` (ohne Präfix): Die Komponente übersetzt, die Logik bleibt sprachfrei (core#1598). */
+export const LINE_DISCOUNT_BLOCKED_STAFF_MEAL = 'INFO_STAFF_MEAL_NO_DISCOUNT'
+export const LINE_DISCOUNT_BLOCKED_NO_SELECTION = 'INFO_LINE_DISCOUNT_NO_SELECTION'
+export const LINE_DISCOUNT_BLOCKED_AMBIGUOUS = 'INFO_LINE_AMBIGUOUS'
 
 /** Ein Positionsrabatt je Zeile, abgelegt unter der `lineItemId`. */
 export type LineDiscountMap = Readonly<Record<string, ManagedDiscount>>
@@ -48,11 +49,11 @@ export interface LineDiscountGateInput {
  *   bearbeitet wird, und jede künftige Änderung, die die ID-Vergabe zurückdreht.
  *   Eine Sperre, die nie feuert, kostet nichts; ihr Wegfall kostet stillen Umsatz.
  */
-export function evaluateLineDiscountGate(input: LineDiscountGateInput): { allowed: boolean; message?: string } {
-  if (input.isStaffMealOrder) return { allowed: false, message: LINE_DISCOUNT_BLOCKED_STAFF_MEAL }
-  if (!input.selectedLineItemId) return { allowed: false, message: LINE_DISCOUNT_BLOCKED_NO_SELECTION }
+export function evaluateLineDiscountGate(input: LineDiscountGateInput): { allowed: boolean; messageKey?: string } {
+  if (input.isStaffMealOrder) return { allowed: false, messageKey: LINE_DISCOUNT_BLOCKED_STAFF_MEAL }
+  if (!input.selectedLineItemId) return { allowed: false, messageKey: LINE_DISCOUNT_BLOCKED_NO_SELECTION }
   const occurrences = input.lineItemIds.filter(id => id === input.selectedLineItemId).length
-  if (occurrences > 1) return { allowed: false, message: LINE_DISCOUNT_BLOCKED_AMBIGUOUS }
+  if (occurrences > 1) return { allowed: false, messageKey: LINE_DISCOUNT_BLOCKED_AMBIGUOUS }
   return { allowed: true }
 }
 

@@ -169,9 +169,6 @@ import { CorporateCustomerService } from '@panary/corporate-customers/data-acces
 // TODO: isLightColor fehlt noch in panary-core — nach Migration in @panary/shared/util-theme einbinden
 // TODO: PreOrderDialogComponent fehlt noch als eigene Lib in panary-core
 
-/** Leerlauf-Text der früheren Infozeile — als Hinweis wäre er nur Rauschen (core#908). */
-const IDLE_INFO_TEXT = 'Bitte wählen Sie eine Produktkategorie'
-const IDLE_INFO_TEXTS: ReadonlySet<string> = new Set([IDLE_INFO_TEXT, `${IDLE_INFO_TEXT}!`])
 /** Standzeit des Hinweises; ein Fehler bleibt länger, weil er meist erklärt, warum ein Tipp nichts tat. */
 const NOTICE_MS = 4000
 const NOTICE_DANGER_MS = 6000
@@ -303,7 +300,8 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
   private _functionButtons: PosButton[] = []
   private _functionBlockLabel = ''
-  private _infoBoxText = `${IDLE_INFO_TEXT}!`
+  /** `null` = Leerlauf: Der Text wird erst beim Lesen übersetzt, weil das Feld vor der Sprachwahl entsteht. */
+  private _infoBoxText: string | null = null
   private _lastParentId: string | null | undefined = undefined
   private _pager: number | undefined = undefined
   private _priceVisibility = false
@@ -552,7 +550,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   get infoBoxText() {
-    return this._infoBoxText
+    return this._infoBoxText ?? `${this.#idleInfoText}!`
   }
 
   get functionBlockLabel() {
@@ -911,11 +909,20 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.#showNotice(value, backgroundColor)
   }
 
+  /** Leerlauf-Text der früheren Infozeile (core#908), in der Gerätesprache — als Hinweis wäre er nur Rauschen. */
+  get #idleInfoText(): string {
+    return this.#t('INFO_IDLE')
+  }
+
   #showNotice(text: string, backgroundColor: string | undefined): void {
     clearTimeout(this.#noticeTimer)
     // Gruppenfarben kommen als Hex; benannte Farben stehen für Meldungen, Rot für Fehler.
     const echoesContext =
-      !text || IDLE_INFO_TEXTS.has(text) || backgroundColor?.startsWith('#') || text === this._functionBlockLabel
+      !text ||
+      text === this.#idleInfoText ||
+      text === `${this.#idleInfoText}!` ||
+      backgroundColor?.startsWith('#') ||
+      text === this._functionBlockLabel
     if (echoesContext) {
       this.notice.set(null)
       return
@@ -932,7 +939,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   noActionDefined(subButton: PosButton): void {
-    this.setInfoBoxText('Keine Aktion für die Taste "' + subButton.name + '" definiert!', 'red')
+    this.setInfoBoxText(this.#t('INFO_NO_ACTION_FOR_BUTTON', { name: subButton.name }), 'red')
   }
 
   clearButtons(): void {
@@ -974,7 +981,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.clearButtons()
     this._selectedProductIndex = null
     this._selectedCombinationIndex = [null, null]
-    this.setInfoBoxText(IDLE_INFO_TEXT)
+    this.setInfoBoxText(this.#idleInfoText)
   }
 
   /**
@@ -1027,7 +1034,8 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     })
     // Nach dem Index, den die Markierung jetzt trägt — das Schließen eines Sheets kann ihn verschoben haben.
     const selected = this._selectedCombinationIndex[0]
-    if (!wholeSelected && selected !== null) this.setInfoBoxText(`Kombination ${selected + 1} ausgewählt`)
+    if (!wholeSelected && selected !== null)
+      this.setInfoBoxText(this.#t('INFO_COMBINATION_SELECTED', { number: selected + 1 }))
   }
 
   /** Stückzahl im Warenkorb für „Gesamt · n Artikel" — Zeilen samt Positionen in Kombinationen. */
@@ -1184,7 +1192,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this._isBlocked) return
     this.clearButtons()
     if (this.lineItems.length === 0 && this.combinations.length === 0) {
-      this.setInfoBoxText('Bitte fügen Sie zunächst mindestens ein Artikel der Bestellung hinzu!', 'red')
+      this.setInfoBoxText(this.#t('INFO_ADD_ARTICLE_FIRST'), 'red')
       return
     }
     // INNEN fragt nicht mehr nach einer Fertigungszeit (#343): Was am Tisch bleibt,
@@ -1207,7 +1215,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       return
     }
 
-    this.setInfoBoxText('Wie lange beträgt die Produktions-ZEIT?')
+    this.setInfoBoxText(this.#t('INFO_PRODUCTION_TIME_QUESTION'))
 
     // SOFORT steht im Funktionsblock, NICHT als erste Kachel im Minutenraster.
     // Das Raster ist Touch-Bedienung unter Zeitdruck: Eine vorangestellte Kachel
@@ -1266,7 +1274,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this._productionTime = 0
 
     if (this.lineItems.length === 0 && this.combinations.length === 0) {
-      this.setInfoBoxText('Bitte fügen Sie zunächst mindestens ein Artikel der Bestellung hinzu!', 'red')
+      this.setInfoBoxText(this.#t('INFO_ADD_ARTICLE_FIRST'), 'red')
       return
     }
 
@@ -1326,7 +1334,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         // anzeigen — der BaseService-Toast oben rechts wird beim Fokus auf den
         // zentrierten Dialog leicht übersehen. Dialog bleibt bewusst OFFEN, damit
         // der Nutzer die Uhrzeit korrigieren kann (die lineItems bleiben erhalten).
-        const msg = (e as { message?: string })?.message || 'Vorbestellung konnte nicht erstellt werden.'
+        const msg = (e as { message?: string })?.message || this.#t('INFO_PRE_ORDER_FAILED')
         this.setInfoBoxText(msg, 'red')
         console.error('Vorbestellung konnte nicht erstellt werden:', e)
       }
@@ -1339,14 +1347,14 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.clearButtons()
 
     if (this.lineItems.length === 0 && this.combinations.length === 0) {
-      this.setInfoBoxText('Bitte fügen Sie zunächst mindestens ein Artikel der Bestellung hinzu!', 'red')
+      this.setInfoBoxText(this.#t('INFO_ADD_ARTICLE_FIRST'), 'red')
       return
     }
 
     if (this.locationService.tables.length === 0) {
-      this.setInfoBoxText('Bitte fügen Sie zunächst mindestens eine Tischnummer in den EINSTELLUNGEN hinzu!', 'red')
+      this.setInfoBoxText(this.#t('INFO_ADD_TABLE_FIRST'), 'red')
     } else {
-      this.setInfoBoxText('Auf welchem Tisch befindet sich die Bestellung?')
+      this.setInfoBoxText(this.#t('INFO_WHICH_TABLE'))
     }
     this._functionBlockLabel = this.#t('SELECT_TABLE')
     this.#closingStep = 'table'
@@ -1391,13 +1399,13 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.clearButtons()
     if (this.lineItems.length === 0 && this.combinations.length === 0) {
-      this.setInfoBoxText('Bitte fügen Sie zunächst mindestens ein Artikel der Bestellung hinzu!', 'red')
+      this.setInfoBoxText(this.#t('INFO_ADD_ARTICLE_FIRST'), 'red')
       return
     }
     if (this.locationService.pagers.length === 0) {
-      this.setInfoBoxText('Bitte fügen Sie zunächst mindestens eine Pager-Nummer in den EINSTELLUNGEN hinzu!', 'red')
+      this.setInfoBoxText(this.#t('INFO_ADD_PAGER_FIRST'), 'red')
     } else {
-      this.setInfoBoxText('Welche Pager-Nummer hat der Tisch?')
+      this.setInfoBoxText(this.#t('INFO_WHICH_PAGER'))
     }
     this._functionBlockLabel = this.#t('SELECT_PAGER')
     this.#closingStep = 'pager'
@@ -1445,7 +1453,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // Bis #795 ein zweiter roter Mülleimer neben „Markierung löschen" — niemand wusste, welcher
     // was tut. „Kombination löschen" ist entfallen: Das erledigt der Mülleimer an der markierten
     // Kombination, und zwar mit Rückgängig.
-    this.setInfoBoxText('Was möchten Sie tun?')
+    this.setInfoBoxText(this.#t('INFO_WHAT_TO_DO'))
     this._functionBlockLabel = this.#t('MORE_ACTIONS')
     this._functionButtons.push({
       _id: this._deleteOrderId,
@@ -1491,7 +1499,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this._lastParentId = this.combinations[this._selectedCombinationIndex[0]][this._selectedCombinationIndex[1]]._id
       return true
     }
-    this.setInfoBoxText('Bitte wählen Sie zunächst einen Artikel aus.', 'red')
+    this.setInfoBoxText(this.#t('INFO_SELECT_ARTICLE_FIRST'), 'red')
     return false
   }
 
@@ -1533,7 +1541,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setMenuSideDishButtons(sideDishElements: Array<UUID> | undefined = undefined): void {
     this.setMenuSlotButtons(sideDishElements, {
-      infoText: 'Welche Beilage möchten Sie hinzufügen?',
+      infoText: this.#t('INFO_ADD_SIDE_DISH'),
       blockLabel: this.#t('SELECT_SIDE_DISH'),
       flags: { isMenuSideDish: true, isMenuSubButton: true },
       onSelect: copy => {
@@ -1550,7 +1558,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setMenuSauceButtons(ids: Array<UUID> | undefined = undefined) {
     this.setMenuSlotButtons(ids, {
-      infoText: 'Welche Soße möchten Sie hinzufügen?',
+      infoText: this.#t('INFO_ADD_SAUCE'),
       blockLabel: this.#t('SELECT_SAUCE'),
       flags: { isMenuSideDishSauce: true, isExtra: false, isMenuSubButton: true },
       onSelect: copy => this.setMenuSideDishSauce(copy),
@@ -1608,7 +1616,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setMenuDrinkButtons(ids: Array<UUID> | undefined = undefined) {
     this.setMenuSlotButtons(ids, {
-      infoText: 'Welches Getränk möchten Sie hinzufügen?',
+      infoText: this.#t('INFO_ADD_DRINK'),
       blockLabel: this.#t('SELECT_DRINK'),
       flags: { isMenuDrink: true, isMenuSubButton: true },
       onSelect: copy => {
@@ -1629,16 +1637,16 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this._isBlocked) return
 
     if (this.#lineItems.length === 0 && this.combinations.length === 0) {
-      this.setInfoBoxText('Bitte wählen Sie zunächst einen Artikel aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_ARTICLE_FIRST'), 'red')
       return
     }
     if (this.isWholeCombinationSelected()) {
-      this.setInfoBoxText('Extras können nur für normale Artikel hinzugefügt werde. Nicht für Kombinationen.', 'red')
+      this.setInfoBoxText(this.#t('INFO_EXTRA_ONLY_NORMAL'), 'red')
       return
     }
     const line = this.getCurrentSelectedLineItem()
     if (!line) {
-      this.setInfoBoxText('Bitte wählen Sie zunächst einen Artikel aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_ARTICLE_FIRST'), 'red')
       return
     }
     this.openCustomizePanel(line)
@@ -1681,7 +1689,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.openCustomizePanel(line)
     } else {
       this.clearButtons()
-      this.setInfoBoxText(IDLE_INFO_TEXT)
+      this.setInfoBoxText(this.#idleInfoText)
     }
   }
 
@@ -1756,7 +1764,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (discount?.valueType === 'percent') {
       this.lineDiscounts.update(current => ({ ...current, [piece._id]: discount }))
     } else if (discount) {
-      this.setInfoBoxText(`Positionsrabatt „${discount.name}" bleibt an der Restzeile`)
+      this.setInfoBoxText(this.#t('INFO_LINE_DISCOUNT_STAYS', { name: discount.name }))
     }
     return piece
   }
@@ -1791,7 +1799,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const count = this.#releaseCount(line)
     const freed = count < line.amount ? this.#splitOff(line, count) : line
     if (!freed) {
-      this.setInfoBoxText('Diese Position lässt sich nicht teilen. Nur als Ganzes herauslösen.', 'red')
+      this.setInfoBoxText(this.#t('INFO_LINE_NOT_SPLITTABLE'), 'red')
       return
     }
     this.unselectProduct()
@@ -1800,7 +1808,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.#resolveSingletonBundles()
     this.#mergeLines()
     this.numpadReset()
-    this.setInfoBoxText(`${count}× ${line.name} aus der Kombination gelöst`)
+    this.setInfoBoxText(this.#t('INFO_LINES_DETACHED', { count, name: line.name }))
   }
 
   /**
@@ -2036,9 +2044,9 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.rememberSelectedParentId()) return
 
     if (isInclusive) {
-      this.setInfoBoxText('INKLUSIV: Welche Soße möchten Sie hinzufügen?')
+      this.setInfoBoxText(this.#t('INFO_INCLUSIVE_ADD_SAUCE'))
     } else {
-      this.setInfoBoxText('Welche Soße möchten Sie hinzufügen?')
+      this.setInfoBoxText(this.#t('INFO_ADD_SAUCE'))
     }
     this._functionBlockLabel = this.#t('SELECT_SAUCE')
 
@@ -2115,7 +2123,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (!byExternId) {
       this.unselectProduct()
-      this.setInfoBoxText('Keine Kombinationstasten gefunden!', 'red')
+      this.setInfoBoxText(this.#t('INFO_NO_COMBINATION_BUTTONS'), 'red')
       return
     }
 
@@ -2153,9 +2161,9 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this._isBlocked) return
 
     this.clearButtons()
-    this.setInfoBoxText('Welche Kombination möchten Sie hinzufügen?')
+    this.setInfoBoxText(this.#t('INFO_WHICH_COMBINATION'))
     if (this.#lineItems.length <= 1 && this.combinations.length === 0) {
-      this.setInfoBoxText('Für die Kombination werden min. 2 Artikel benötigt.', 'red')
+      this.setInfoBoxText(this.#t('INFO_COMBINATION_MIN_TWO'), 'red')
       return
     }
     this._functionBlockLabel = this.#t('BLOCK_COMBINATION')
@@ -2234,7 +2242,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (this._selectedCombinationIndex[0] !== null && this._selectedCombinationIndex[1] !== null) {
       selectedItem = this.combinations[this._selectedCombinationIndex[0]][this._selectedCombinationIndex[1]]
     } else {
-      this.setInfoBoxText('Bitte wählen Sie zunächst einen Artikel aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_ARTICLE_FIRST'), 'red')
       return
     }
     const defaultTaxValue = this.locationService.taxes.A.taxRate
@@ -2281,7 +2289,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (this._selectedCombinationIndex[0] !== null && this._selectedCombinationIndex[1] !== null) {
       selectedItem = this.combinations[this._selectedCombinationIndex[0]][this._selectedCombinationIndex[1]]
     } else {
-      this.setInfoBoxText('Bitte wählen Sie zunächst einen Artikel aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_ARTICLE_FIRST'), 'red')
       return
     }
 
@@ -2519,7 +2527,10 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // Kachel, der nichts tut und nichts sagt, liest sich in der Filiale als
     // „die Kasse hängt" (dieselbe Regel wie ADR 0034, vgl. #269/#271).
     if (!isModifierButton(article)) {
-      this.setInfoBoxText(extraNotModifierMessage(article), 'red')
+      this.setInfoBoxText(
+        extraNotModifierMessage(article, (key, params) => this.#t(key, params)),
+        'red',
+      )
       return
     }
 
@@ -2533,7 +2544,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       selectedArticle = this.combinations[this._selectedCombinationIndex[0]][this._selectedCombinationIndex[1]]
     } else {
       // Das Extras-Raster kann noch stehen, obwohl die Markierung abgeräumt wurde.
-      this.setInfoBoxText(LINE_DISCOUNT_BLOCKED_NO_SELECTION, 'red')
+      this.setInfoBoxText(this.#t(LINE_DISCOUNT_BLOCKED_NO_SELECTION), 'red')
       return
     }
     const extraTopic = topic !== undefined ? topic : this._extraTopic
@@ -2579,7 +2590,10 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   decreaseExtra(article: PosProductButton, topic: string | undefined = undefined, target?: OrderLineItem) {
     // Seit #273 dieselbe Erkennung wie im PLUS-Modus und dieselbe Meldung statt des stillen Rückwegs.
     if (!isModifierButton(article)) {
-      this.setInfoBoxText(extraNotModifierMessage(article), 'red')
+      this.setInfoBoxText(
+        extraNotModifierMessage(article, (key, params) => this.#t(key, params)),
+        'red',
+      )
       return
     }
 
@@ -2592,7 +2606,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (this._selectedCombinationIndex[0] !== null && this._selectedCombinationIndex[1] !== null) {
       selectedArticle = this.combinations[this._selectedCombinationIndex[0]][this._selectedCombinationIndex[1]]
     } else {
-      this.setInfoBoxText(LINE_DISCOUNT_BLOCKED_NO_SELECTION, 'red')
+      this.setInfoBoxText(this.#t(LINE_DISCOUNT_BLOCKED_NO_SELECTION), 'red')
       return
     }
     const extraTopic = topic !== undefined ? topic : this._extraTopic
@@ -2982,7 +2996,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
           ? this.combinations[combination]?.[article]
           : undefined
     if (!item) {
-      this.setInfoBoxText('Bitte wählen Sie zunächst einen Artikel aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_ARTICLE_FIRST'), 'red')
       return
     }
 
@@ -3005,7 +3019,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   increaseCombination() {
     if (this._articlesToCombine.size <= 1) {
-      this.setInfoBoxText('Bitte wählen Sie mindestens zwei Artikel aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_TWO_ARTICLES'), 'red')
       return
     }
 
@@ -3041,11 +3055,11 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   decreaseCombination() {
     if (this.combinations.length === 0) {
-      this.setInfoBoxText('Keine KOMBINATIONEN vorhanden.', 'red')
+      this.setInfoBoxText(this.#t('INFO_NO_COMBINATIONS'), 'red')
       return
     }
     if (this._selectedCombinationIndex[0] === null) {
-      this.setInfoBoxText('Bitte wählen Sie zunächst eine KOMBINATION aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_COMBINATION_FIRST'), 'red')
       return
     }
 
@@ -3056,11 +3070,11 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   resolveCombination() {
     if (this.combinations.length === 0) {
-      this.setInfoBoxText('Keine KOMBINATIONEN vorhanden.', 'red')
+      this.setInfoBoxText(this.#t('INFO_NO_COMBINATIONS'), 'red')
       return
     }
     if (this._selectedCombinationIndex[0] === null) {
-      this.setInfoBoxText('Bitte wählen Sie zunächst eine KOMBINATION aus.', 'red')
+      this.setInfoBoxText(this.#t('INFO_SELECT_COMBINATION_FIRST'), 'red')
       return
     }
 
@@ -3493,9 +3507,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   toggleOrderChannel(): void {
     this.orderChannel.update(toggledOrderChannel)
-    this.setInfoBoxText(
-      this.orderChannel() === OrderChannel.POS ? 'Kanal: Kasse (vor Ort)' : 'Kanal: Telefonbestellung',
-    )
+    this.setInfoBoxText(this.#t(this.orderChannel() === OrderChannel.POS ? 'INFO_CHANNEL_POS' : 'INFO_CHANNEL_PHONE'))
   }
 
   /** Öffnet den Touch-Picker für manuelle POS-Rabatte und übernimmt die Auswahl. */
@@ -3503,7 +3515,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // Personalessen ist rabatt-exklusiv — der zugewiesene Rabatt gilt, ein zweiter
     // würde serverseitig ohnehin mit 400 abgelehnt (validateStaffMealExclusivity).
     if (this.isStaffMealOrder) {
-      this.setInfoBoxText('Personalessen: kein zusätzlicher Rabatt möglich')
+      this.setInfoBoxText(this.#t('INFO_STAFF_MEAL_NO_DISCOUNT'))
       return
     }
     const ref = this.matDialog.open(DiscountPickerDialogComponent, {
@@ -3550,7 +3562,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       lineItemIds: this.#lineItems.map(l => l._id),
     })
     if (!gate.allowed || !line) {
-      this.setInfoBoxText(gate.message ?? '')
+      this.setInfoBoxText(gate.messageKey ? this.#t(gate.messageKey) : '')
       return
     }
     const ref = this.matDialog.open(DiscountPickerDialogComponent, {
@@ -3562,7 +3574,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     ref.afterClosed().subscribe((selected: ManagedDiscount | undefined) => {
       if (!selected) return
       this.lineDiscounts.update(current => setLineDiscount(current, line._id, selected))
-      this.setInfoBoxText(`${selected.name} auf ${line.name}`)
+      this.setInfoBoxText(this.#t('INFO_DISCOUNT_ON_LINE', { discount: selected.name, line: line.name }))
       this.#cdr.markForCheck()
     })
   }
@@ -3605,7 +3617,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       hasManualDiscount: !!this.selectedManualDiscount(),
     })
     if (!gate.allowed) {
-      this.setInfoBoxText(gate.message ?? '')
+      this.setInfoBoxText(gate.messageKey ? this.#t(gate.messageKey) : '')
       return
     }
     const ref = this.matDialog.open(PromoCodeDialogComponent, {
@@ -3616,7 +3628,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     ref.afterClosed().subscribe((checked: CodeCheckResult | undefined) => {
       if (!checked?.ok) return
       this.appliedCodeDiscount.set(checked)
-      this.setInfoBoxText(`Rabattcode ${checked.code} übernommen`)
+      this.setInfoBoxText(this.#t('INFO_PROMO_APPLIED', { code: checked.code }))
       this.#cdr.markForCheck()
     })
   }
@@ -3967,7 +3979,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // `openDiscountPicker()`.
     if (this._staffMealOrder && this.selectedManualDiscount()) {
       this.selectedManualDiscount.set(null)
-      this.setInfoBoxText('Personalessen: gewählter Rabatt wurde entfernt', 'red')
+      this.setInfoBoxText(this.#t('INFO_STAFF_MEAL_DISCOUNT_REMOVED'), 'red')
       this.#cdr.markForCheck()
     }
   }
@@ -4007,7 +4019,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (matches.length > 1) {
       // Bei Doppelvergabe entschied früher die Cache-Reihenfolge still über das gebuchte Produkt.
       this.setInfoBoxText(
-        `Artikelnummer ${this._numpadNumber} ist mehrfach vergeben (${matches.map(p => p.name).join(', ')}). Bitte im Raster wählen.`,
+        this.#t('INFO_NUMBER_AMBIGUOUS', { number: this._numpadNumber, names: matches.map(p => p.name).join(', ') }),
         'red',
       )
       // Die Ziffern standen zugleich im Multiplier; ohne Reset bucht die Kachel danach die Nummer als Menge.

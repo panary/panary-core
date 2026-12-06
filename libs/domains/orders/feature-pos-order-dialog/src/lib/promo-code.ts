@@ -7,9 +7,10 @@ import type { CodeCheckResult } from '@panary/discounts/data-access'
  * `order-channel` nebenan).
  */
 
-export const PROMO_CODE_BLOCKED_STAFF_MEAL = 'Personalessen: kein zusätzlicher Rabatt möglich'
-export const PROMO_CODE_BLOCKED_MANUAL = 'Es ist bereits ein Rabatt gewählt. Erst entfernen.'
-export const PROMO_CODE_BLOCKED_CLOUD_DIRECT = 'Rabattcodes sind an dieser Kasse (Cloud direkt) noch nicht verfügbar'
+/** Sperrgründe als Schlüssel unter `ORDER_DIALOG` (ohne Präfix): Die Komponente übersetzt, die Logik bleibt sprachfrei (core#1598). */
+export const PROMO_CODE_BLOCKED_STAFF_MEAL = 'INFO_STAFF_MEAL_NO_DISCOUNT'
+export const PROMO_CODE_BLOCKED_MANUAL = 'INFO_PROMO_MANUAL_ACTIVE'
+export const PROMO_CODE_BLOCKED_CLOUD_DIRECT = 'INFO_PROMO_CLOUD_DIRECT'
 
 export interface PromoCodeGateInput {
   /** Kasse spricht ohne Edge direkt mit der Cloud (Tarif `cloud-direct`). */
@@ -29,12 +30,12 @@ export interface PromoCodeGateInput {
  * - **Manueller Rabatt** bereits gewählt: Zwei Order-Rabatte nebeneinander sind
  *   an der Kasse nie gemeint und wären für den Gast nicht nachvollziehbar.
  */
-export function evaluatePromoCodeGate(input: PromoCodeGateInput): { allowed: boolean; message?: string } {
+export function evaluatePromoCodeGate(input: PromoCodeGateInput): { allowed: boolean; messageKey?: string } {
   // cloud#1429: Der Code-Dienst der Cloud nimmt bisher nur Edge-Zugänge an. Bis Geräte dort
   // zugelassen sind (geplant), sperrt die Kasse ehrlich, statt „Cloud nicht erreichbar" zu melden.
-  if (input.isCloudDirect) return { allowed: false, message: PROMO_CODE_BLOCKED_CLOUD_DIRECT }
-  if (input.isStaffMealOrder) return { allowed: false, message: PROMO_CODE_BLOCKED_STAFF_MEAL }
-  if (input.hasManualDiscount) return { allowed: false, message: PROMO_CODE_BLOCKED_MANUAL }
+  if (input.isCloudDirect) return { allowed: false, messageKey: PROMO_CODE_BLOCKED_CLOUD_DIRECT }
+  if (input.isStaffMealOrder) return { allowed: false, messageKey: PROMO_CODE_BLOCKED_STAFF_MEAL }
+  if (input.hasManualDiscount) return { allowed: false, messageKey: PROMO_CODE_BLOCKED_MANUAL }
   return { allowed: true }
 }
 

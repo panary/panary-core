@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: POS-Mehrsprachigkeit — Sprache, Fallback, Parität der Sprachdateien
-description: 'Die POS-Sprache steht pro Gerät in der Präferenz „language“ (Standard de), die Texte kommen aus de.json, en.json und tr.json; fehlt ein Schlüssel, zeigt der POS wegen fallbackLang de still Deutsch. Eine Spec erzwingt gleiche Schlüssel, der Bestelldialog samt Anpassen-Panel und Funktionsleiste hat keine festen Texte mehr (Infobox folgt).'
+description: 'Die POS-Sprache steht pro Gerät in der Präferenz „language“ (Standard de), die Texte kommen aus de.json, en.json und tr.json; fehlt ein Schlüssel, zeigt der POS wegen fallbackLang de still Deutsch. Eine Spec erzwingt gleiche Schlüssel, der Bestelldialog samt Anpassen-Panel, Funktionsleiste und Infobox hat dort keine festen Texte mehr.'
 tags: [pos, i18n, orders]
 status: stable
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-06T00:30:00Z }
@@ -74,11 +74,26 @@ Abschlusskette und die Kachel-Art („Tisch“, „Pager“) aus `ORDER_DIALOG` 
   Der frühere Stub gab den Schlüssel zurück und hätte jede Spec mit deutschem Wortlaut gebrochen. Mit `de` beweisen die unveränderten Asserts, dass der
   deutsche Text wortgleich blieb. Fehlt ein Schlüssel, liefert der Stub ihn zurück, **ohne** Rückfall auf Deutsch.
 - `order-dialog.component.spec.ts` („Funktionsleiste in der Gerätesprache“) baut die Ebenen auf `en` und `tr` auf und verbietet die deutschen Texte.
-- `order-dialog-texte.spec.ts` liest den Quelltext: Kein `_functionBlockLabel`, `blockLabel`, `kindLabel`, `name:` oder Namens-Getter bekommt ein
-  Literal mit Buchstaben.
+- `order-dialog-texte.spec.ts` liest den Quelltext: Kein `_functionBlockLabel`, `blockLabel`, `kindLabel`, `name:`, Namens-Getter, `setInfoBoxText(…)`
+  oder `infoText:` bekommt ein Literal mit Buchstaben. Katalognamen (`setInfoBoxText(group.name)`) sind Daten und erlaubt.
+
+## Infobox
+
+Die Hinweise der Infobox (Fragen wie „Auf welchem Tisch befindet sich die Bestellung?“, Fehler wie „Bitte wählen Sie zunächst einen Artikel aus.“, Rückmeldungen wie
+„Rabattcode … übernommen“) stehen unter `ORDER_DIALOG.INFO_*`. Der Wortlaut mit Platzhaltern (`{{name}}`, `{{number}}`, `{{count}}`) kommt über `#t(key, params)`.
+
+- **Leerlauf-Text.** `IDLE_INFO_TEXT` ist keine Modulkonstante mehr, sondern `INFO_IDLE`. Das Feld `_infoBoxText` ist bis zum ersten Hinweis `null`, `infoBoxText`
+  übersetzt beim Lesen. `#showNotice` vergleicht gegen die **aktuelle** Übersetzung (mit und ohne „!“), damit der Leerlauf-Text auf `en` und `tr` ebenso stumm
+  bleibt wie auf `de`. Ein fester deutscher Vergleichstext würde dort als Hinweis aufpoppen.
+- **Sperrgründe der Helfer.** `line-discount.ts` und `promo-code.ts` liefern keinen Text mehr, sondern `messageKey` (ein Schlüssel unter `ORDER_DIALOG`, ohne
+  Präfix); die Komponente übersetzt ihn. Die Konstanten `LINE_DISCOUNT_BLOCKED_*` und `PROMO_CODE_BLOCKED_*` halten die Schlüssel, die Specs vergleichen sie
+  weiter gegen die Gate-Ergebnisse. `extraNotModifierMessage(article, translate)` bekommt die Übersetzung als Funktion, damit die Helfer ohne `TranslateService`
+  prüfbar bleiben.
+- **Daten bleiben Daten.** Produkt-, Gruppen- und Katalognamen sowie Servermeldungen (`e.message` bei einer gescheiterten Vorbestellung) werden nicht übersetzt.
+- **Spec.** `order-dialog.component.spec.ts` („Infobox in der Gerätesprache“) löst je Auslöser den Hinweis aus und erwartet auf `en` und `tr` den Text der
+  Sprachdatei, der sich vom deutschen unterscheidet.
 
 ## Noch nicht übersetzt
 
-Hinweisleiste über `setInfoBoxText` und die Texte der Hilfen `extraNotModifierMessage`, `line-discount.ts` und `promo-code.ts` ([core#1598](https://github.com/panary/panary-core/issues/1598), PR 2),
-dazu Bestätigungsdialoge, Undo-Meldungen, Firmenkunden-Hinweise und die Numpad-Anzeige (PR 3). Bon und Küchenbon gehören nicht dazu. Die Mengenschreibweise „×“
+Bestätigungsdialoge, Undo-Meldungen, Firmenkunden-Hinweise, die Numpad-Anzeige und der Bestell-Toast ([core#1598](https://github.com/panary/panary-core/issues/1598), Schritt 3). Bon und Küchenbon gehören nicht dazu. Die Mengenschreibweise „×“
 gegenüber „x“ ist eine eigene Entscheidung (core#1257, `amount-prefix.ts`).

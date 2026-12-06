@@ -37,7 +37,7 @@ describe('evaluateLineDiscountGate', () => {
       selectedLineItemId: LINE_A,
       lineItemIds: [LINE_A],
     })
-    expect(gate).toEqual({ allowed: false, message: LINE_DISCOUNT_BLOCKED_STAFF_MEAL })
+    expect(gate).toEqual({ allowed: false, messageKey: LINE_DISCOUNT_BLOCKED_STAFF_MEAL })
   })
 
   it('sperrt ohne markierte Zeile', () => {
@@ -46,7 +46,7 @@ describe('evaluateLineDiscountGate', () => {
       selectedLineItemId: null,
       lineItemIds: [LINE_A],
     })
-    expect(gate).toEqual({ allowed: false, message: LINE_DISCOUNT_BLOCKED_NO_SELECTION })
+    expect(gate).toEqual({ allowed: false, messageKey: LINE_DISCOUNT_BLOCKED_NO_SELECTION })
   })
 
   // Der Fall, der sonst still falsch rechnet: zwei Bundle-Zeilen desselben
@@ -58,7 +58,7 @@ describe('evaluateLineDiscountGate', () => {
       selectedLineItemId: LINE_A,
       lineItemIds: [LINE_A, LINE_B, LINE_A],
     })
-    expect(gate).toEqual({ allowed: false, message: LINE_DISCOUNT_BLOCKED_AMBIGUOUS })
+    expect(gate).toEqual({ allowed: false, messageKey: LINE_DISCOUNT_BLOCKED_AMBIGUOUS })
   })
 
   it('lässt eindeutige Zeilen durch', () => {

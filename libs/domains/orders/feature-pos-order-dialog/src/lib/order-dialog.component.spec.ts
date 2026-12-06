@@ -5120,3 +5120,316 @@ describe('OrderDialog — Funktionsleiste in der Gerätesprache (core#1598)', ()
     expect(time).toEqual(expect.arrayContaining(['Fertigungszeit', 'Sofort', '5 min', 'Tisch 3']))
   })
 })
+
+// core#1598 Schritt 2: Die Infobox (Hinweise, Fragen, Sperrgründe) in der Sprache des Geräts. Jede Zeile löst einen Hinweis
+// aus und erwartet den Text der Sprachdatei; ein festes deutsches Literal oder ein nicht übersetzter Helfer-Text fiele auf.
+describe('OrderDialog — Infobox in der Gerätesprache (core#1598)', () => {
+  const t = (lang: PosLanguage, key: string, params?: Record<string, unknown>) =>
+    posInstant(lang, `ORDER_DIALOG.${key}`, params)
+
+  const withItem = (language: PosLanguage, options: Partial<Parameters<typeof setup>[0]> = {}) => {
+    const { component } = setup({ language, ...options })
+    component.increaseLineItem(product('p-1'))
+    return component as any
+  }
+
+  const extra = (over: Partial<ProductSchema>) =>
+    product('mayo', { productType: 'MODIFIER', price: 0.5, ...over } as Partial<ProductSchema>)
+
+  const staffMealDiscount = { _id: 'disc-staff', name: 'Personal', isStaffMeal: true } as unknown as ManagedDiscount
+
+  interface Case {
+    name: string
+    key: string
+    params?: Record<string, unknown>
+    run: (lang: PosLanguage) => any
+  }
+
+  const cases: Case[] = [
+    {
+      name: 'leere Bestellung bei der Produktionszeit',
+      key: 'INFO_ADD_ARTICLE_FIRST',
+      run: lang => {
+        const { component } = setup({ language: lang })
+        component.setProductionTimeSubbuttons()
+        return component
+      },
+    },
+    {
+      name: 'Frage nach der Produktionszeit',
+      key: 'INFO_PRODUCTION_TIME_QUESTION',
+      run: lang => {
+        const component = withItem(lang)
+        component.locationService.showPagers = true
+        component.locationService.showTables = true
+        component.locationService.pagers = [7]
+        component.locationService.tables = ['3']
+        component.selectDineLocation('OUTSIDE')
+        component.productButtons.find((b: any) => b.name === '7').callback()
+        component.productButtons.find((b: any) => b.name === '3').callback()
+        return component
+      },
+    },
+    {
+      name: 'Frage nach dem Tisch',
+      key: 'INFO_WHICH_TABLE',
+      run: lang => {
+        const component = withItem(lang)
+        component.locationService.tables = ['3']
+        component.setTableSubbuttons()
+        return component
+      },
+    },
+    {
+      name: 'keine Tische angelegt',
+      key: 'INFO_ADD_TABLE_FIRST',
+      run: lang => {
+        const component = withItem(lang)
+        component.locationService.tables = []
+        component.setTableSubbuttons()
+        return component
+      },
+    },
+    {
+      name: 'Frage nach dem Pager',
+      key: 'INFO_WHICH_PAGER',
+      run: lang => {
+        const component = withItem(lang)
+        component.locationService.pagers = [7]
+        component.setPagerSubbuttons()
+        return component
+      },
+    },
+    {
+      name: 'keine Pager angelegt',
+      key: 'INFO_ADD_PAGER_FIRST',
+      run: lang => {
+        const component = withItem(lang)
+        component.locationService.pagers = []
+        component.setPagerSubbuttons()
+        return component
+      },
+    },
+    {
+      name: '„Weitere Aktionen“',
+      key: 'INFO_WHAT_TO_DO',
+      run: lang => {
+        const component = withItem(lang)
+        component.setDeleteSubbuttons()
+        return component
+      },
+    },
+    {
+      name: 'Soßen-Frage',
+      key: 'INFO_ADD_SAUCE',
+      run: lang => {
+        const component = withItem(lang)
+        component['_selectedProductIndex'] = 0
+        component.setSauceSubButtons(['mayo'])
+        return component
+      },
+    },
+    {
+      name: 'Soßen-Frage einer inklusiven Soße',
+      key: 'INFO_INCLUSIVE_ADD_SAUCE',
+      run: lang => {
+        const component = withItem(lang)
+        component['_selectedProductIndex'] = 0
+        component.setSauceSubButtons(['mayo'], true)
+        return component
+      },
+    },
+    {
+      name: 'Beilagen-Frage eines Menüs',
+      key: 'INFO_ADD_SIDE_DISH',
+      run: lang => {
+        const component = withItem(lang)
+        component['_selectedProductIndex'] = 0
+        component.setMenuSideDishButtons([])
+        return component
+      },
+    },
+    {
+      name: 'Getränke-Frage eines Menüs',
+      key: 'INFO_ADD_DRINK',
+      run: lang => {
+        const component = withItem(lang)
+        component['_selectedProductIndex'] = 0
+        component.setMenuDrinkButtons([])
+        return component
+      },
+    },
+    {
+      name: 'Kombination ohne markierten Artikel',
+      key: 'INFO_SELECT_TWO_ARTICLES',
+      run: lang => {
+        const component = withItem(lang)
+        component.combineAllArticles()
+        return component
+      },
+    },
+    {
+      name: 'Kombinations-Ebene ohne Kombinationen',
+      key: 'INFO_WHICH_COMBINATION',
+      run: lang => {
+        const component = withItem(lang)
+        component.increaseLineItem(product('p-2'))
+        component.setCombiSubButtons()
+        return component
+      },
+    },
+    {
+      name: 'Kanal wechseln auf Telefon',
+      key: 'INFO_CHANNEL_PHONE',
+      run: lang => {
+        const { component } = setup({ language: lang })
+        component.toggleOrderChannel()
+        component.toggleOrderChannel()
+        return component
+      },
+    },
+    {
+      name: 'Kanal wechseln auf Kasse',
+      key: 'INFO_CHANNEL_POS',
+      run: lang => {
+        const { component } = setup({ language: lang })
+        component.toggleOrderChannel()
+        return component
+      },
+    },
+    {
+      name: 'Extras-Tap auf ein Produkt ohne Modifier-Typ, Produkttyp genannt',
+      key: 'INFO_EXTRA_NOT_MODIFIER',
+      params: { name: 'Mayo', type: 'PRODUCT' },
+      run: lang => {
+        const component = withItem(lang)
+        component.selectProduct(0)
+        component.increaseExtra(extra({ name: 'Mayo', productType: 'PRODUCT' }))
+        return component
+      },
+    },
+    {
+      name: 'Extras-Tap ohne Produkttyp',
+      key: 'INFO_EXTRA_NOT_MODIFIER',
+      params: { name: 'Mayo', type: '__TYPE_MISSING__' },
+      run: lang => {
+        const component = withItem(lang)
+        component.selectProduct(0)
+        component.increaseExtra(extra({ name: 'Mayo', productType: undefined }))
+        return component
+      },
+    },
+    {
+      name: 'Positionsrabatt ohne markierte Zeile (Sperrgrund des Helfers)',
+      key: 'INFO_LINE_DISCOUNT_NO_SELECTION',
+      run: lang => {
+        const component = withItem(lang)
+        component.unselectProduct()
+        component.openLineDiscountPicker()
+        return component
+      },
+    },
+    {
+      name: 'Rabatt bei Personalessen gesperrt',
+      key: 'INFO_STAFF_MEAL_NO_DISCOUNT',
+      run: lang => {
+        const component = withItem(lang)
+        component.setAsStaffMealOrder()
+        component.openDiscountPicker()
+        return component
+      },
+    },
+    {
+      name: 'Rabattcode bei Personalessen gesperrt (Sperrgrund des Helfers)',
+      key: 'INFO_STAFF_MEAL_NO_DISCOUNT',
+      run: lang => {
+        const component = withItem(lang)
+        component.setAsStaffMealOrder()
+        component.openPromoCodeDialog()
+        return component
+      },
+    },
+    {
+      name: 'Rabattcode im Tarif cloud-direct (Sperrgrund des Helfers)',
+      key: 'INFO_PROMO_CLOUD_DIRECT',
+      run: lang => withItem(lang, { tier: 'cloud-direct' }),
+      // Der Sperrgrund entsteht erst beim Öffnen; `run` baut nur die Komponente, der Auslöser folgt unten.
+    },
+    {
+      name: 'Personalessen räumt einen gewählten Rabatt weg',
+      key: 'INFO_STAFF_MEAL_DISCOUNT_REMOVED',
+      run: lang => {
+        const component = withItem(lang, { staffMealDiscountId: 'disc-staff', activeDiscounts: [staffMealDiscount] })
+        component.selectedManualDiscount.set(managedDiscount({ _id: 'disc-manual', name: 'Kulanz' }))
+        component.setAsStaffMealOrder()
+        return component
+      },
+    },
+  ]
+  // Der cloud-direct-Fall braucht den Aufruf nach dem Aufbau; die übrigen Fälle lösen ihren Hinweis in `run` aus.
+  const cloudDirect = cases.find(c => c.key === 'INFO_PROMO_CLOUD_DIRECT')!
+  const buildCloudDirect = cloudDirect.run
+  cloudDirect.run = lang => {
+    const component = buildCloudDirect(lang)
+    component.openPromoCodeDialog()
+    return component
+  }
+
+  for (const lang of ['en', 'tr'] as const) {
+    describe(lang, () => {
+      for (const { name, key, params, run } of cases) {
+        it(`zeigt ${name} in der Sprache`, () => {
+          const resolved =
+            params && params['type'] === '__TYPE_MISSING__'
+              ? { ...params, type: t(lang, 'INFO_PRODUCT_TYPE_MISSING') }
+              : params
+          const expected = t(lang, key, resolved)
+          const component = run(lang)
+          expect(component.infoBoxText).toBe(expected)
+          // Kein Rückfall auf den deutschen Text: Der Wortlaut dieser Sprache unterscheidet sich vom deutschen.
+          const german = t(
+            'de',
+            key,
+            params && params['type'] === '__TYPE_MISSING__'
+              ? { ...params, type: t('de', 'INFO_PRODUCT_TYPE_MISSING') }
+              : params,
+          )
+          expect(expected).not.toBe(german)
+        })
+      }
+
+      it('nennt bei doppelt vergebener Artikelnummer beide Produkte in der Sprache', () => {
+        const { component } = setup({ language: lang })
+        const withIndex = (id: string) =>
+          product(id, { name: `Artikel ${id}`, ui: { index: 3, showOptionsAuto: false } } as never)
+        const catalog = [withIndex('cola'), withIndex('fanta')]
+        component['productService'].findProductsByIndex = (index: number) => catalog.filter(p => p.ui?.index === index)
+        component['concatProductSearch'](3)
+        component.applyProductSearch()
+        expect(component.infoBoxText).toBe(
+          t(lang, 'INFO_NUMBER_AMBIGUOUS', { number: 3, names: 'Artikel cola, Artikel fanta' }),
+        )
+        expect(component.infoBoxText).toContain('Artikel cola, Artikel fanta')
+      })
+
+      it('zeigt den Leerlauf-Text nie als Hinweis, auch nicht in dieser Sprache', () => {
+        const { component } = setup({ language: lang })
+        expect(component.infoBoxText).toBe(`${t(lang, 'INFO_IDLE')}!`)
+        component.setInfoBoxText(t(lang, 'INFO_IDLE'))
+        expect(component.notice()).toBeNull()
+        component.setInfoBoxText(`${t(lang, 'INFO_IDLE')}!`)
+        expect(component.notice()).toBeNull()
+        // Gegenprobe: Ein echter Hinweis erscheint weiterhin.
+        component.setInfoBoxText(t(lang, 'INFO_WHAT_TO_DO'))
+        expect(component.notice()?.text).toBe(t(lang, 'INFO_WHAT_TO_DO'))
+      })
+    })
+  }
+
+  it('hält in de den Wortlaut der Infobox wortgleich', () => {
+    expect(t('de', 'INFO_IDLE')).toBe('Bitte wählen Sie eine Produktkategorie')
+    expect(t('de', 'INFO_WHICH_TABLE')).toBe('Auf welchem Tisch befindet sich die Bestellung?')
+    expect(t('de', 'INFO_CHANNEL_POS')).toBe('Kanal: Kasse (vor Ort)')
+    expect(t('de', 'INFO_LINES_DETACHED', { count: 2, name: 'Pizza' })).toBe('2× Pizza aus der Kombination gelöst')
+  })
+})

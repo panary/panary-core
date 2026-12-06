@@ -20,10 +20,15 @@ function literalLabels(source: string): string[] {
     /\bkindLabel:\s*['`"][^'`"]*\p{L}/u,
     /\bname:\s*['`"][^'`"]*\p{L}/u,
     /\bget\s+_\w+Name\(\)\s*\{\s*return\s+['`"][^'`"]*\p{L}/u,
+    // Schritt 2: Hinweise der Infobox. Ein Aufruf mit Variable (`setInfoBoxText(group.name)`, Katalogname) oder mit
+    // `this.#t(…)` ist in Ordnung, ein Literal mit Buchstaben nicht.
+    /\bsetInfoBoxText\(\s*['`"][^'`"]*\p{L}/u,
+    /\binfoText:\s*['`"][^'`"]*\p{L}/u,
   ]
   // Getter wie `get _skipSauceName() { return … }` sind mehrzeilig: Zeilen werden vorher zusammengezogen.
   return source
     .replace(/\n\s*return\b/g, ' return')
+    .replace(/setInfoBoxText\(\s*\n\s*/g, 'setInfoBoxText(')
     .split('\n')
     .filter(line => patterns.some(pattern => pattern.test(line)))
 }
@@ -38,10 +43,27 @@ describe('Bestelldialog — keine festen Beschriftungen im Quelltext (core#1598)
     expect(code('closing-flow.ts')).not.toMatch(/['"`](Pager|Tisch|Zeit)['"`]/)
   })
 
+  it('liefert die Sperrgründe der Helfer als Schlüssel statt als Text', () => {
+    // Die Komponente übersetzt `messageKey`; die reine Logik bleibt sprachfrei.
+    const keys = (file: string) =>
+      [...code(file).matchAll(/export const (?:LINE_DISCOUNT|PROMO_CODE)_BLOCKED_\w+\s*=\s*(.+)$/gm)].map(m => m[1])
+    const all = [...keys('line-discount.ts'), ...keys('promo-code.ts')]
+    expect(all).toHaveLength(6)
+    for (const value of all) expect(value).toMatch(/^'INFO_[A-Z_]+'$/)
+    expect(code('pos-button.model.ts')).not.toMatch(/ist kein Extra|Dieses Produkt/)
+  })
+
   it('erkennt ein festes Literal (Gegenprobe des Wächters)', () => {
     expect(literalLabels("this._functionBlockLabel = 'Tisch auswählen'")).toHaveLength(1)
     expect(literalLabels("      name: 'KEIN TISCH',")).toHaveLength(1)
     expect(literalLabels("      name: this.#t('BUTTON_NO_TABLE'),")).toEqual([])
     expect(literalLabels('      name: table,')).toEqual([])
+    expect(literalLabels("    this.setInfoBoxText('Was möchten Sie tun?')")).toHaveLength(1)
+    expect(literalLabels('    this.setInfoBoxText(`Kombination ${n} ausgewählt`, "red")')).toHaveLength(1)
+    expect(literalLabels("    this.setInfoBoxText(\n        'Kanal: Kasse',\n      )")).toHaveLength(1)
+    expect(literalLabels("      infoText: 'Welche Soße möchten Sie hinzufügen?',")).toHaveLength(1)
+    expect(literalLabels("    this.setInfoBoxText(this.#t('INFO_WHAT_TO_DO'))")).toEqual([])
+    expect(literalLabels('    this.setInfoBoxText(group.name, group.color)')).toEqual([])
+    expect(literalLabels("      infoText: this.#t('INFO_ADD_SAUCE'),")).toEqual([])
   })
 })

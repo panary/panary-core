@@ -80,7 +80,11 @@ export function isModifierButton(article: Partial<ProductSchema> & PosButtonUiSt
  * setzt ein fehlendes Feld auf `PRODUCT`, und die Optionsgruppe zeigt die
  * Kachel trotzdem an. Der Text adressiert den Katalogpfleger, nicht die Kasse.
  */
-export function extraNotModifierMessage(article: Partial<ProductSchema> & PosButtonUiState): string {
-  const name = article.name ?? 'Dieses Produkt'
-  return `„${name}" ist kein Extra (Produkttyp: ${article.productType ?? 'fehlt'}): im Admin den Produkttyp auf „Extra“ stellen`
+export function extraNotModifierMessage(
+  article: Partial<ProductSchema> & PosButtonUiState,
+  translate: (key: string, params?: Record<string, unknown>) => string,
+): string {
+  const name = article.name ?? translate('INFO_THIS_PRODUCT')
+  const type = article.productType ?? translate('INFO_PRODUCT_TYPE_MISSING')
+  return translate('INFO_EXTRA_NOT_MODIFIER', { name, type })
 }

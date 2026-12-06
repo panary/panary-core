@@ -1,11 +1,14 @@
+import '@angular/compiler'
 import { describe, expect, it } from 'vitest'
 
-import type { CodeCheckResult } from '@panary/discounts/data-access'
+import { type CodeCheckResult, type CodeResultReason, codeResultMessage } from '@panary/discounts/data-access'
 
+import { posInstant } from './pos-i18n.testing'
 import {
   PROMO_CODE_BLOCKED_MANUAL,
   PROMO_CODE_BLOCKED_STAFF_MEAL,
   buildCodeAppliedDiscount,
+  codeResultReasonKey,
   evaluatePromoCodeGate,
   PROMO_CODE_BLOCKED_CLOUD_DIRECT,
   redeemCodeForOrder,
@@ -225,5 +228,37 @@ describe('buildCodeAppliedDiscount', () => {
     expect(snapshot.discountId).toBeNull()
     expect(snapshot.valueType).toBe('amount')
     expect(snapshot.valueCents).toBe(0)
+  })
+})
+
+describe('codeResultReasonKey', () => {
+  const reasons: CodeResultReason[] = [
+    'ok',
+    'not_found',
+    'deleted',
+    'expired',
+    'limit_reached',
+    'wrong_customer',
+    'discount_inactive',
+    'not_paired',
+    'cloud_unreachable',
+    'not_authorized',
+    'exhausted' as CodeResultReason,
+  ]
+
+  it('liefert für jeden Grund in de denselben Text wie codeResultMessage (core#1598)', () => {
+    for (const reason of reasons) {
+      expect(posInstant('de', `ORDER_DIALOG.${codeResultReasonKey(reason)}`)).toBe(codeResultMessage(reason))
+    }
+  })
+
+  it('übersetzt jeden Grund in en und tr anders als ins Deutsche', () => {
+    for (const reason of reasons) {
+      const key = `ORDER_DIALOG.${codeResultReasonKey(reason)}`
+      for (const lang of ['en', 'tr'] as const) {
+        expect(posInstant(lang, key)).not.toBe(key)
+        expect(posInstant(lang, key)).not.toBe(posInstant('de', key))
+      }
+    }
   })
 })

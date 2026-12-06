@@ -1,5 +1,5 @@
 import type { AppliedDiscount } from '@panary/orders/domain'
-import type { CodeCheckResult } from '@panary/discounts/data-access'
+import type { CodeCheckResult, CodeResultReason } from '@panary/discounts/data-access'
 
 /**
  * Reine Logik der Rabattcode-Anwendung am POS — bewusst aus der Dialog-Komponente
@@ -30,6 +30,37 @@ export interface PromoCodeGateInput {
  * - **Manueller Rabatt** bereits gewählt: Zwei Order-Rabatte nebeneinander sind
  *   an der Kasse nie gemeint und wären für den Gast nicht nachvollziehbar.
  */
+/**
+ * Schlüssel unter `ORDER_DIALOG` (ohne Präfix) für den Grund einer abgelehnten Code-Einlösung. Die Komponente übersetzt ihn;
+ * `codeResultMessage` aus dem Rabatt-Datenzugriff liefert dagegen festen deutschen Text (core#1598).
+ */
+export function codeResultReasonKey(reason: CodeResultReason): string {
+  switch (reason) {
+    case 'ok':
+      return 'CODE_REASON_OK'
+    case 'not_found':
+      return 'CODE_REASON_NOT_FOUND'
+    case 'deleted':
+      return 'CODE_REASON_DELETED'
+    case 'expired':
+      return 'CODE_REASON_EXPIRED'
+    case 'limit_reached':
+      return 'CODE_REASON_LIMIT_REACHED'
+    case 'wrong_customer':
+      return 'CODE_REASON_WRONG_CUSTOMER'
+    case 'discount_inactive':
+      return 'CODE_REASON_DISCOUNT_INACTIVE'
+    case 'not_paired':
+      return 'CODE_REASON_NOT_PAIRED'
+    case 'cloud_unreachable':
+      return 'CODE_REASON_CLOUD_UNREACHABLE'
+    case 'not_authorized':
+      return 'CODE_REASON_NOT_AUTHORIZED'
+    default:
+      return 'CODE_REASON_DEFAULT'
+  }
+}
+
 export function evaluatePromoCodeGate(input: PromoCodeGateInput): { allowed: boolean; messageKey?: string } {
   // cloud#1429: Der Code-Dienst der Cloud nimmt bisher nur Edge-Zugänge an. Bis Geräte dort
   // zugelassen sind (geplant), sperrt die Kasse ehrlich, statt „Cloud nicht erreichbar" zu melden.

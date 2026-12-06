@@ -25,6 +25,10 @@ function literalLabels(source: string): string[] {
     // `this.#t(…)` ist in Ordnung, ein Literal mit Buchstaben nicht.
     /\bsetInfoBoxText\(\s*['`"][^'`"]*\p{L}/u,
     /\binfoText:\s*['`"][^'`"]*\p{L}/u,
+    // Schritt 3: Meldungen der globalen Ebene, Undo-Beschriftung und Rückfragen.
+    /#notifications\.\w+\(\s*['`"][^'`"]*\p{L}/u,
+    /\blabel:\s*['`"][^'`"]*\p{L}/u,
+    /\b(?:title|message|confirmText|cancelText):\s*['`"][^'`"]*\p{L}/u,
   ]
   // Getter wie `get _skipSauceName() { return … }` sind mehrzeilig: Zeilen werden vorher zusammengezogen.
   return source
@@ -65,6 +69,7 @@ describe('Bestelldialog — keine festen Beschriftungen im Quelltext (core#1598)
     ]) {
       for (const m of code(file).matchAll(/(?:#t|translate)\(\s*'([A-Z][A-Z0-9_]+)'/g)) used.add(m[1])
       for (const m of code(file).matchAll(/_BLOCKED_\w+\s*=\s*'([A-Z][A-Z0-9_]+)'/g)) used.add(m[1])
+      for (const m of code(file).matchAll(/return\s+'(CODE_REASON_[A-Z_]+)'/g)) used.add(m[1])
     }
     expect(used.size).toBeGreaterThan(50)
     for (const lang of ['de', 'en', 'tr'] as const) {
@@ -85,5 +90,12 @@ describe('Bestelldialog — keine festen Beschriftungen im Quelltext (core#1598)
     expect(literalLabels("    this.setInfoBoxText(this.#t('INFO_WHAT_TO_DO'))")).toEqual([])
     expect(literalLabels('    this.setInfoBoxText(group.name, group.color)')).toEqual([])
     expect(literalLabels("      infoText: this.#t('INFO_ADD_SAUCE'),")).toEqual([])
+    expect(literalLabels("      this.#notifications.error('Konto gesperrt')")).toHaveLength(1)
+    expect(literalLabels("        label: 'Rückgängig',")).toHaveLength(1)
+    expect(literalLabels("            title: 'Bestellung verwerfen?',")).toHaveLength(1)
+    expect(literalLabels("          cancelText: 'Abbrechen',")).toHaveLength(1)
+    expect(literalLabels("      this.#notifications.error(this.#t('TENANT_SUSPENDED'))")).toEqual([])
+    expect(literalLabels("        label: this.#t('UNDO_LABEL'),")).toEqual([])
+    expect(literalLabels("          cancelText: this.translateService.instant('COMMON.CANCEL'),")).toEqual([])
   })
 })

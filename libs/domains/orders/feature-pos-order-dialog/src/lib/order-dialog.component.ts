@@ -80,12 +80,7 @@ import {
   splitOffPieces,
 } from '@panary/orders/domain'
 import { Discount as ManagedDiscount } from '@panary/discounts/domain'
-import {
-  DiscountCodeService,
-  DiscountService,
-  codeResultMessage,
-  type CodeCheckResult,
-} from '@panary/discounts/data-access'
+import { DiscountCodeService, DiscountService, type CodeCheckResult } from '@panary/discounts/data-access'
 import { uuidv7 } from 'uuidv7'
 import { PreOrderService } from '@panary/pre-orders/data-access'
 import { LocationService } from '@panary/locations/data-access'
@@ -103,7 +98,7 @@ import {
 } from './pre-order-quick-dialog.component'
 import { DiscountPickerDialogComponent } from './discount-picker-dialog.component'
 import { PromoCodeDialogComponent } from './promo-code-dialog.component'
-import { buildCodeAppliedDiscount, evaluatePromoCodeGate, redeemCodeForOrder } from './promo-code'
+import { buildCodeAppliedDiscount, codeResultReasonKey, evaluatePromoCodeGate, redeemCodeForOrder } from './promo-code'
 import {
   LINE_DISCOUNT_BLOCKED_NO_SELECTION,
   type LineDiscountMap,
@@ -181,19 +176,7 @@ function extraTopicOf(event: CustomizeOptionEvent): string | undefined {
 /** Format, das das Order-Schema für `componentExternalId` verlangt (#1127). */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/**
- * Die eine Meldung nach dem Abschicken (core#1087). Vorher standen „Bestellung wurde erstellt“,
- * „Bestellungen aktualisiert“ und „Bestellung abgeschickt · Neue Bestellung“ zugleich über dem Druckdialog.
- */
-export const ORDER_PLACED_MESSAGE = 'Bestellung abgeschickt'
-
 const CUSTOMER_FETCH_LIMIT = 200
-const CUSTOMER_NOTICE = {
-  loading: 'Firmenkunden werden geladen …',
-  offline: 'Offline: Die Firmenkunden sind gerade nicht verfügbar. Verbindung prüfen.',
-  failed: 'Die Firmenkunden konnten nicht geladen werden.',
-  none: 'Es sind noch keine Firmenkunden angelegt.',
-} as const
 
 /** Eine Zeile eines Menü-Bestandteils im Warenkorb; `name: null` heißt „ohne" (kein Bestandteil dieser Art gewählt). */
 interface MenuPartRow {
@@ -757,7 +740,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
    * der Server das Absenden ab — darauf weist vorher `businessDayHint` hin (core#1171).
    */
   readonly blockingReason = computed<string | null>(() =>
-    this.locationService.activeLocation() ? null : 'Standort konnte nicht geladen werden.',
+    this.locationService.activeLocation() ? null : this.#t('BLOCKING_NO_LOCATION'),
   )
 
   /** Nicht sperrender Hinweis auf einen fehlenden Geschäftstag, Regeln in `business-day-hint.ts` (core#1171). */
@@ -887,7 +870,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   private _searchForArticleName() {
     if (!this._numpadNumber) return
     const matches = this.#numpadProducts(this._numpadNumber)
-    this._numpadValue = matches.length > 1 ? 'Nummer mehrfach vergeben' : (matches[0]?.name ?? '')
+    this._numpadValue = matches.length > 1 ? this.#t('NUMPAD_AMBIGUOUS') : (matches[0]?.name ?? '')
   }
 
   /**
@@ -2394,13 +2377,17 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this._selectedCombinationIndex = [null, null]
     this.#refreshCustomize()
 
-    const message = wholeCombination ? 'Kombination gelöscht' : `Gelöscht: ${targets[0].amount}× ${targets[0].name}`
+    const message = wholeCombination
+      ? this.#t('UNDO_COMBINATION_DELETED')
+      : this.#t('UNDO_DELETED', { amount: targets[0].amount, name: targets[0].name })
     this.#offerUndo(message, restore)
   }
 
   #quantityMessage(targets: OrderLineItem[]): string {
-    if (targets.length === 1) return `Menge: ${targets[0].amount}× ${targets[0].name}`
-    return `Kombination: Menge ${targets.map(item => `${item.amount}× ${item.name}`).join(', ')}`
+    if (targets.length === 1) return this.#t('UNDO_QUANTITY', { amount: targets[0].amount, name: targets[0].name })
+    return this.#t('UNDO_QUANTITY_COMBINATION', {
+      items: targets.map(item => `${item.amount}× ${item.name}`).join(', '),
+    })
   }
 
   #restoreAmounts(before: Array<{ item: OrderLineItem; amount: number }>): void {
@@ -2497,7 +2484,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.#undoRef?.dismiss()
     this.#undoRef = this.#notifications.info(message, {
       action: {
-        label: 'Rückgängig',
+        label: this.#t('UNDO_LABEL'),
         run: () => {
           if (serial !== this.#undoSerial) return
           this.#undoSerial++
@@ -3118,7 +3105,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // Mandant in der Cloud gesperrt: der Bon liefe sicher in den 403. Der Warenkorb bleibt
     // stehen, die Meldung ist ein globales Overlay (core#489).
     if (this.#tenantSuspension.suspended()) {
-      this.#notifications.error('Konto gesperrt: bitte den Inhaber kontaktieren')
+      this.#notifications.error(this.#t('TENANT_SUSPENDED'))
       return
     }
     let staffMealDetails: StaffPaymentInfo | undefined = undefined
@@ -3234,7 +3221,12 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         // überlebt beides. Quittierpflichtig (`sticky`) bleibt sie bis zum × stehen
         // — eine Meldung, die von selbst verschwindet, ist im Kassenbetrieb
         // genauso übersehbar wie gar keine.
-        this.#notifications.error(`Rabattcode nicht eingelöst: ${codeResultMessage(outcome.reason)}`, { sticky: true })
+        this.#notifications.error(
+          this.#t('CODE_NOT_REDEEMED', { reason: this.#t(codeResultReasonKey(outcome.reason)) }),
+          {
+            sticky: true,
+          },
+        )
         this.appliedCodeDiscount.set(null)
       }
     }
@@ -3307,7 +3299,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // wartet bewusst nicht darauf. Scheitert das Anlegen, meldet `handleError` den Fehler statt eines Erfolgs.
     void created.then(
       sequence => {
-        if (sequence !== null && sequence !== undefined) this.#notifications.success(ORDER_PLACED_MESSAGE)
+        if (sequence !== null && sequence !== undefined) this.#notifications.success(this.#t('ORDER_PLACED'))
       },
       () => undefined,
     )
@@ -3394,10 +3386,10 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       })
       if (result === 'paid') {
         this.payment.set(null)
-        this.#notifications.success(ORDER_PLACED_MESSAGE)
+        this.#notifications.success(this.#t('ORDER_PLACED'))
         this.closed.emit('order-placed')
       } else if (result === 'cash-session-declined') {
-        this.#notifications.warning('Kasse nicht freigegeben. Die Bestellung bleibt offen.')
+        this.#notifications.warning(this.#t('PAYMENT_CASH_SESSION_DECLINED'))
       } else if (result === 'closed-day-declined') {
         this.#notifications.warning(this.translateService.instant('CLOSED_DAY.DECLINED'))
       } else if (result === 'timeout') {
@@ -3415,7 +3407,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   onKeepOpen(): void {
     if (this.paying()) return
     this.payment.set(null)
-    this.#notifications.success(ORDER_PLACED_MESSAGE)
+    this.#notifications.success(this.#t('ORDER_PLACED'))
     this.closed.emit('order-placed')
   }
 
@@ -3799,10 +3791,10 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
           panelClass: 'rounded-dialog',
           disableClose: true,
           data: {
-            title: 'Bestellung verwerfen?',
-            message: 'Die eingegebenen Positionen gehen verloren.',
-            confirmText: 'Bestellung verwerfen',
-            cancelText: 'Weiter bearbeiten',
+            title: this.#t('DISCARD_TITLE'),
+            message: this.#t('DISCARD_MESSAGE'),
+            confirmText: this.#t('DISCARD_CONFIRM'),
+            cancelText: this.#t('DISCARD_KEEP'),
             confirmVariant: 'danger',
             icon: 'trash',
           } satisfies ConfirmDialogData,
@@ -3828,10 +3820,10 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         panelClass: 'rounded-dialog',
         disableClose: true,
         data: {
-          title: 'Bestellung leeren?',
-          message: 'Alle Positionen, Rabatte und Codes werden entfernt.',
-          confirmText: 'Bestellung leeren',
-          cancelText: 'Abbrechen',
+          title: this.#t('CLEAR_TITLE'),
+          message: this.#t('CLEAR_MESSAGE'),
+          confirmText: this.#t('CLEAR_CONFIRM'),
+          cancelText: this.translateService.instant('COMMON.CANCEL'),
           confirmVariant: 'danger',
           icon: 'broom',
         } satisfies ConfirmDialogData,
@@ -3907,7 +3899,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // (`clearButtons` zählt `#customerRequest` hoch).
     const request = ++this.#customerRequest
     this.resetCharacterFilter()
-    this.customerNotice = CUSTOMER_NOTICE.loading
+    this.customerNotice = this.#t('CUSTOMER_NOTICE_LOADING')
     this.#loadAllCorporateCustomers(() => request !== this.#customerRequest).then(
       ({ customers, total }) => {
         if (request !== this.#customerRequest) return
@@ -3919,7 +3911,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       () => {
         // `BaseService.find` hat den Fehler schon gemeldet; das Panel bleibt nicht stumm.
         if (request !== this.#customerRequest) return
-        this.customerNotice = this.#isOffline() ? CUSTOMER_NOTICE.offline : CUSTOMER_NOTICE.failed
+        this.customerNotice = this.#t(this.#isOffline() ? 'CUSTOMER_NOTICE_OFFLINE' : 'CUSTOMER_NOTICE_FAILED')
         this.#cdr.markForCheck()
       },
     )
@@ -3933,7 +3925,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   #emptyCustomerNotice(): string {
-    return this.#isOffline() ? CUSTOMER_NOTICE.offline : CUSTOMER_NOTICE.none
+    return this.#t(this.#isOffline() ? 'CUSTOMER_NOTICE_OFFLINE' : 'CUSTOMER_NOTICE_NONE')
   }
 
   /** Holt alle Firmenkunden seitenweise (der Server deckelt `$limit`), danach nach Name sortiert (`de`, ohne Groß/Klein). */

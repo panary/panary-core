@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: POS-Mehrsprachigkeit — Sprache, Fallback, Parität der Sprachdateien
-description: 'Die POS-Sprache steht pro Gerät in der Präferenz „language“ (Standard de), die Texte kommen aus de.json, en.json und tr.json; fehlt ein Schlüssel, zeigt der POS wegen fallbackLang de still Deutsch. Eine Spec erzwingt gleiche Schlüssel, der Bestelldialog samt Anpassen-Panel, Funktionsleiste und Infobox hat dort keine festen Texte mehr.'
+description: 'Die POS-Sprache steht pro Gerät in der Präferenz „language“ (Standard de), die Texte kommen aus de.json, en.json und tr.json; fehlt ein Schlüssel, zeigt der POS wegen fallbackLang de still Deutsch. Eine Spec erzwingt gleiche Schlüssel, der Bestelldialog samt Anpassen-Panel, Funktionsleiste, Infobox, Meldungen und Rückfragen hat dort keine festen Texte mehr.'
 tags: [pos, i18n, orders]
 status: stable
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-06T00:30:00Z }
@@ -93,7 +93,25 @@ Die Hinweise der Infobox (Fragen wie „Auf welchem Tisch befindet sich die Best
 - **Spec.** `order-dialog.component.spec.ts` („Infobox in der Gerätesprache“) löst je Auslöser den Hinweis aus und erwartet auf `en` und `tr` den Text der
   Sprachdatei, der sich vom deutschen unterscheidet.
 
-## Noch nicht übersetzt
+## Meldungen und Rückfragen
 
-Bestätigungsdialoge, Undo-Meldungen, Firmenkunden-Hinweise, die Numpad-Anzeige und der Bestell-Toast ([core#1598](https://github.com/panary/panary-core/issues/1598), Schritt 3). Bon und Küchenbon gehören nicht dazu. Die Mengenschreibweise „×“
-gegenüber „x“ ist eine eigene Entscheidung (core#1257, `amount-prefix.ts`).
+Seit Schritt 3 von [core#1598](https://github.com/panary/panary-core/issues/1598) hat der Bestelldialog keinen festen deutschen Text mehr, den ein Nutzer zu sehen bekommt.
+Die Schlüssel stehen unter `ORDER_DIALOG` (`UNDO_*`, `TENANT_SUSPENDED`, `ORDER_PLACED`, `CODE_NOT_REDEEMED`, `CODE_REASON_*`, `DISCARD_*`, `CLEAR_*`,
+`CUSTOMER_NOTICE_*`, `BLOCKING_NO_LOCATION`, `NUMPAD_AMBIGUOUS`).
+
+- **Meldungen der globalen Ebene** (`#notifications`): „Rückgängig“ samt Text („Gelöscht: …“, „Menge: …“), „Konto gesperrt …“, „Bestellung abgeschickt“, die verweigerte
+  Kassen-Freigabe (bestehender Schlüssel `PAYMENT_CASH_SESSION_DECLINED`) und „Rabattcode nicht eingelöst: …“. Die Meldung wird beim Auslösen übersetzt.
+- **Grund der Code-Ablehnung.** `codeResultMessage` aus dem Rabatt-Datenzugriff liefert festen deutschen Text und bleibt für den Rabattcode-Dialog bestehen. Der
+  Bestelldialog nimmt stattdessen `codeResultReasonKey(reason)` aus `promo-code.ts` (ein Schlüssel `CODE_REASON_*`, unbekannte Gründe fallen auf `CODE_REASON_DEFAULT`).
+  `promo-code.spec.ts` beweist je Grund, dass der deutsche Text der Sprachdatei dem von `codeResultMessage` gleicht.
+- **Rückfragen** („Bestellung verwerfen?“, „Bestellung leeren?“): Titel, Text und beide Tasten kommen aus der Sprachdatei, „Abbrechen“ aus `COMMON.CANCEL`.
+- **Kundenhinweise** (`CUSTOMER_NOTICE_*`) und die **Sperre ohne Standort** (`blockingReason`) werden beim Aufbau bzw. in der berechneten Größe übersetzt, die Numpad-Anzeige
+  beim Suchen. `ORDER_PLACED_MESSAGE` ist keine exportierte Konstante mehr, die Specs lesen den deutschen Text aus der Sprachdatei.
+- **Spec.** Der Block „Meldungen und Rückfragen in der Gerätesprache“ löst jeden Auslöser auf `en` und `tr` aus; `order-dialog-texte.spec.ts` verbietet zusätzlich Literale in
+  `#notifications.*(…)`, `label:`, `title:`, `message:`, `confirmText:` und `cancelText:` und prüft, dass jeder benutzte Schlüssel in allen drei Sprachen existiert.
+
+## Bewusst nicht übersetzt
+
+- Katalog- und Servertexte, Datenwerte (`EXTRA_TOPIC`, der Themenwert „Soße“ am Extra, der Namensrückfall „Rabatt“ im Rabatt-Snapshot der Bestellung) und `console`-Ausgaben.
+- Bon und Küchenbon. Die Mengenschreibweise „×“ gegenüber „x“ ist eine eigene Entscheidung (core#1257, `amount-prefix.ts`).
+- Andere Komponenten neben dem Bestelldialog: `promo-code-dialog.component.ts` zeigt weiter `codeResultMessage` mit festem deutschem Text.

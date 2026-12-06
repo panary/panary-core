@@ -5547,6 +5547,20 @@ describe('OrderDialog — Meldungen und Rückfragen in der Gerätesprache (core#
       },
     },
     {
+      name: 'Mengen-Änderung einer ganzen Kombination',
+      key: 'UNDO_QUANTITY_COMBINATION',
+      params: { items: '2× Artikel p-1, 2× Artikel p-2' },
+      actual: lang => {
+        const { component, notices } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        component.increaseLineItem(product('p-2'))
+        component.combineAllArticles()
+        component.toggleCombinationSelection(0)
+        component.increaseSelectedQuantity()
+        return notices[notices.length - 1].message
+      },
+    },
+    {
       name: 'Löschen einer Zeile',
       key: 'UNDO_DELETED',
       params: { amount: 1, name: 'Artikel p-1' },

@@ -20,17 +20,6 @@ export interface PromoCodeGateInput {
 }
 
 /**
- * Darf jetzt ein Code eingegeben werden?
- *
- * Drei Sperren, alle mit einem Grund im Backend:
- * - **Tarif cloud-direct**: Der Code-Dienst der Cloud nimmt nur Edge-Zugänge an
- *   (cloud#1429, ADR 0032 Nachtrag); ohne Edge gibt es keinen Weg dorthin.
- * - **Personalessen** ist rabatt-exklusiv (`assertStaffMealDiscountExclusivity`);
- *   ein zweiter Rabatt ließe die Bestellung serverseitig mit 400 scheitern.
- * - **Manueller Rabatt** bereits gewählt: Zwei Order-Rabatte nebeneinander sind
- *   an der Kasse nie gemeint und wären für den Gast nicht nachvollziehbar.
- */
-/**
  * Schlüssel unter `ORDER_DIALOG` (ohne Präfix) für den Grund einer abgelehnten Code-Einlösung. Die Komponente übersetzt ihn;
  * `codeResultMessage` aus dem Rabatt-Datenzugriff liefert dagegen festen deutschen Text (core#1598).
  */
@@ -61,6 +50,17 @@ export function codeResultReasonKey(reason: CodeResultReason): string {
   }
 }
 
+/**
+ * Darf jetzt ein Code eingegeben werden?
+ *
+ * Drei Sperren, alle mit einem Grund im Backend:
+ * - **Tarif cloud-direct**: Der Code-Dienst der Cloud nimmt nur Edge-Zugänge an
+ *   (cloud#1429, ADR 0032 Nachtrag); ohne Edge gibt es keinen Weg dorthin.
+ * - **Personalessen** ist rabatt-exklusiv (`assertStaffMealDiscountExclusivity`);
+ *   ein zweiter Rabatt ließe die Bestellung serverseitig mit 400 scheitern.
+ * - **Manueller Rabatt** bereits gewählt: Zwei Order-Rabatte nebeneinander sind
+ *   an der Kasse nie gemeint und wären für den Gast nicht nachvollziehbar.
+ */
 export function evaluatePromoCodeGate(input: PromoCodeGateInput): { allowed: boolean; messageKey?: string } {
   // cloud#1429: Der Code-Dienst der Cloud nimmt bisher nur Edge-Zugänge an. Bis Geräte dort
   // zugelassen sind (geplant), sperrt die Kasse ehrlich, statt „Cloud nicht erreichbar" zu melden.

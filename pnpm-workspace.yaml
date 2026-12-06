@@ -193,6 +193,8 @@ overrides:
   '@hono/node-server': '^2.0.10'
   'hono': '^4.13.16'
   'engine.io': '^6.6.12'
+  'cross-spawn@6': '^6.0.8'
+  'cross-spawn@7': '^7.1.1'
   'moment': '^2.31.0'
   '@tauri-apps/api': '~2.12.1'
 

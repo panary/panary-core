@@ -4,7 +4,7 @@ title: OSV-Befund 2026-12-01 — engine.io gehoben, cross-spawn und glob 13 befr
 description: Am 2026-12-01 kamen drei Advisories hinzu, die den Scan auf core rot gemacht hätten. engine.io 6.6.10 (GHSA-v775-f652-7rv6, HIGH, Prod-Pfad über socket.io) ist per Override auf ^6.6.12 gehoben (aufgelöst 6.6.13). cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, CRITICAL, nur Dev) ist bis 2026-12-06 ignoriert, weil der Fix 7.1.0 erst am 2026-12-05 die Karenz erfüllt. glob 13.0.7 (GHSA-qxr8-q827-836c, MEDIUM, nur Dev) ist wie das Geschwister-Advisory bis 2027-01-08 ignoriert.
 tags: [security, supply-chain, dependencies]
 status: stable
-stale_after: 2026-12-06
+stale_after: 2027-01-08
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-01T12:00:00.000Z }
 ---
 
@@ -44,6 +44,21 @@ im Edge-Image.
 
 Bump und Entfernen des Ignores: panary/panary-core#1552. Die Frist darf nicht verstreichen, sonst blockiert der Scan
 wieder jeden Push.
+
+### Nachtrag 2026-12-06: behoben (panary/panary-core#1552)
+
+Der Ignore ist entfernt, cross-spawn ist per Override gehoben. Zwei Abweichungen vom Plan:
+
+- **cross-spawn 6.0.6 war nicht unberührt.** Der Plan nahm an, nur 7.x sei betroffen. GHSA-ghv9-86vm-4v8m gilt aber auch für 6.x
+  (Fix 6.0.7), dazu kamen GHSA-m6qr-m48x-3xhh (Fix 6.0.7) und GHSA-w3gc-668g-rf8f (Fix 6.0.8, 7.x: 7.1.1). Der Ignore hatte die
+  CRITICAL-ID für beide Linien abgedeckt; ohne ihn blockierte `cross-spawn@6.0.6` (`shx` > `shelljs` > `execa@1`) den Scan weiter.
+- **Fix-Version 7.1.1 statt 7.1.0.** GHSA-w3gc-668g-rf8f ist erst in 7.1.1 behoben (2026-11-28 23:09 UTC, reif seit
+  2026-12-05); 7.1.2 (2026-11-29 03:57 UTC) erfüllt die Karenz erst am 2026-12-06 03:57 UTC.
+
+Overrides in `pnpm-workspace.yaml`: `cross-spawn@6: ^6.0.8` (aufgelöst 6.0.8, gleiche Major-Version, kein API-Bruch für `execa@1`)
+und `cross-spawn@7: ^7.1.1` (aufgelöst 7.1.1). Es gibt kein `minimumReleaseAgeExclude`; 6.0.9/6.0.10 werden am 2026-12-06 reif und
+werden vom Caret-Floor bei der nächsten Neuauflösung gezogen. Nach dem Eintrag: `node scripts/security-scan.mjs --mode=local
+--max-severity=critical` meldet keinen cross-spawn-Fund und blockiert nicht mehr. Pendant: panary/panary-cloud#2308.
 
 ## glob 13.0.7 (GHSA-qxr8-q827-836c): befristet ignoriert bis 2027-01-08
 

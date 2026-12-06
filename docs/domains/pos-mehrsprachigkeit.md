@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: POS-Mehrsprachigkeit — Sprache, Fallback, Parität der Sprachdateien
-description: 'Die POS-Sprache steht pro Gerät in der Präferenz „language“ (Standard de), die Texte kommen aus de.json, en.json und tr.json; fehlt ein Schlüssel, zeigt der POS wegen fallbackLang de still Deutsch. Eine Spec erzwingt gleiche Schlüssel, der Bestelldialog samt Anpassen-Panel hat keine festen Texte mehr.'
+description: 'Die POS-Sprache steht pro Gerät in der Präferenz „language“ (Standard de), die Texte kommen aus de.json, en.json und tr.json; fehlt ein Schlüssel, zeigt der POS wegen fallbackLang de still Deutsch. Eine Spec erzwingt gleiche Schlüssel, der Bestelldialog samt Anpassen-Panel und Funktionsleiste hat keine festen Texte mehr (Infobox folgt).'
 tags: [pos, i18n, orders]
 status: stable
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-06T00:30:00Z }
@@ -55,8 +55,30 @@ Diese Werte sehen wie Texte aus, sind aber **Daten**. Wer sie übersetzt, änder
   `en` und `tr` und verbietet die heute deutschen Texte. Er liegt im pos-client, weil nur dessen Builder Signal-Inputs für
   `TestBed` kompiliert; der Vitest der Lib läuft im Node-JIT.
 
+## Funktionsleiste
+
+Seit [core#1598](https://github.com/panary/panary-core/issues/1598) kommen Blocktitel („Fertigungszeit“, „Tisch auswählen“, „Weitere Aktionen“),
+Tastennamen („Sofort“, „{{value}} min“, „KEIN TISCH“, „KEIN PAGER“, „ABBRUCH“, „ÜBERSPRINGEN“, „Kombinieren“, „Bestellung leeren“), der Schrittkopf der
+Abschlusskette und die Kachel-Art („Tisch“, „Pager“) aus `ORDER_DIALOG` (`STEP_*`, `SELECT_*`, `BUTTON_*`, `CLOSING_STEP_*`).
+
+- Die Komponente übersetzt mit `#t(key, params)` (`TranslateService.instant`) **beim Aufbau der Ebene**. Ein Sprachwechsel bei offener Kasse
+  ist nicht vorgesehen, die Ebene bleibt bis zum nächsten Aufbau in der alten Sprache.
+- Die früheren Instanzfelder `_combineName`, `_deleteOrderName`, `_skipSauceName` und Verwandte sind Getter, damit sie nicht bei der Konstruktion
+  festliegen.
+- `closingStepViews()` aus `closing-flow.ts` bekommt die Beschriftungen als Parameter und bleibt frei von festen Texten.
+- Die `_id` der Tasten (`productionTimeImmediate`, `noTables`, `… min`) sind Daten und bleiben.
+
+### Specs
+
+- `pos-i18n.testing.ts` im Bestelldialog liefert einen `TranslateService`-Stub, der die echten Sprachdateien liest (`posTranslateStub('de' | 'en' | 'tr')`).
+  Der frühere Stub gab den Schlüssel zurück und hätte jede Spec mit deutschem Wortlaut gebrochen. Mit `de` beweisen die unveränderten Asserts, dass der
+  deutsche Text wortgleich blieb. Fehlt ein Schlüssel, liefert der Stub ihn zurück, **ohne** Rückfall auf Deutsch.
+- `order-dialog.component.spec.ts` („Funktionsleiste in der Gerätesprache“) baut die Ebenen auf `en` und `tr` auf und verbietet die deutschen Texte.
+- `order-dialog-texte.spec.ts` liest den Quelltext: Kein `_functionBlockLabel`, `blockLabel`, `kindLabel`, `name:` oder Namens-Getter bekommt ein
+  Literal mit Buchstaben.
+
 ## Noch nicht übersetzt
 
-Laufzeittexte in `order-dialog.component.ts` (Funktionsblock-Kacheln, Hinweisleiste über `setInfoBoxText`, Tasten wie
-„Sofort“, „KEIN TISCH“, „ABBRUCH“), über 40 Stellen. Bon und Küchenbon gehören nicht dazu. Die Mengenschreibweise „×“
+Hinweisleiste über `setInfoBoxText` und die Texte der Hilfen `extraNotModifierMessage`, `line-discount.ts` und `promo-code.ts` ([core#1598](https://github.com/panary/panary-core/issues/1598), PR 2),
+dazu Bestätigungsdialoge, Undo-Meldungen, Firmenkunden-Hinweise und die Numpad-Anzeige (PR 3). Bon und Küchenbon gehören nicht dazu. Die Mengenschreibweise „×“
 gegenüber „x“ ist eine eigene Entscheidung (core#1257, `amount-prefix.ts`).

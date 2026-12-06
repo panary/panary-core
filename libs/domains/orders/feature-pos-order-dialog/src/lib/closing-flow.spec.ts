@@ -28,9 +28,10 @@ describe('closingSteps — Folge der Abschlusskette (core#1069)', () => {
 
 describe('closingStepViews — Zustand je Schritt (core#1069)', () => {
   const steps = closingSteps({ showPagers: true, showTables: true, takeOut: true })
+  const labels = { pager: 'Pager', table: 'Tisch', time: 'Zeit' }
 
   it('markiert erledigt, aktuell und offen und zeigt den gewählten Pager', () => {
-    expect(closingStepViews(steps, 'table', { pager: 7 })).toEqual([
+    expect(closingStepViews(steps, 'table', { pager: 7 }, labels)).toEqual([
       { key: 'pager', label: 'Pager', state: 'done', value: 'Pager 7' },
       { key: 'table', label: 'Tisch', state: 'current', value: null },
       { key: 'time', label: 'Zeit', state: 'next', value: null },
@@ -38,7 +39,7 @@ describe('closingStepViews — Zustand je Schritt (core#1069)', () => {
   })
 
   it('meldet einen übersprungenen Schritt ohne Wert', () => {
-    const views = closingStepViews(steps, 'time', { pager: null, table: undefined })
+    const views = closingStepViews(steps, 'time', { pager: null, table: undefined }, labels)
     expect(views.map(v => [v.state, v.value])).toEqual([
       ['done', null],
       ['done', null],
@@ -47,10 +48,10 @@ describe('closingStepViews — Zustand je Schritt (core#1069)', () => {
   })
 
   it('nennt den gewählten Tisch', () => {
-    expect(closingStepViews(steps, 'time', { pager: 3, table: '12' })[1].value).toBe('Tisch 12')
+    expect(closingStepViews(steps, 'time', { pager: 3, table: '12' }, labels)[1].value).toBe('Tisch 12')
   })
 
   it('zeigt nichts außerhalb der Kette', () => {
-    expect(closingStepViews(steps, null, {})).toEqual([])
+    expect(closingStepViews(steps, null, {}, labels)).toEqual([])
   })
 })

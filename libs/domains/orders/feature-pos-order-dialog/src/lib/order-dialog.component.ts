@@ -236,6 +236,11 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly locationService: LocationService = inject(LocationService)
   protected readonly authService: AuthService = inject(AuthService)
   protected readonly translateService: TranslateService = inject(TranslateService)
+
+  /** Text aus `ORDER_DIALOG` in der Sprache des Geräts; wird beim Aufbau einer Ebene gelesen (core#1598). */
+  #t(key: string, params?: Record<string, unknown>): string {
+    return this.translateService.instant(`ORDER_DIALOG.${key}`, params)
+  }
   protected readonly userService: UserService = inject(UserService)
   readonly #posHandedness = inject(PosHandednessService)
   readonly #deviceOrderChannel = inject(DeviceOrderChannelService)
@@ -443,20 +448,32 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   })
 
   private _combineAllId = 'combineAllArticles'
-  private _combineAllName = 'Alle Artikel kombinieren'
+  private get _combineAllName() {
+    return this.#t('BUTTON_COMBINE_ALL')
+  }
   private _combineId = 'combineArticles'
-  private _combineName = 'Kombinieren'
+  private get _combineName() {
+    return this.#t('BUTTON_COMBINE')
+  }
   private _combiTopic: UUID = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxx02'
   private _deleteCustomerId = 'deleteCustomer'
-  private _deleteCustomerName = 'Kunde löschen?'
+  private get _deleteCustomerName() {
+    return this.#t('BUTTON_DELETE_CUSTOMER')
+  }
   private _deleteOrderId = 'deleteOrder'
-  private _deleteOrderName = 'Bestellung leeren'
+  private get _deleteOrderName() {
+    return this.#t('BUTTON_CLEAR_ORDER')
+  }
   private _extraTopic = 'Extras'
   private _productionTimeTopic: UUID = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxx03'
   private _skipSauceId = 'skipSauce'
-  private _skipSauceName = 'ÜBERSPRINGEN'
+  private get _skipSauceName() {
+    return this.#t('BUTTON_SKIP')
+  }
   private _skipSuccessorId = 'skipSuccessor'
-  private _skipSuccessorName = 'ÜBERSPRINGEN'
+  private get _skipSuccessorName() {
+    return this.#t('BUTTON_SKIP')
+  }
   private _tableTopic: UUID = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxx04'
   private _numpadNumber: number | undefined = undefined
   private _numpadValue = ''
@@ -552,13 +569,23 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Schrittkopf der Abschlusskette (core#1069); leer außerhalb von Pager, Tisch und Fertigungszeit. */
   get closingStepViews(): ClosingStepView[] {
+    if (!this.#closingStep) return []
     const steps = closingSteps({
       showPagers: !!this.locationService.showPagers,
       showTables: !!this.locationService.showTables,
       takeOut: this._dineLocation === DineLocation.TAKE_OUT,
       tablePreset: !!this.reorder(),
     })
-    return closingStepViews(steps, this.#closingStep, { pager: this._pager, table: this._table })
+    return closingStepViews(
+      steps,
+      this.#closingStep,
+      { pager: this._pager, table: this._table },
+      {
+        pager: this.#t('CLOSING_STEP_PAGER'),
+        table: this.#t('CLOSING_STEP_TABLE'),
+        time: this.#t('CLOSING_STEP_TIME'),
+      },
+    )
   }
 
   /**
@@ -1193,7 +1220,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       locationId: this.userService.currentUser()?.activeLocationId || '',
       tenantId: this.authService.tenantId()?.toString() || '',
       index: 0,
-      name: 'Sofort',
+      name: this.#t('BUTTON_IMMEDIATE'),
       isFunctionButton: true,
       productionTime: 0,
       variant: 'confirm',
@@ -1203,7 +1230,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         void this.placeOrder()
       },
     })
-    this._functionBlockLabel = 'Fertigungszeit'
+    this._functionBlockLabel = this.#t('STEP_PRODUCTION_TIME')
     this.#closingStep = 'time'
 
     this._productionTimes.forEach((value, index) => {
@@ -1213,7 +1240,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         locationId: this.userService.currentUser()?.activeLocationId || '',
         tenantId: this.authService.tenantId()?.toString() || '',
         index: index,
-        name: value.toString() + ' min',
+        name: this.#t('BUTTON_MINUTES', { value }),
         productGroupExternalId: this._productionTimeTopic,
         productionTime: value,
         isFunctionButton: true,
@@ -1321,7 +1348,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.setInfoBoxText('Auf welchem Tisch befindet sich die Bestellung?')
     }
-    this._functionBlockLabel = 'Tisch auswählen'
+    this._functionBlockLabel = this.#t('SELECT_TABLE')
     this.#closingStep = 'table'
     this._functionButtons.push({
       _id: 'noTables',
@@ -1329,7 +1356,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       locationId: this.userService.currentUser()?.activeLocationId || '',
       tenantId: this.authService.tenantId()?.toString() || '',
       index: 1,
-      name: 'KEIN TISCH',
+      name: this.#t('BUTTON_NO_TABLE'),
       isFunctionButton: true,
       variant: 'skip',
       iconName: 'arrow-right',
@@ -1346,7 +1373,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         tenantId: this.authService.tenantId()?.toString() || '',
         index: index,
         iconName: 'table',
-        kindLabel: 'Tisch',
+        kindLabel: this.#t('CLOSING_STEP_TABLE'),
         name: table,
         productGroupExternalId: this._tableTopic,
         table: table,
@@ -1372,7 +1399,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.setInfoBoxText('Welche Pager-Nummer hat der Tisch?')
     }
-    this._functionBlockLabel = 'Pager auswählen'
+    this._functionBlockLabel = this.#t('SELECT_PAGER')
     this.#closingStep = 'pager'
     this._functionButtons.push({
       _id: 'noPagers',
@@ -1380,7 +1407,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       locationId: this.userService.currentUser()?.activeLocationId || '',
       tenantId: this.authService.tenantId()?.toString() || '',
       index: 1,
-      name: 'KEIN PAGER',
+      name: this.#t('BUTTON_NO_PAGER'),
       isFunctionButton: true,
       variant: 'skip',
       iconName: 'arrow-right',
@@ -1398,7 +1425,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         tenantId: this.authService.tenantId()?.toString() || '',
         index: index,
         iconName: 'device-mobile',
-        kindLabel: 'Pager',
+        kindLabel: this.#t('CLOSING_STEP_PAGER'),
         name: pager.toString(),
         productGroupExternalId: this._tableTopic,
         table: pager.toString(),
@@ -1419,7 +1446,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     // was tut. „Kombination löschen" ist entfallen: Das erledigt der Mülleimer an der markierten
     // Kombination, und zwar mit Rückgängig.
     this.setInfoBoxText('Was möchten Sie tun?')
-    this._functionBlockLabel = 'Weitere Aktionen'
+    this._functionBlockLabel = this.#t('MORE_ACTIONS')
     this._functionButtons.push({
       _id: this._deleteOrderId,
       externalId: this.#functionButtonExternalId,
@@ -1507,7 +1534,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   setMenuSideDishButtons(sideDishElements: Array<UUID> | undefined = undefined): void {
     this.setMenuSlotButtons(sideDishElements, {
       infoText: 'Welche Beilage möchten Sie hinzufügen?',
-      blockLabel: 'Beilage auswählen',
+      blockLabel: this.#t('SELECT_SIDE_DISH'),
       flags: { isMenuSideDish: true, isMenuSubButton: true },
       onSelect: copy => {
         const parentButton = this.lastParentProduct()
@@ -1524,7 +1551,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   setMenuSauceButtons(ids: Array<UUID> | undefined = undefined) {
     this.setMenuSlotButtons(ids, {
       infoText: 'Welche Soße möchten Sie hinzufügen?',
-      blockLabel: 'Soße auswählen',
+      blockLabel: this.#t('SELECT_SAUCE'),
       flags: { isMenuSideDishSauce: true, isExtra: false, isMenuSubButton: true },
       onSelect: copy => this.setMenuSideDishSauce(copy),
       buildFunctionButtons: parentButton => [
@@ -1535,7 +1562,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
           externalId: this.#functionButtonExternalId,
           locationId: this.userService.currentUser()?.activeLocationId || '',
           tenantId: this.authService.tenantId()?.toString() || '',
-          name: 'ABBRUCH',
+          name: this.#t('BUTTON_ABORT'),
           index: -2,
           isFunctionButton: true,
           isExtra: false,
@@ -1582,7 +1609,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   setMenuDrinkButtons(ids: Array<UUID> | undefined = undefined) {
     this.setMenuSlotButtons(ids, {
       infoText: 'Welches Getränk möchten Sie hinzufügen?',
-      blockLabel: 'Getränk auswählen',
+      blockLabel: this.#t('SELECT_DRINK'),
       flags: { isMenuDrink: true, isMenuSubButton: true },
       onSelect: copy => {
         const parentButton = this.lastParentProduct()
@@ -2013,7 +2040,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     } else {
       this.setInfoBoxText('Welche Soße möchten Sie hinzufügen?')
     }
-    this._functionBlockLabel = 'Soße auswählen'
+    this._functionBlockLabel = this.#t('SELECT_SAUCE')
 
     const parentButton: ProductSchema | undefined = this.lastParentProduct()
     // ABBRUCH steigt hart aus der Schrittkette aus (keine Folge-Schritte),
@@ -2023,7 +2050,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       externalId: this.#functionButtonExternalId,
       locationId: this.userService.currentUser()?.activeLocationId || '',
       tenantId: this.authService.tenantId()?.toString() || '',
-      name: 'ABBRUCH',
+      name: this.#t('BUTTON_ABORT'),
       index: -2,
       isFunctionButton: true,
       isExtra: false,
@@ -2131,7 +2158,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.setInfoBoxText('Für die Kombination werden min. 2 Artikel benötigt.', 'red')
       return
     }
-    this._functionBlockLabel = 'Kombination'
+    this._functionBlockLabel = this.#t('BLOCK_COMBINATION')
     this._functionButtons.push({
       _id: this._combineId,
       externalId: this.#functionButtonExternalId,
@@ -2611,7 +2638,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       externalId: this.#functionButtonExternalId,
       locationId: this.userService.currentUser()?.activeLocationId || '',
       tenantId: this.authService.tenantId()?.toString() || '',
-      name: 'ABBRUCH',
+      name: this.#t('BUTTON_ABORT'),
       index: -3,
       isFunctionButton: true,
       variant: 'cancel',
@@ -2632,7 +2659,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         externalId: this.#functionButtonExternalId,
         locationId: this.userService.currentUser()?.activeLocationId || '',
         tenantId: this.authService.tenantId()?.toString() || '',
-        name: 'ÜBERSPRINGEN',
+        name: this.#t('BUTTON_SKIP'),
         index: -2,
         isFunctionButton: true,
         variant: 'skip',

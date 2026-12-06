@@ -1,5 +1,5 @@
 import type { AppliedDiscount } from '@panary/orders/domain'
-import type { CodeCheckResult } from '@panary/discounts/data-access'
+import type { CodeCheckResult, CodeResultReason } from '@panary/discounts/data-access'
 
 /**
  * Reine Logik der Rabattcode-Anwendung am POS — bewusst aus der Dialog-Komponente
@@ -17,6 +17,37 @@ export interface PromoCodeGateInput {
   isCloudDirect: boolean
   isStaffMealOrder: boolean
   hasManualDiscount: boolean
+}
+
+/**
+ * Schlüssel unter `ORDER_DIALOG` (ohne Präfix) für den Grund einer abgelehnten Code-Einlösung. Die Komponente übersetzt ihn;
+ * `codeResultMessage` aus dem Rabatt-Datenzugriff liefert dagegen festen deutschen Text (core#1598).
+ */
+export function codeResultReasonKey(reason: CodeResultReason): string {
+  switch (reason) {
+    case 'ok':
+      return 'CODE_REASON_OK'
+    case 'not_found':
+      return 'CODE_REASON_NOT_FOUND'
+    case 'deleted':
+      return 'CODE_REASON_DELETED'
+    case 'expired':
+      return 'CODE_REASON_EXPIRED'
+    case 'limit_reached':
+      return 'CODE_REASON_LIMIT_REACHED'
+    case 'wrong_customer':
+      return 'CODE_REASON_WRONG_CUSTOMER'
+    case 'discount_inactive':
+      return 'CODE_REASON_DISCOUNT_INACTIVE'
+    case 'not_paired':
+      return 'CODE_REASON_NOT_PAIRED'
+    case 'cloud_unreachable':
+      return 'CODE_REASON_CLOUD_UNREACHABLE'
+    case 'not_authorized':
+      return 'CODE_REASON_NOT_AUTHORIZED'
+    default:
+      return 'CODE_REASON_DEFAULT'
+  }
 }
 
 /**

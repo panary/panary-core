@@ -43,7 +43,7 @@ import {
   LINE_DISCOUNT_BLOCKED_NO_SELECTION,
   LINE_DISCOUNT_BLOCKED_STAFF_MEAL,
 } from './line-discount'
-import { OrderDialogComponent, ORDER_PLACED_MESSAGE } from './order-dialog.component'
+import { OrderDialogComponent } from './order-dialog.component'
 import { type PosLanguage, posInstant, posTranslateStub } from './pos-i18n.testing'
 import { PROMO_CODE_BLOCKED_CLOUD_DIRECT, PROMO_CODE_BLOCKED_MANUAL, PROMO_CODE_BLOCKED_STAFF_MEAL } from './promo-code'
 
@@ -137,6 +137,9 @@ const managedDiscount = (over: Partial<ManagedDiscount> = {}): ManagedDiscount =
  * (Legacy-Pfad in `BundleFlow.isBundleProduct`) — dort ist der Duplikat-Check
  * ausgesetzt, zwei Aufrufe ergeben also zwei Zeilen.
  */
+/** Die eine Meldung nach dem Abschicken (core#1087) im deutschen Wortlaut der Sprachdatei. */
+const ORDER_PLACED_MESSAGE = posInstant('de', 'ORDER_DIALOG.ORDER_PLACED')
+
 const product = (id: string, over: Partial<ProductSchema> = {}): ProductSchema =>
   ({
     _id: id,
@@ -5512,4 +5515,199 @@ describe('OrderDialog — Infobox in der Gerätesprache (core#1598)', () => {
     expect(t('de', 'INFO_CHANNEL_POS')).toBe('Kanal: Kasse (vor Ort)')
     expect(t('de', 'INFO_LINES_DETACHED', { count: 2, name: 'Pizza' })).toBe('2× Pizza aus der Kombination gelöst')
   })
+})
+
+// core#1598 Schritt 3: Meldungen auf der globalen Ebene, Rückfragen, Kundenhinweise und Numpad-Anzeige in der Gerätesprache.
+describe('OrderDialog — Meldungen und Rückfragen in der Gerätesprache (core#1598)', () => {
+  const t = (lang: PosLanguage, key: string, params?: Record<string, unknown>) =>
+    posInstant(lang, `ORDER_DIALOG.${key}`, params)
+
+  const cashier = { operationMode: 'pos-cashier' }
+
+  /** Ein Fall: Auslöser, danach die erwarteten Texte der Sprache. `actual` liest, was der Nutzer sieht. */
+  interface Case {
+    name: string
+    key: string
+    params?: Record<string, unknown>
+    actual: (lang: PosLanguage) => unknown | Promise<unknown>
+  }
+
+  const cases: Case[] = [
+    {
+      name: 'Mengen-Änderung samt „Rückgängig“',
+      key: 'UNDO_QUANTITY',
+      params: { amount: 2, name: 'Artikel p-1' },
+      actual: lang => {
+        const { component, notices } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        component.selectProduct(0)
+        component.increaseSelectedQuantity()
+        expect(notices[0].action).toBe(t(lang, 'UNDO_LABEL'))
+        return notices[0].message
+      },
+    },
+    {
+      name: 'Mengen-Änderung einer ganzen Kombination',
+      key: 'UNDO_QUANTITY_COMBINATION',
+      params: { items: '2× Artikel p-1, 2× Artikel p-2' },
+      actual: lang => {
+        const { component, notices } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        component.increaseLineItem(product('p-2'))
+        component.combineAllArticles()
+        component.toggleCombinationSelection(0)
+        component.increaseSelectedQuantity()
+        return notices[notices.length - 1].message
+      },
+    },
+    {
+      name: 'Löschen einer Zeile',
+      key: 'UNDO_DELETED',
+      params: { amount: 1, name: 'Artikel p-1' },
+      actual: lang => {
+        const { component, notices } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        component.selectProduct(0)
+        component.deleteSelection()
+        return notices[0].message
+      },
+    },
+    {
+      name: 'Löschen einer Kombination',
+      key: 'UNDO_COMBINATION_DELETED',
+      actual: lang => {
+        const { component, notices } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        component.increaseLineItem(product('p-2'))
+        component.combineAllArticles()
+        component.toggleCombinationSelection(0)
+        component.deleteSelection()
+        return notices[notices.length - 1].message
+      },
+    },
+    {
+      name: 'gesperrter Mandant',
+      key: 'TENANT_SUSPENDED',
+      actual: async lang => {
+        const { component, notices, suspended } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        suspended.set(true)
+        await component.placeOrder()
+        return notices[0].message
+      },
+    },
+    {
+      name: 'abgeschickte Bestellung',
+      key: 'ORDER_PLACED',
+      actual: async lang => {
+        const { component, notices } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        await component.placeOrder()
+        return notices[notices.length - 1].message
+      },
+    },
+    {
+      name: 'nicht eingelöster Rabattcode samt Grund',
+      key: 'CODE_NOT_REDEEMED',
+      params: { reason: '__EXPIRED__' },
+      actual: async lang => {
+        const { component, notices } = setup({ language: lang, redeemResult: { ok: false, reason: 'expired' } })
+        component.increaseLineItem(product('p-1'))
+        component.appliedCodeDiscount.set({ ok: true, code: 'ALT' })
+        await component.placeOrder()
+        return notices.find(n => n.sticky)?.message
+      },
+    },
+    {
+      name: 'verweigerte Kassen-Freigabe',
+      key: 'PAYMENT_CASH_SESSION_DECLINED',
+      actual: async lang => {
+        const { component, notices } = setup({ language: lang, ...cashier, payCashResult: 'cash-session-declined' })
+        component.increaseLineItem(product('p-1'))
+        await component.placeOrder()
+        await component.onCollect()
+        return notices[notices.length - 1].message
+      },
+    },
+    {
+      name: 'fehlender Standort',
+      key: 'BLOCKING_NO_LOCATION',
+      actual: lang => setup({ language: lang, activeLocation: () => undefined }).component.blockingReason(),
+    },
+    {
+      name: 'doppelt vergebene Artikelnummer in der Numpad-Anzeige',
+      key: 'NUMPAD_AMBIGUOUS',
+      actual: lang => {
+        const { component } = setup({ language: lang })
+        const withIndex = (id: string) =>
+          product(id, { name: `Artikel ${id}`, ui: { index: 3, showOptionsAuto: false } } as never)
+        const catalog = [withIndex('cola'), withIndex('fanta')]
+        component['productService'].findProductsByIndex = (index: number) => catalog.filter(p => p.ui?.index === index)
+        component['concatProductSearch'](3)
+        return component.numpadValue
+      },
+    },
+    {
+      name: 'Hinweis beim Laden der Firmenkunden',
+      key: 'CUSTOMER_NOTICE_LOADING',
+      actual: lang => {
+        const { component } = setup({ language: lang, corporateCustomers: { data: [], total: 0 } })
+        component.setCustomerSubButtons()
+        return component.customerNotice
+      },
+    },
+    {
+      name: 'Hinweis ohne Firmenkunden',
+      key: 'CUSTOMER_NOTICE_NONE',
+      actual: async lang => {
+        const { component } = setup({ language: lang, corporateCustomers: { data: [], total: 0 } })
+        component.setCustomerSubButtons()
+        await vi.waitFor(() => expect(component.customerNotice).not.toBe(t(lang, 'CUSTOMER_NOTICE_LOADING')))
+        return component.customerNotice
+      },
+    },
+  ]
+
+  for (const lang of ['en', 'tr'] as const) {
+    describe(lang, () => {
+      for (const { name, key, params, actual } of cases) {
+        it(`zeigt ${name} in der Sprache`, async () => {
+          const resolved = params?.['reason'] === '__EXPIRED__' ? { reason: t(lang, 'CODE_REASON_EXPIRED') } : params
+          const german = params?.['reason'] === '__EXPIRED__' ? { reason: t('de', 'CODE_REASON_EXPIRED') } : params
+          const expected = t(lang, key, resolved)
+          expect(await actual(lang)).toBe(expected)
+          // Der Wortlaut dieser Sprache unterscheidet sich vom deutschen, kein stiller Rückfall.
+          expect(expected).not.toBe(t('de', key, german))
+        })
+      }
+
+      it('fragt beim Verlassen in der Sprache nach', async () => {
+        const { component, openedDialogs, dialogResult } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        dialogResult.value = false
+        await component.leave()
+        expect(openedDialogs[0].data).toMatchObject({
+          title: t(lang, 'DISCARD_TITLE'),
+          message: t(lang, 'DISCARD_MESSAGE'),
+          confirmText: t(lang, 'DISCARD_CONFIRM'),
+          cancelText: t(lang, 'DISCARD_KEEP'),
+        })
+      })
+
+      it('fragt vor dem Leeren der Bestellung in der Sprache nach', () => {
+        const { component, openedDialogs, dialogResult } = setup({ language: lang })
+        component.increaseLineItem(product('p-1'))
+        dialogResult.value = false
+        component.setDeleteSubbuttons()
+        component.functionButtons.find((b: { _id?: string }) => b._id === 'deleteOrder').callback()
+        expect(openedDialogs[0].data).toMatchObject({
+          title: t(lang, 'CLEAR_TITLE'),
+          message: t(lang, 'CLEAR_MESSAGE'),
+          confirmText: t(lang, 'CLEAR_CONFIRM'),
+          cancelText: posInstant(lang, 'COMMON.CANCEL'),
+        })
+        expect(posInstant(lang, 'COMMON.CANCEL')).not.toBe(posInstant('de', 'COMMON.CANCEL'))
+      })
+    })
+  }
 })

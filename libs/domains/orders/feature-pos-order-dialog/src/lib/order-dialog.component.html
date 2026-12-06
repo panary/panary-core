@@ -149,7 +149,7 @@
       @if (customer) {
         <div class="text-sm my-2 p-3 bg-info-soft text-info-ink rounded-control mx-1">
           <p class="highlight">
-            Firmenkundenbestellung von <span class="font-bold">{{ customer.name1 }}</span>.
+            {{ 'ORDER_DIALOG.CORPORATE_ORDER_FROM' | translate }} <span class="font-bold">{{ customer.name1 }}</span>.
           </p>
         </div>
       }
@@ -157,7 +157,7 @@
       @if (currentUser && isStaffMealOrder) {
         <div class="text-sm my-2 p-3 bg-warn-soft text-warn-ink rounded-control mx-1">
           <p class="highlight">
-            Personalessen von
+            {{ 'ORDER_DIALOG.STAFF_MEAL_FROM' | translate }}
             <span class="font-bold">{{ currentUser.firstName }} {{ currentUser.lastName }} </span>.
           </p>
         </div>
@@ -243,7 +243,7 @@
                               (row.role === 'side'
                                 ? ('ORDER_DIALOG.SIDE_DISH' | translate)
                                 : ('ORDER_DIALOG.DRINK' | translate))
-                          }}: {{ row.name || 'ohne' }}</span
+                          }}: {{ row.name || ('ORDER_DIALOG.STEP_SKIPPED' | translate) }}</span
                         >
                         @if (row.surcharge > 0) {
                           <span>+ {{ row.surcharge | eur }}</span>
@@ -325,7 +325,7 @@
                       type="button"
                       class="w-5 h-5 rounded flex items-center justify-center text-amber-600 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 active:scale-90 transition-all"
                       (click)="clearLineDiscount(lineItem._id, $event)"
-                      aria-label="Positionsrabatt entfernen"
+                      [attr.aria-label]="'ORDER_DIALOG.ARIA_REMOVE_LINE_DISCOUNT' | translate"
                     >
                       <lib-icon name="x" class="!text-[0.875rem]" />
                     </button>
@@ -359,7 +359,7 @@
                               (row.role === 'side'
                                 ? ('ORDER_DIALOG.SIDE_DISH' | translate)
                                 : ('ORDER_DIALOG.DRINK' | translate))
-                          }}: {{ row.name || 'ohne' }}</span
+                          }}: {{ row.name || ('ORDER_DIALOG.STEP_SKIPPED' | translate) }}</span
                         >
                         @if (row.surcharge > 0) {
                           <span>+{{ row.surcharge | eur }}</span>
@@ -433,7 +433,7 @@
             <button
               type="button"
               (click)="clearCodeDiscount()"
-              aria-label="Rabattcode entfernen"
+              [attr.aria-label]="'ORDER_DIALOG.ARIA_REMOVE_PROMO_CODE' | translate"
               class="w-7 h-7 rounded-lg flex items-center justify-center text-ink-faint hover:bg-line-soft active:scale-95"
             >
               <lib-icon name="x" class="text-[1rem]" />
@@ -612,7 +612,7 @@
                   class="pnry-hover px-3 h-8 rounded-full bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400 text-xs font-bold"
                   (click)="resetCharacterFilter()"
                 >
-                  Reset
+                  {{ 'ORDER_DIALOG.CUSTOMER_FILTER_RESET' | translate }}
                 </button>
               </div>
               <div class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2 mt-2 max-h-48 overflow-y-auto">
@@ -625,9 +625,9 @@
                     {{ customer.name1 }}
                   </button>
                 } @empty {
-                  <span class="col-span-full py-3 text-center text-xs text-ink-muted"
-                    >Keine Firmenkunden mit diesem Buchstaben</span
-                  >
+                  <span class="col-span-full py-3 text-center text-xs text-ink-muted">{{
+                    'ORDER_DIALOG.CUSTOMER_NONE_FOR_CHARACTER' | translate
+                  }}</span>
                 }
               </div>
               <div class="flex items-center justify-center gap-2 mt-2">
@@ -635,17 +635,19 @@
                   type="button"
                   class="pnry-hover w-8 h-8 rounded-lg bg-line-soft text-ink-muted dark:text-ink flex items-center justify-center text-sm font-bold transition-colors disabled:opacity-40"
                   [disabled]="customerPage === 0"
-                  aria-label="Vorherige Seite"
+                  [attr.aria-label]="'ORDER_DIALOG.ARIA_PREVIOUS_PAGE' | translate"
                   (click)="changeCustomerPage(-1)"
                 >
                   ←
                 </button>
-                <span class="text-xs text-ink-muted">Seite {{ customerPage + 1 }} / {{ customerPageCount }}</span>
+                <span class="text-xs text-ink-muted">{{
+                  'ORDER_DIALOG.PAGE_OF' | translate: { page: customerPage + 1, count: customerPageCount }
+                }}</span>
                 <button
                   type="button"
                   class="pnry-hover w-8 h-8 rounded-lg bg-line-soft text-ink-muted dark:text-ink flex items-center justify-center text-sm font-bold transition-colors disabled:opacity-40"
                   [disabled]="customerPage >= customerPageCount - 1"
-                  aria-label="Nächste Seite"
+                  [attr.aria-label]="'ORDER_DIALOG.ARIA_NEXT_PAGE' | translate"
                   (click)="changeCustomerPage(1)"
                 >
                   →
@@ -774,7 +776,7 @@
             (finished)="onCustomizeFinished()"
             (cancelled)="onCustomizeCancelled()"
             (showAllModifiers)="onCustomizeShowAllModifiers()"
-            [releaseLabel]="releaseLabel()"
+            [releaseCount]="releaseCount()"
             (released)="releaseFromCombination()"
           />
         </div>
@@ -797,7 +799,7 @@
           : 'bg-pos-key border-pos-key-line text-ink'
       "
       (click)="openDiscountPicker()"
-      aria-label="Rabatt wählen"
+      [attr.aria-label]="'ORDER_DIALOG.ARIA_CHOOSE_DISCOUNT' | translate"
     >
       <lib-icon name="tag" style="font-size: 1.25rem" />
       {{ 'ORDER_DIALOG.DISCOUNT' | translate }}
@@ -807,17 +809,17 @@
       type="button"
       class="pnry-touch h-14 w-[4.5rem] shrink-0 rounded-control border flex flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold active:scale-[0.97] transition-transform bg-accent-soft border-accent-line text-accent-ink"
       (click)="setCombiSubButtons()"
-      aria-label="Kombination"
+      [attr.aria-label]="'ORDER_DIALOG.COMBINE' | translate"
     >
       <lib-icon name="arrows-merge" style="font-size: 1.25rem" />
-      Kombination
+      {{ 'ORDER_DIALOG.COMBINE' | translate }}
     </button>
     <!-- „Optionen" sammelt die frühere Spalte 2, Personalessen, Firmenkunde und den Rabattcode (core#829, core#908). -->
     <button
       type="button"
       class="pnry-touch h-14 w-[4.5rem] shrink-0 rounded-control border bg-pos-key border-pos-key-line text-ink flex flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold active:scale-[0.97] transition-transform"
       [matMenuTriggerFor]="optionen"
-      aria-label="Optionen"
+      [attr.aria-label]="'ORDER_DIALOG.OPTIONS' | translate"
     >
       <lib-icon name="dots-three" style="font-size: 1.25rem" />
       {{ 'ORDER_DIALOG.OPTIONS' | translate }}
@@ -828,7 +830,7 @@
         mat-menu-item
         (click)="openLineDiscountPicker()"
         [disabled]="!canApplyLineDiscount()"
-        aria-label="Rabatt auf markierte Position"
+        [attr.aria-label]="'ORDER_DIALOG.ARIA_LINE_DISCOUNT_SELECTED' | translate"
       >
         <lib-icon name="percent" class="mr-3" style="font-size: 1.25rem" />
         {{ 'ORDER_DIALOG.LINE_DISCOUNT' | translate }}
@@ -845,7 +847,11 @@
         {{ (isStandaloneMode() ? 'ORDER_DIALOG.ENTERPRISE_ONLY' : 'ORDER_DIALOG.CORPORATE_CUSTOMER') | translate }}
       </button>
       <!-- Ein geprüfter Code steht über dem Kartenende und hier am Eintrag — eingelöst wird er erst beim Abschluss. -->
-      <button mat-menu-item (click)="openPromoCodeDialog()" aria-label="Rabattcode eingeben">
+      <button
+        mat-menu-item
+        (click)="openPromoCodeDialog()"
+        [attr.aria-label]="'ORDER_DIALOG.ARIA_ENTER_PROMO_CODE' | translate"
+      >
         <lib-icon name="ticket" class="mr-3" style="font-size: 1.25rem" />
         {{ 'ORDER_DIALOG.PROMO_CODE' | translate }}
         @if (appliedCodeDiscount(); as cd) {
@@ -1015,13 +1021,13 @@
         @if (isRemovedIngredient(extra)) {
           <span
             class="bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 text-[0.5625rem] font-bold px-1.5 py-0.5 rounded uppercase leading-none"
-            >ohne</span
+            >{{ 'ORDER_DIALOG.WITHOUT' | translate }}</span
           >
           <span class="line-through text-ink-faint">{{ removedIngredientName(extra) }}</span>
         } @else if (extra.amount < 0) {
-          <span class="bg-shell text-white text-[0.5625rem] font-bold px-1.5 py-0.5 rounded uppercase leading-none"
-            >ohne</span
-          >
+          <span class="bg-shell text-white text-[0.5625rem] font-bold px-1.5 py-0.5 rounded uppercase leading-none">{{
+            'ORDER_DIALOG.WITHOUT' | translate
+          }}</span>
         } @else {
           @let qty = modifierQty(line, extra);
           @if (qty.perUnit) {
@@ -1066,7 +1072,9 @@
     >
       @if (isRemovedIngredient(extra)) {
         <span>
-          <span class="italic font-semibold text-red-600 dark:text-red-400">ohne</span>
+          <span class="italic font-semibold text-red-600 dark:text-red-400">{{
+            'ORDER_DIALOG.WITHOUT' | translate
+          }}</span>
           <span class="line-through">{{ removedIngredientName(extra) }}</span>
         </span>
       } @else {
@@ -1081,7 +1089,7 @@
             {{ comboQty.amount }}x
           }
           @if (extra.amount < 0) {
-            <span class="italic text-ink-faint">ohne</span>
+            <span class="italic text-ink-faint">{{ 'ORDER_DIALOG.WITHOUT' | translate }}</span>
           }
           {{ extra.name }}
         </span>
@@ -1184,7 +1192,9 @@
             name="fork-knife"
             class="mb-1.5 text-ink-faint group-hover:text-ink transition-colors text-[2rem]"
           />
-          <span class="text-sm font-semibold text-ink-muted dark:text-ink group-hover:text-ink">Im Haus</span>
+          <span class="text-sm font-semibold text-ink-muted dark:text-ink group-hover:text-ink">{{
+            'ORDER_DIALOG.DINE_INSIDE' | translate
+          }}</span>
         </button>
 
         <button
@@ -1195,7 +1205,9 @@
             name="shopping-bag"
             class="mb-1.5 text-ink-faint group-hover:text-ink transition-colors text-[2rem]"
           />
-          <span class="text-sm font-semibold text-ink-muted dark:text-ink group-hover:text-ink">Außer Haus</span>
+          <span class="text-sm font-semibold text-ink-muted dark:text-ink group-hover:text-ink">{{
+            'ORDER_DIALOG.DINE_OUTSIDE' | translate
+          }}</span>
         </button>
 
         <button

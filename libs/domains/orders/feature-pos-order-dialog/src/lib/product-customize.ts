@@ -19,6 +19,7 @@ export const REMOVED_INGREDIENT_PREFIX = 'Ohne '
  * Optionsgruppe des Produkts stehen. Ersetzt das frühere Extras-Raster mit ABBRUCH-Taste.
  */
 export const ALL_MODIFIERS_GROUP_ID = 'all-modifiers'
+/** Nur der Rückfallname im Modell: Das Panel erkennt die Gruppe an der ID und zeigt die übersetzte Überschrift. */
 export const ALL_MODIFIERS_GROUP_NAME = 'Alle Extras'
 /** Thema der Extras ohne Optionsgruppe — wie `_extraTopic` im Bestelldialog. */
 export const EXTRA_TOPIC = 'Extras'
@@ -56,13 +57,24 @@ export interface CustomizeGroup {
   options: CustomizeOption[]
 }
 
+/**
+ * Ein Teil der Zusammenfassung im Kopf des Panels. Strukturiert statt als fertiger Text, damit das Panel die
+ * Wörter („ohne“, „2×“) in der Sprache des Geräts setzt (core#1585); Namen bleiben Katalogdaten.
+ */
+export interface CustomizeSummaryPart {
+  kind: 'removed' | 'extra'
+  name: string
+  /** Bei `removed` immer 1, bei `extra` die gebuchte Menge. */
+  amount: number
+}
+
 export interface CustomizeModel {
   name: string
   amount: number
   ingredients: CustomizeIngredient[]
   groups: CustomizeGroup[]
-  /** Kurzform der Anpassungen, z. B. „ohne Ketchup · 2× Käse". */
-  summary: string
+  /** Kurzform der Anpassungen in Anzeigereihenfolge, z. B. „ohne Ketchup · 2× Käse"; leer = nichts geändert. */
+  summary: CustomizeSummaryPart[]
   canFinish: boolean
   /** Ist die Gruppe „Alle Extras" eingeblendet? */
   showingAllModifiers: boolean
@@ -258,12 +270,14 @@ export function buildCustomizeModel(
     })
   }
 
-  const parts = [
-    ...ingredients.filter(ing => ing.removed).map(ing => `ohne ${ing.name}`),
+  const summary: CustomizeSummaryPart[] = [
+    ...ingredients
+      .filter(ing => ing.removed)
+      .map((ing): CustomizeSummaryPart => ({ kind: 'removed', name: ing.name, amount: 1 })),
     ...groups.flatMap(group =>
       group.options
         .filter(option => option.amount > 0)
-        .map(option => (option.amount > 1 ? `${option.amount}× ${option.name}` : option.name)),
+        .map((option): CustomizeSummaryPart => ({ kind: 'extra', name: option.name, amount: option.amount })),
     ),
   ]
 
@@ -272,7 +286,7 @@ export function buildCustomizeModel(
     amount: lineItem.amount,
     ingredients,
     groups,
-    summary: parts.join(' · '),
+    summary,
     canFinish: groups.every(group => group.missing === 0),
     showingAllModifiers: !!allModifiers,
     empty: ingredients.length === 0 && groups.length === 0,

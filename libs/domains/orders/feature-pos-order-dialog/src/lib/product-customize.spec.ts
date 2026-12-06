@@ -179,7 +179,7 @@ describe('buildCustomizeModel', () => {
       ['Ketchup', true],
       ['Rote Zwiebel', false],
     ])
-    expect(model.summary).toBe('ohne Ketchup')
+    expect(model.summary).toEqual([{ kind: 'removed', name: 'Ketchup', amount: 1 }])
   })
 
   it('zählt Optionen je Gruppe und sperrt Plus bei maxSelections', () => {
@@ -193,7 +193,10 @@ describe('buildCustomizeModel', () => {
 
     expect(model.groups).toHaveLength(1)
     expect(model.groups[0]).toEqual(expect.objectContaining({ selected: 2, maxSelections: 2, full: true, missing: 0 }))
-    expect(model.summary).toBe('Käse · Bacon')
+    expect(model.summary).toEqual([
+      { kind: 'extra', name: 'Käse', amount: 1 },
+      { kind: 'extra', name: 'Bacon', amount: 1 },
+    ])
   })
 
   it('maxSelections 0 heißt unbegrenzt', () => {
@@ -225,7 +228,7 @@ describe('buildCustomizeModel', () => {
     const item = line({ modifiers: [{ _id: 'cheese', name: 'Käse', amount: -1, price: 0.5 }] as never })
     const model = buildCustomizeModel(item, product({ optionGroups: [extrasGroup()] } as never), catalog)
     expect(model.groups[0].options.find(o => o.productId === 'cheese')?.amount).toBe(0)
-    expect(model.summary).toBe('')
+    expect(model.summary).toEqual([])
   })
 
   it('markiert Nicht-Modifier, statt sie stumm wegzulassen', () => {
@@ -260,7 +263,7 @@ describe('buildCustomizeModel — „Alle Extras" und Leerzustand (#1085)', () =
     const all = model.groups.find(g => g.id === ALL_MODIFIERS_GROUP_ID)
     expect(all?.options).toEqual([{ productId: 'bacon', name: 'Bacon', price: 1.5, amount: 2, isModifier: true }])
     expect(all?.maxSelections).toBeNull()
-    expect(model.summary).toBe('2× Bacon')
+    expect(model.summary).toEqual([{ kind: 'extra', name: 'Bacon', amount: 2 }])
     expect(model.showingAllModifiers).toBe(true)
   })
 

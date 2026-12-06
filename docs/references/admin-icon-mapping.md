@@ -19,7 +19,7 @@ sources:
 Der Core-Admin (`apps/admin-client`) zeigt Icons über `<app-icon name="…">`
 (`apps/admin-client/src/app/shared/icon/icon.ts`). Die Komponente zeichnet ein Inline-SVG aus der
 App-eigenen Registry `icons.generated.ts` daneben, die nur die benutzten Phosphor-Regular-Pfade enthält
-(34 Icons, kein Font, kein CDN). Größe folgt `font-size` (`1em`), Farbe folgt `currentColor`.
+(36 Icons, kein Font, kein CDN). Größe folgt `font-size` (`1em`), Farbe folgt `currentColor`.
 Die Material-Symbols-Schrift ist aus dem Admin entfernt.
 
 ## Warum eine eigene Registry statt `<lib-icon>`
@@ -45,6 +45,7 @@ Geteilte Komponenten aus Libs, die `<lib-icon>` nutzen (Cloud-Status-Banner aus
 
 | Material Symbols | Phosphor Regular | Anmerkung |
 |---|---|---|
+| `auto_awesome` | `sparkle` | Update-Hinweis |
 | `category` | `stack` | Warengruppen |
 | `check` | `check` |  |
 | `chevron_left` | `caret-left` |  |
@@ -71,6 +72,7 @@ Geteilte Komponenten aus Libs, die `<lib-icon>` nutzen (Cloud-Status-Banner aus
 | `person` | `user` |  |
 | `print` | `printer` |  |
 | `receipt_long` | `receipt` |  |
+| `refresh` | `arrow-clockwise` |  |
 | `restaurant` | `fork-knife` |  |
 | `schedule` | `clock` |  |
 | `store` | `storefront` |  |

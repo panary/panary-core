@@ -48,6 +48,24 @@ describe('UpdateBannerComponent', () => {
     expect(buttons).toHaveLength(2)
   })
 
+  it('ist eine deckend grüne Pille mit heller Schrift, Symbol und fester Breite (core#1603)', async () => {
+    const { banner, el } = await render(true)
+    const pill = banner() as HTMLElement
+    expect(['bg-accent-ink', 'text-white', 'dark:text-on-action'].map(c => pill.classList.contains(c))).toEqual([
+      true,
+      true,
+      true,
+    ])
+    // Durchscheinende Fläche und gedämpfte Schrift wären auf Grün unlesbar bzw. im Dark-Theme durchsichtig.
+    expect(Array.from(pill.classList).filter(c => /backdrop-blur|\/\d+$|text-ink-muted/.test(c))).toEqual([])
+    expect(el.querySelectorAll('app-icon')).toHaveLength(2)
+    const wrapper = pill.parentElement as HTMLElement
+    expect(['bottom-4', 'z-[1000]', 'w-[92vw]'].map(c => wrapper.classList.contains(c))).toEqual([true, true, true])
+    const [reload, later] = Array.from(el.querySelectorAll('button'))
+    expect(reload.querySelector('app-icon')).not.toBeNull()
+    expect(Array.from(later.classList).filter(c => c.startsWith('text-ink'))).toEqual([])
+  })
+
   it('„Neu laden“ ruft reload, „Später“ ruft dismiss', async () => {
     const { monitor, el } = await render(true)
     const [reload, later] = Array.from(el.querySelectorAll('button'))

@@ -48,22 +48,26 @@ describe('UpdateBannerComponent', () => {
     expect(buttons).toHaveLength(2)
   })
 
-  it('ist eine deckend grüne Pille mit heller Schrift, Symbol und fester Breite (core#1603)', async () => {
+  it('ist eine weiße Pille mit grünem Rand, dunkler Schrift und dunklem Knopf (core#1609)', async () => {
     const { banner, el } = await render(true)
     const pill = banner() as HTMLElement
-    expect(['bg-accent-ink', 'text-white', 'dark:text-on-action'].map(c => pill.classList.contains(c))).toEqual([
-      true,
-      true,
-      true,
-    ])
-    // Durchscheinende Fläche und gedämpfte Schrift wären auf Grün unlesbar bzw. im Dark-Theme durchsichtig.
-    expect(Array.from(pill.classList).filter(c => /backdrop-blur|\/\d+$|text-ink-muted/.test(c))).toEqual([])
-    expect(el.querySelectorAll('app-icon')).toHaveLength(2)
+    expect(
+      ['bg-surface-panel', 'border-2', 'border-accent-ink', 'text-ink'].map(c => pill.classList.contains(c)),
+    ).toEqual([true, true, true, true])
+    // Keine deckend grüne Fläche mehr, keine Theme-Sonderklassen, keine Deckkraft-Modifier auf Token-Farben.
+    expect(
+      Array.from(pill.classList).filter(c => /^bg-accent|^text-white|^dark:|backdrop-blur|\/\d+$/.test(c)),
+    ).toEqual([])
+    const icons = el.querySelectorAll('app-icon')
+    expect(icons).toHaveLength(2)
+    expect(icons[0].classList.contains('text-accent-ink')).toBe(true)
     const wrapper = pill.parentElement as HTMLElement
     expect(['bottom-4', 'z-[1000]', 'w-[92vw]'].map(c => wrapper.classList.contains(c))).toEqual([true, true, true])
     const [reload, later] = Array.from(el.querySelectorAll('button'))
     expect(reload.querySelector('app-icon')).not.toBeNull()
-    expect(Array.from(later.classList).filter(c => c.startsWith('text-ink'))).toEqual([])
+    expect(['bg-ink', 'text-surface-panel'].map(c => reload.classList.contains(c))).toEqual([true, true])
+    expect(Array.from(reload.classList).filter(c => /\/\d+$/.test(c))).toEqual([])
+    expect(later.classList.contains('text-ink-muted')).toBe(true)
   })
 
   it('„Neu laden“ ruft reload, „Später“ ruft dismiss', async () => {

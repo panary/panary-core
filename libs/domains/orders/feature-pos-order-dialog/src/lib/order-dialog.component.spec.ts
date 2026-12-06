@@ -5250,6 +5250,16 @@ describe('OrderDialog — Infobox in der Gerätesprache (core#1598)', () => {
       },
     },
     {
+      name: 'Soßen-Frage eines Menüs',
+      key: 'INFO_ADD_SAUCE',
+      run: lang => {
+        const component = withItem(lang)
+        component['_selectedProductIndex'] = 0
+        component.setMenuSauceButtons([])
+        return component
+      },
+    },
+    {
       name: 'Getränke-Frage eines Menüs',
       key: 'INFO_ADD_DRINK',
       run: lang => {

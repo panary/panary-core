@@ -38,8 +38,14 @@ import { ConnectionService, TenantSuspensionService } from '@panary/shared/data-
 import { DeviceConfigService } from '@panary/shared/data-access-config'
 
 import { KasseDraftRegistry } from './kasse-draft-registry'
+import {
+  LINE_DISCOUNT_BLOCKED_AMBIGUOUS,
+  LINE_DISCOUNT_BLOCKED_NO_SELECTION,
+  LINE_DISCOUNT_BLOCKED_STAFF_MEAL,
+} from './line-discount'
 import { OrderDialogComponent, ORDER_PLACED_MESSAGE } from './order-dialog.component'
 import { type PosLanguage, posInstant, posTranslateStub } from './pos-i18n.testing'
+import { PROMO_CODE_BLOCKED_CLOUD_DIRECT, PROMO_CODE_BLOCKED_MANUAL, PROMO_CODE_BLOCKED_STAFF_MEAL } from './promo-code'
 
 /**
  * Charakterisierungs-Specs der Rabatt- und Checkout-Verdrahtung (#231).
@@ -5289,6 +5295,56 @@ describe('OrderDialog — Infobox in der Gerätesprache (core#1598)', () => {
       },
     },
     {
+      name: 'Zeile verkleinern ohne markierte Zeile',
+      key: 'INFO_SELECT_ARTICLE_FIRST',
+      run: lang => {
+        const component = withItem(lang)
+        component.unselectProduct()
+        component.decreaseLineItem()
+        return component
+      },
+    },
+    {
+      name: 'Kombination auflösen ohne Kombinationen',
+      key: 'INFO_NO_COMBINATIONS',
+      run: lang => {
+        const component = withItem(lang)
+        component.decreaseCombination()
+        return component
+      },
+    },
+    {
+      name: 'Kombination auflösen ohne Auswahl',
+      key: 'INFO_SELECT_COMBINATION_FIRST',
+      run: lang => {
+        const component = withItem(lang)
+        component.increaseLineItem(product('p-2'))
+        component.combineAllArticles()
+        component['_selectedCombinationIndex'] = [null, null]
+        component.decreaseCombination()
+        return component
+      },
+    },
+    {
+      name: 'Kombinations-Ebene mit nur einer Zeile',
+      key: 'INFO_COMBINATION_MIN_TWO',
+      run: lang => {
+        const component = withItem(lang)
+        component.setCombiSubButtons()
+        return component
+      },
+    },
+    {
+      name: 'Rabattcode bei gewähltem Rabatt gesperrt (Sperrgrund des Helfers)',
+      key: 'INFO_PROMO_MANUAL_ACTIVE',
+      run: lang => {
+        const component = withItem(lang)
+        component.selectedManualDiscount.set(managedDiscount({ _id: 'disc-manual', name: 'Kulanz' }))
+        component.openPromoCodeDialog()
+        return component
+      },
+    },
+    {
       name: 'Kanal wechseln auf Telefon',
       key: 'INFO_CHANNEL_PHONE',
       run: lang => {
@@ -5435,6 +5491,20 @@ describe('OrderDialog — Infobox in der Gerätesprache (core#1598)', () => {
       })
     })
   }
+
+  it('löst jeden Sperrgrund der Helfer in allen drei Sprachen auf einen echten Text auf', () => {
+    const keys = [
+      LINE_DISCOUNT_BLOCKED_STAFF_MEAL,
+      LINE_DISCOUNT_BLOCKED_NO_SELECTION,
+      LINE_DISCOUNT_BLOCKED_AMBIGUOUS,
+      PROMO_CODE_BLOCKED_STAFF_MEAL,
+      PROMO_CODE_BLOCKED_MANUAL,
+      PROMO_CODE_BLOCKED_CLOUD_DIRECT,
+    ]
+    for (const lang of ['de', 'en', 'tr'] as const) {
+      for (const key of keys) expect(t(lang, key)).not.toBe(`ORDER_DIALOG.${key}`)
+    }
+  })
 
   it('hält in de den Wortlaut der Infobox wortgleich', () => {
     expect(t('de', 'INFO_IDLE')).toBe('Bitte wählen Sie eine Produktkategorie')

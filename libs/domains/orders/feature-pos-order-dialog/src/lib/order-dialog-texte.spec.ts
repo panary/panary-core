@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { posInstant } from './pos-i18n.testing'
 
 // core#1598: Der Bestelldialog baut Tasten und Überschriften im TypeScript. Ein festes deutsches Literal dort zeigt auch bei
 // Englisch und Türkisch deutschen Text. Der Quelltext-Test fängt jede Stelle, auch die, die ein Laufzeittest nicht erreicht.
@@ -51,6 +52,25 @@ describe('Bestelldialog — keine festen Beschriftungen im Quelltext (core#1598)
     expect(all).toHaveLength(6)
     for (const value of all) expect(value).toMatch(/^'INFO_[A-Z_]+'$/)
     expect(code('pos-button.model.ts')).not.toMatch(/ist kein Extra|Dieses Produkt/)
+  })
+
+  it('verwendet nur Schlüssel, die es in de, en und tr gibt (Tippfehler im Schlüssel zeigte den Schlüssel selbst)', () => {
+    const used = new Set<string>()
+    for (const file of [
+      'order-dialog.component.ts',
+      'closing-flow.ts',
+      'line-discount.ts',
+      'promo-code.ts',
+      'pos-button.model.ts',
+    ]) {
+      for (const m of code(file).matchAll(/(?:#t|translate)\(\s*'([A-Z][A-Z0-9_]+)'/g)) used.add(m[1])
+      for (const m of code(file).matchAll(/_BLOCKED_\w+\s*=\s*'([A-Z][A-Z0-9_]+)'/g)) used.add(m[1])
+    }
+    expect(used.size).toBeGreaterThan(50)
+    for (const lang of ['de', 'en', 'tr'] as const) {
+      const missing = [...used].filter(key => posInstant(lang, `ORDER_DIALOG.${key}`) === `ORDER_DIALOG.${key}`)
+      expect(missing).toEqual([])
+    }
   })
 
   it('erkennt ein festes Literal (Gegenprobe des Wächters)', () => {

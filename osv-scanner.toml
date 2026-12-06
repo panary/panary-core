@@ -48,8 +48,8 @@ id = "GHSA-qxr8-q827-836c"  # glob: ignore-Muster ohne braceExpandMax-Grenze (ME
 ignoreUntil = 2027-01-08
 reason = "Gleiche Lage wie GHSA-3g3m-2fjr-6pw4: Fix nur in Major 14 (14.0.6), betroffen ist allein glob 13.0.7 (@jest/reporters, jest-config, jest-runtime 30.5.2 unter @nx/jest); glob 10.5.0 liegt ausserhalb der Range. Ein Override ueber die Major-Grenze bricht die API der Jest-Konsumenten. Nur Dev-Abhaengigkeit (pnpm why glob --prod ist leer), nicht im Edge-Image; die ignore-Muster stammen aus der eigenen Test- und Build-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-01 (panary/panary-core#1545), Frist wie das Geschwister-Advisory; entfernen, sobald die Konsumenten glob >= 14.0.6 ziehen."
 
-# Entfernt am 2026-12-06: GHSA-ghv9-86vm-4v8m (cross-spawn) — Override `cross-spawn@7: ^7.1.0`, das Lockfile
-# loest nur noch 7.1.1 auf; Frist war der 2026-12-06 (panary/panary-core#1552).
+# Entfernt am 2026-12-06: GHSA-ghv9-86vm-4v8m (cross-spawn) — Overrides `cross-spawn@6: ^6.0.8` und
+# `cross-spawn@7: ^7.1.1`, das Lockfile loest nur noch 6.0.8 und 7.1.1 auf; Frist war der 2026-12-06 (panary/panary-core#1552).
 # Entfernt am 2026-11-24: GHSA-fc5q-39xc-vjpf (picomatch) — die Advisory ist seit dem 2026-11-19
 # zurueckgezogen ("not a security issue"), osv-scanner meldete den Eintrag als "unused ignore"
 # (panary/panary-core#1519).

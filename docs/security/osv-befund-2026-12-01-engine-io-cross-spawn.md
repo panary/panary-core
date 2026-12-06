@@ -1,14 +1,14 @@
 ---
 type: Report
-title: OSV-Befund 2026-12-01 — engine.io gehoben, cross-spawn und glob 13 befristet ignoriert
-description: Am 2026-12-01 kamen drei Advisories hinzu, die den Scan auf core rot gemacht hätten. engine.io 6.6.10 (GHSA-v775-f652-7rv6, HIGH, Prod-Pfad über socket.io) ist per Override auf ^6.6.12 gehoben (aufgelöst 6.6.13). cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, CRITICAL, nur Dev) ist bis 2026-12-06 ignoriert, weil der Fix 7.1.0 erst am 2026-12-05 die Karenz erfüllt. glob 13.0.7 (GHSA-qxr8-q827-836c, MEDIUM, nur Dev) ist wie das Geschwister-Advisory bis 2027-01-08 ignoriert.
+title: OSV-Befund 2026-12-01 — engine.io und cross-spawn gehoben, glob 13 befristet ignoriert
+description: Am 2026-12-01 kamen drei Advisories hinzu, die den Scan auf core rot gemacht hätten. engine.io 6.6.10 (GHSA-v775-f652-7rv6, HIGH, Prod-Pfad über socket.io) ist per Override auf ^6.6.12 gehoben (aufgelöst 6.6.13). cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, CRITICAL, nur Dev) war bis 2026-12-06 ignoriert, weil der Fix 7.1.0 erst am 2026-12-05 die Karenz erfüllt; behoben per Override am 2026-12-06 (Nachtrag, panary/panary-core#1552). glob 13.0.7 (GHSA-qxr8-q827-836c, MEDIUM, nur Dev) ist wie das Geschwister-Advisory bis 2027-01-08 ignoriert.
 tags: [security, supply-chain, dependencies]
 status: stable
 stale_after: 2027-01-08
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-01T12:00:00.000Z }
 ---
 
-# OSV-Befund 2026-12-01 — engine.io gehoben, cross-spawn und glob 13 befristet ignoriert
+# OSV-Befund 2026-12-01 — engine.io und cross-spawn gehoben, glob 13 befristet ignoriert
 
 ## Auslöser
 
@@ -33,7 +33,7 @@ Das Lockfile ändert sich über die engine.io-Zeilen hinaus: Die neue Auflösung
 `supports-color`-Peer-Suffixe an vielen Paketen. Fachlich ändert sich nur engine.io; dasselbe Muster zeigte der
 Pendant-Fix in panary/panary-cloud#2309.
 
-## cross-spawn (GHSA-ghv9-86vm-4v8m): befristet ignoriert bis 2026-12-06
+## cross-spawn (GHSA-ghv9-86vm-4v8m): befristet ignoriert bis 2026-12-06 (historisch, behoben am 2026-12-06)
 
 Der Fix 7.1.0 ist am 2026-11-28 18:48 UTC erschienen und erfüllt die Karenz am 2026-12-05. Ein Override darauf ließe
 jede vollständige Neuauflösung mit `ERR_PNPM_NO_MATURE_MATCHING_VERSION` scheitern.
@@ -55,10 +55,10 @@ Der Ignore ist entfernt, cross-spawn ist per Override gehoben. Zwei Abweichungen
 - **Fix-Version 7.1.1 statt 7.1.0.** GHSA-w3gc-668g-rf8f ist erst in 7.1.1 behoben (2026-11-28 23:09 UTC, reif seit
   2026-12-05); 7.1.2 (2026-11-29 03:57 UTC) erfüllt die Karenz erst am 2026-12-06 03:57 UTC.
 
-Overrides in `pnpm-workspace.yaml`: `cross-spawn@6: ^6.0.8` (aufgelöst 6.0.8, gleiche Major-Version, kein API-Bruch für `execa@1`)
+Overrides in `pnpm-workspace.yaml`: `cross-spawn@6: ^6.0.8` (aufgelöst 6.0.8, publiziert 2026-11-28 23:09 UTC, reif seit 2026-12-05; gleiche Major-Version, kein API-Bruch für `execa@1`)
 und `cross-spawn@7: ^7.1.1` (aufgelöst 7.1.1). Es gibt kein `minimumReleaseAgeExclude`; 6.0.9/6.0.10 werden am 2026-12-06 reif und
 werden vom Caret-Floor bei der nächsten Neuauflösung gezogen. Nach dem Eintrag: `node scripts/security-scan.mjs --mode=local
---max-severity=critical` meldet keinen cross-spawn-Fund und blockiert nicht mehr. Pendant: panary/panary-cloud#2308.
+--max-severity=critical` meldet keinen cross-spawn-Fund und blockiert nicht mehr. Die Auflösung hat `trustPolicy: no-downgrade` bestanden (`pnpm install --no-frozen-lockfile` löste beide Versionen neu auf, kein `ERR_PNPM_TRUST_DOWNGRADE`). Pendant: panary/panary-cloud#2308.
 
 ## glob 13.0.7 (GHSA-qxr8-q827-836c): befristet ignoriert bis 2027-01-08
 

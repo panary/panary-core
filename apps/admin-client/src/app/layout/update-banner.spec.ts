@@ -48,26 +48,31 @@ describe('UpdateBannerComponent', () => {
     expect(buttons).toHaveLength(2)
   })
 
-  it('ist eine weiße Pille mit grünem Rand, dunkler Schrift und dunklem Knopf (core#1609)', async () => {
+  it('ist eine weiße Pille mit grünem Rand und schwarzem Knopf, in beiden Themes gleich (core#1609)', async () => {
     const { banner, el } = await render(true)
     const pill = banner() as HTMLElement
-    expect(
-      ['bg-surface-panel', 'border-2', 'border-accent-ink', 'text-ink'].map(c => pill.classList.contains(c)),
-    ).toEqual([true, true, true, true])
-    // Keine deckend grüne Fläche mehr, keine Theme-Sonderklassen, keine Deckkraft-Modifier auf Token-Farben.
-    expect(
-      Array.from(pill.classList).filter(c => /^bg-accent|^text-white|^dark:|backdrop-blur|\/\d+$/.test(c)),
-    ).toEqual([])
+    expect(['bg-white', 'border-2', 'border-green-600', 'text-gray-900'].map(c => pill.classList.contains(c))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ])
+    // Pixelgleich mit cloud: Standardpalette statt Theme-Tokens, keine dark:-Varianten, keine Deckkraft-Modifier.
+    const alles = Array.from(el.querySelectorAll('[class]')).flatMap(n => Array.from(n.classList))
+    expect(alles.filter(c => /^dark:|accent|surface|^text-ink|^bg-ink|^(bg|text|border)-.*\/\d+$/.test(c))).toEqual([])
     const icons = el.querySelectorAll('app-icon')
     expect(icons).toHaveLength(2)
-    expect(icons[0].classList.contains('text-accent-ink')).toBe(true)
+    expect(icons[0].classList.contains('text-green-700')).toBe(true)
     const wrapper = pill.parentElement as HTMLElement
     expect(['bottom-4', 'z-[1000]', 'w-[92vw]'].map(c => wrapper.classList.contains(c))).toEqual([true, true, true])
     const [reload, later] = Array.from(el.querySelectorAll('button'))
     expect(reload.querySelector('app-icon')).not.toBeNull()
-    expect(['bg-ink', 'text-surface-panel'].map(c => reload.classList.contains(c))).toEqual([true, true])
-    expect(Array.from(reload.classList).filter(c => /\/\d+$/.test(c))).toEqual([])
-    expect(later.classList.contains('text-ink-muted')).toBe(true)
+    expect(['bg-gray-900', 'text-white', 'hover:bg-gray-800'].map(c => reload.classList.contains(c))).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect(later.classList.contains('text-gray-700')).toBe(true)
   })
 
   it('„Neu laden“ ruft reload, „Später“ ruft dismiss', async () => {

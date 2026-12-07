@@ -13,7 +13,8 @@ import { AdminIconComponent } from '../shared/icon/icon'
  * statt Theme-Tokens und ohne `dark:`: Gleiche Token-Namen liefern in core und cloud nicht dieselben Werte (cloud
  * weicht im Dark vom Paket ab, cloud#1436), die Standardpalette ist in beiden Repos unverändert. Die Pille bleibt
  * deshalb auch im Dark-Theme weiß, wie der weiße Toast im cloud-NotificationCenter. Kontrast: gray-900 auf Weiß
- * etwa 17:1, gray-700 etwa 10:1. Der Rand ist green-600 statt green-200, der verschwände auf hellem Grund.
+ * etwa 17:1, gray-700 etwa 10:1. Rand 1 px in green-200 und Text in normaler Stärke wie der Toast (core#1615, vorher
+ * 2 px green-600 und fett): Vom hellen Grund hebt die Pille vor allem `shadow-xl` ab, nicht der Rand.
  * Unter `sm` steht der Text oben, die Knöpfe darunter; die feste Breite verhindert, dass die Pille an `left-1/2`
  * auf die halbe Fensterbreite schrumpft.
  */
@@ -26,14 +27,14 @@ import { AdminIconComponent } from '../shared/icon/icon'
     @if (monitor.visible()) {
       <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[1000] w-[92vw] sm:w-max max-w-[min(92vw,40rem)]">
         <div
-          class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 rounded-xl border-2 border-green-600
+          class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 rounded-xl border border-green-200
                  bg-white px-4 py-3 text-gray-900 shadow-xl"
           role="status"
           aria-live="polite"
           data-testid="update-banner"
         >
           <app-icon name="sparkle" class="text-xl shrink-0 text-green-700" />
-          <p class="flex-1 min-w-0 basis-[calc(100%-2.5rem)] sm:basis-auto text-base font-semibold leading-snug">
+          <p class="flex-1 min-w-0 basis-[calc(100%-2.5rem)] sm:basis-auto text-base font-normal leading-snug">
             {{ 'UPDATE_BANNER.MESSAGE' | translate: { version: monitor.latestVersion() } }}
           </p>
           <button

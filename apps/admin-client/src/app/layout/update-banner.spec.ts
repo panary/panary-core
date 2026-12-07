@@ -48,15 +48,19 @@ describe('UpdateBannerComponent', () => {
     expect(buttons).toHaveLength(2)
   })
 
-  it('ist eine weiße Pille mit grünem Rand und schwarzem Knopf, in beiden Themes gleich (core#1609)', async () => {
+  it('ist eine weiße Pille mit dünnem grünem Rand und schwarzem Knopf, in beiden Themes gleich (core#1609, core#1615)', async () => {
     const { banner, el } = await render(true)
     const pill = banner() as HTMLElement
-    expect(['bg-white', 'border-2', 'border-green-600', 'text-gray-900'].map(c => pill.classList.contains(c))).toEqual([
+    expect(['bg-white', 'border', 'border-green-200', 'text-gray-900'].map(c => pill.classList.contains(c))).toEqual([
       true,
       true,
       true,
       true,
     ])
+    // Rand wie der Toast im cloud-NotificationCenter: 1 px in green-200, nicht mehr 2 px in green-600.
+    expect(['border-2', 'border-green-600'].map(c => pill.classList.contains(c))).toEqual([false, false])
+    const text = pill.querySelector('p') as HTMLElement
+    expect([text.classList.contains('font-normal'), text.classList.contains('font-semibold')]).toEqual([true, false])
     // Pixelgleich mit cloud: Standardpalette statt Theme-Tokens, keine dark:-Varianten, keine Deckkraft-Modifier.
     const alles = Array.from(el.querySelectorAll('[class]')).flatMap(n => Array.from(n.classList))
     expect(alles.filter(c => /^dark:|accent|surface|^text-ink|^bg-ink|^(bg|text|border)-.*\/\d+$/.test(c))).toEqual([])

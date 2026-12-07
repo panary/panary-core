@@ -47,8 +47,10 @@ derselben Signatur und verlangt Node 22 oder neuer; `.nvmrc` und CI stehen auf N
 - `extractTemplate` aus `@capacitor/cli`, mit tar 8.0.2 aufgelöst, entpackt alle fünf Templates aus
   `@capacitor/cli/assets` (Android, iOS Pods, iOS SPM, Cordova-Plugins für Android und iOS). `diff -r` gegen dieselben
   Archive, entpackt mit bsdtar, ist in allen fünf Fällen leer (52, 4, 3, 16 und 20 Dateien).
-- `pnpm exec cap sync android` in `apps/pos-client` läuft durch (Web-Verzeichnis als Platzhalter, `sync` ruft tar selbst nicht
-  auf, lädt aber die CLI mit tar 8).
+- `pnpm exec cap sync android` in `apps/pos-client` läuft durch (2026-12-07, gegen den frisch gebauten
+  `dist/apps/pos-client/browser` aus `nx build pos-client`, die CLI löst tar 8.0.2 auf): Web-Assets kopiert, beide Plugins
+  (`@capacitor/filesystem`, `@capacitor/share`) aktualisiert, Exit 0. `sync` ruft tar selbst nicht auf, lädt aber die CLI
+  mit tar 8.
 
 Nicht geprüft ist ein vollständiger APK-Build (`pnpm android:build`) und `cap add`/`cap sync ios` auf einem Mac mit Xcode.
 

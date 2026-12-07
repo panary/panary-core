@@ -1,7 +1,7 @@
 ---
 type: Report
 title: OSV-Befund 2026-12-06 — tar auf 8 und minimatch auf 11.0.10 gehoben, glob (GHSA-c6wh) befristet ignoriert
-description: osv-scanner (SCA) war an jedem core-PR rot, wegen tar 7.5.23 (21 Advisories), glob 8.1.0, 10.5.0 und 13.0.7 (GHSA-c6wh-w8c3-cv3g) und minimatch 11.0.9 (GHSA-3924-r96c-gp9w). tar ist per Override auf ^8.0.2 gehoben, ohne Ignore, und das gegen die Capacitor-Templates geprüft. glob ist wie die Geschwister-Advisories bis 2027-01-08 ignoriert. minimatch ist nach der Karenz per Override auf ^11.0.10 gehoben.
+description: osv-scanner (SCA) war an jedem core-PR rot, wegen tar 7.5.23 (21 Advisories), glob 8.1.0, 10.5.0 und 13.0.7 (GHSA-c6wh-w8c3-cv3g) und minimatch 11.0.9 (GHSA-3924-r96c-gp9w). tar ist per Override auf ^8.0.2 gehoben, ohne Ignore, und das gegen die Capacitor-Templates geprüft. glob ist wie die Geschwister-Advisories bis 2027-01-08 ignoriert. minimatch ist nach der Karenz per Override auf ^11.0.10 gehoben. Im POS-Cargo.lock sind url und cookie gehoben, serde_json (RUSTSEC-2026-0649/-0650) ist bis zur Reife des Fixes am 2026-12-14 befristet ignoriert.
 tags: [security, supply-chain, dependencies]
 status: stable
 stale_after: 2027-01-08
@@ -86,14 +86,34 @@ innerhalb von Major 11, veröffentlicht am 2026-11-30 19:39 UTC. Die Karenz wurd
 den minimatch-Zeilen; die Majors 3, 9 und 10 bleiben, wie sie sind (ihre Advisories sind über GHSA-g3hv-75wg-m249 und
 GHSA-c859-jr93-m5j4 befristet ignoriert).
 
+## POS-Cargo.lock: url und cookie gehoben, serde_json befristet ignoriert
+
+Die CI scannt mit `--recursive ./` auch `apps/pos-client/src-tauri/Cargo.lock` (eigene `osv-scanner.toml` daneben). Am
+2026-12-07 war der Teil aus zwei Gründen rot:
+
+| Advisory | Crate | Lage | Umgang |
+| --- | --- | --- | --- |
+| RUSTSEC-2026-0592, RUSTSEC-2026-0594 | url 2.5.8, cookie 0.18.1 | Ignores aus panary/panary-core#1519 liefen am 2026-12-07 ab, Fixes seit 2026-11-27 bzw. 11-30 reif | gehoben auf 2.5.9 und 0.18.3, Ignores entfernt (panary/panary-core#1522, [Nachtrag](osv-befund-2026-11-24-url-cookie.md)) |
+| RUSTSEC-2026-0649, RUSTSEC-2026-0650 | serde_json 1.0.151 | veröffentlicht 2026-12-06, Fix 1.0.157 vom 2026-12-07 03:08 UTC, reif 2026-12-14 | Ignore bis 2026-12-15, Bump in panary/panary-core#1623 |
+
+**serde_json ist erreichbar, das steht so im Ignore.** tauri-plugin-updater 2.14.1 liest die Antwort des Update-Servers
+per `res.json()` als `serde_json::Value`, und das Feature `raw_value` ist aktiv (tauri 2.12.1, serialize-to-javascript),
+weil Tauri IPC-Daten als `RawValue` durchreicht. Für RUSTSEC-2026-0650 braucht ein Angreifer Kontrolle über den
+Update-Endpunkt oder die TLS-Verbindung dorthin; die Folge ist ein Absturz (Verfügbarkeit), Update-Pakete bleiben
+signaturgeprüft. Die Quelle der IPC-Daten für RUSTSEC-2026-0649 ist das eigene POS-Frontend, das POS-Crate selbst nutzt
+`RawValue` nicht. Michael hat am 2026-12-07 das befristete Ignore statt eines roten Scans bis zum 2026-12-14 gewählt.
+
 ## Stand nach diesem Schritt
 
 `osv-scanner scan source -L pnpm-lock.yaml --config osv-scanner.toml` (2.3.8, 2026-12-07) meldet „No issues found“,
-11 Funde sind über die bestehenden Ignores gefiltert, keiner davon wird als „unused“ gemeldet. Der rekursive Aufruf der CI
+11 Funde sind über die bestehenden Ignores gefiltert, keiner davon wird als „unused“ gemeldet. Für
+`apps/pos-client/src-tauri/Cargo.lock` mit der dortigen `osv-scanner.toml` gilt dasselbe (11 gefiltert, keine unused). Der rekursive Aufruf der CI
 (`--recursive ./`) fand lokal mit osv-scanner 2.3.8 keine Quellen; gescannt sind deshalb die Lockfiles einzeln. Den
 Nachweis für die CI liefert der osv-Lauf des PRs.
 
 ## Folgearbeiten
 
+- panary/panary-core#1623: serde_json ab 2026-12-14 auf 1.0.157 heben und die beiden Ignores entfernen. Die zbus- und
+  chrono-Ignores derselben Datei laufen am 2026-12-15 ab.
 - Workbench-Root: Der Override `tar` steht dort ebenfalls und wird nachgezogen wie die Floors aus panary/panary-core#1552.
 - panary-cloud: `osv-scanner.toml` soll synchron bleiben; ob cloud dieselben Funde trägt, ist hier nicht gemessen.

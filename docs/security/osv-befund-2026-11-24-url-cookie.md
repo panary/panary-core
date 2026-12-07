@@ -73,3 +73,10 @@ cargo check --locked
 
 Danach beide Einträge entfernen; der Scanner meldet sie sonst als „unused". Spätestens zum Ablauf am 2026-12-07 wird
 der Scan ohne Bump wieder rot.
+
+**Nachtrag 2026-12-07:** Gehoben mit `cargo update -p url --precise 2.5.9` und `cargo update -p cookie --precise 0.18.3`,
+beide Einträge sind aus `apps/pos-client/src-tauri/osv-scanner.toml` entfernt. Mitgezogen wurde `form_urlencoded`
+1.2.2 → 1.2.3 (veröffentlicht 2026-11-20 mit url 2.5.9, reif). Außerdem löst `cssparser-macros` 0.7.1, das syn
+`>=2, <4` erlaubt, jetzt auf das schon gesperrte syn 2.0.117 statt 3.0.3 auf; eine neue Version kam dabei nicht ins
+Lockfile. Der Scan auf `Cargo.lock` meldet keine Funde und keine „unused ignores“ (panary/panary-core#1522, umgesetzt im PR
+zu panary/panary-core#1597, [Befund vom 2026-12-06](osv-befund-2026-12-06-tar-glob-minimatch.md)).

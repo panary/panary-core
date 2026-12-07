@@ -21,7 +21,7 @@ import { CloudManagedService } from '../../core/cloud-managed.service'
 import { objectHash } from '../../core/dirty-check'
 import { ConfirmDialogComponent } from '../../core/confirm-dialog'
 import { SearchableSelectComponent } from '../../shared/searchable-select'
-import { checkMenuTax, type MenuTaxFinding } from '@panary/products/domain'
+import { checkMenuTax, menuOptionGroupKind, type MenuTaxFinding } from '@panary/products/domain'
 import { uuidv7 } from 'uuidv7'
 
 interface ProductGroup {
@@ -486,7 +486,11 @@ const LABEL_SM = 'text-xs text-ink-faint uppercase tracking-wider'
                     </div>
 
                     <!-- Min / Max / Gratis -->
-                    <div class="grid grid-cols-3 gap-3">
+                    <div
+                      class="grid gap-3"
+                      [class.grid-cols-3]="!isSlotGroup(group)"
+                      [class.grid-cols-2]="isSlotGroup(group)"
+                    >
                       <div class="space-y-1">
                         <label [attr.for]="'optGroupMin-' + gi" class="${LABEL_SM}">{{
                           'PRODUCTS.MIN_SELECTION' | translate
@@ -509,18 +513,25 @@ const LABEL_SM = 'text-xs text-ink-faint uppercase tracking-wider'
                           class="${INPUT_SM} font-mono"
                         />
                       </div>
-                      <div class="space-y-1">
-                        <label [attr.for]="'optGroupFree-' + gi" class="${LABEL_SM}">{{
-                          'PRODUCTS.FREE_QUANTITY' | translate
-                        }}</label>
-                        <input
-                          [id]="'optGroupFree-' + gi"
-                          [formField]="groupField.freeQuantity"
-                          type="number"
-                          class="${INPUT_SM} font-mono"
-                        />
-                      </div>
+                      @if (!isSlotGroup(group)) {
+                        <div class="space-y-1">
+                          <label [attr.for]="'optGroupFree-' + gi" class="${LABEL_SM}">{{
+                            'PRODUCTS.FREE_QUANTITY' | translate
+                          }}</label>
+                          <input
+                            [id]="'optGroupFree-' + gi"
+                            [formField]="groupField.freeQuantity"
+                            type="number"
+                            class="${INPUT_SM} font-mono"
+                          />
+                        </div>
+                      }
                     </div>
+                    @if (isSlotGroup(group)) {
+                      <p [attr.data-testid]="'opt-group-slot-hint-' + gi" class="text-xs text-ink-faint">
+                        {{ 'PRODUCTS.SLOT_GROUP_FIELDS_HIDDEN' | translate }}
+                      </p>
+                    }
 
                     <!-- Optionen -->
                     <div class="space-y-2">
@@ -581,10 +592,12 @@ const LABEL_SM = 'text-xs text-ink-faint uppercase tracking-wider'
                             placeholder="Produkt suchen..."
                           />
                           <!-- Standard -->
-                          <label class="flex items-center gap-1 text-xs text-ink-faint shrink-0 cursor-pointer">
-                            <input [formField]="optField.isDefault" type="checkbox" class="w-3 h-3 accent-ink" />
-                            Std.
-                          </label>
+                          @if (!isSlotGroup(group)) {
+                            <label class="flex items-center gap-1 text-xs text-ink-faint shrink-0 cursor-pointer">
+                              <input [formField]="optField.isDefault" type="checkbox" class="w-3 h-3 accent-ink" />
+                              Std.
+                            </label>
+                          }
                           <!-- Entfernen -->
                           <button
                             type="button"
@@ -868,7 +881,9 @@ export class ProductFormComponent implements OnInit {
       validate(g.name, ({ value }) => (value().trim() ? undefined : { kind: 'required' }))
       min(g.minSelections, 0)
       min(g.maxSelections, 1)
-      min(g.freeQuantity, 0)
+      // Bei Beilage und Getränk ist „Gratis“ ausgeblendet (core#1607): Ein unsichtbarer, ungültiger Wert darf das
+      // Speichern nicht sperren, ohne dass jemand sieht, warum. Der gespeicherte Wert geht unverändert zurück.
+      min(g.freeQuantity, 0, { when: ({ valueOf }) => menuOptionGroupKind(valueOf(g)) === 'extra' })
     }),
   )
 
@@ -1204,6 +1219,15 @@ export class ProductFormComponent implements OnInit {
 
   isCollapsed(groupId: string): boolean {
     return this.collapsedGroups().has(groupId)
+  }
+
+  /**
+   * Beilage und Getränk bucht die Kasse als Komponente zum vollen Preis. „Gratis“ und „Standard“ wertet sie nur im
+   * Zweig `extra` aus bzw. nirgends, deshalb sind sie dort ausgeblendet (core#1607). Gespeicherte Werte bleiben im
+   * Modell und werden unverändert zurückgeschrieben. Die Art folgt dem Namen, sobald er sich ändert.
+   */
+  isSlotGroup(group: OptionGroup): boolean {
+    return menuOptionGroupKind(group) !== 'extra'
   }
 
   /** Speichern und danach eine Callback-Aktion ausführen (für dirty-check Dialog) */

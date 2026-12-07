@@ -361,6 +361,7 @@
     "MIN_SELECTION": "Min. Seçim",
     "MAX_SELECTION": "Maks. Seçim",
     "FREE_QUANTITY": "Ücretsiz Adet",
+    "SLOT_GROUP_FIELDS_HIDDEN": "Kasa garnitür ve içeceği tam fiyatla işler. “Ücretsiz Adet” ve “Varsayılan” burada etkisizdir ve gizlenmiştir.",
     "OPTIONS": "Seçenekler",
     "NO_OPTIONS": "Seçenek yok — “+ Seçenek” tıklayın",
     "TYPE_PRODUCT": "Ürün",

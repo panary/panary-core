@@ -407,6 +407,87 @@ describe('ProductFormComponent – Gruppenfelder bleiben erhalten (core#1461)', 
   })
 })
 
+// core#1607: Die Kasse wertet „Gratis“ und „Standard“ an Beilage und Getränk nicht aus. Das Formular blendet sie
+// dort aus, an Extras bleiben sie. Gespeicherte Werte bleiben erhalten.
+describe('ProductFormComponent – Beilage und Getränk ohne Gratis und Standard (core#1607)', () => {
+  const menu = (groupName: string, kind?: string) => ({
+    ...PRODUCT,
+    optionGroups: [
+      {
+        id: 'og-1',
+        name: groupName,
+        ...(kind ? { kind } : {}),
+        minSelections: 1,
+        maxSelections: 1,
+        freeQuantity: 1,
+        options: [{ productId: 'cola', isDefault: true }],
+      },
+    ],
+  })
+
+  it('blendet an einer Getränkegruppe Gratis-Anzahl und Standard aus und nennt den Grund', async () => {
+    const { el } = await render('p-1', { product: menu('Menü Getränk') })
+
+    expect(el.querySelector('#optGroupFree-0')).toBeNull()
+    expect(el.querySelector('input[type="checkbox"]')).toBeNull()
+    expect(el.querySelector('[data-testid="opt-group-slot-hint-0"]')).not.toBeNull()
+  })
+
+  it('blendet auch die gesetzte Art `side` aus, unabhängig vom Namen', async () => {
+    const { el } = await render('p-1', { product: menu('Zum Hauptgericht', 'side') })
+
+    expect(el.querySelector('#optGroupFree-0')).toBeNull()
+    expect(el.querySelector('input[type="checkbox"]')).toBeNull()
+  })
+
+  it('zeigt an einem Extra Gratis-Anzahl und Standard weiter an', async () => {
+    const { el } = await render('p-1', { product: menu('Soßen') })
+
+    expect(el.querySelector('#optGroupFree-0')).not.toBeNull()
+    expect(el.querySelector('input[type="checkbox"]')).not.toBeNull()
+    expect(el.querySelector('[data-testid="opt-group-slot-hint-0"]')).toBeNull()
+  })
+
+  it('bringt die Felder zurück, wenn die Gruppe umbenannt zum Extra wird', async () => {
+    const { el, type } = await render('p-1', { product: menu('Menü Getränk') })
+    await type('#optGroupName-0', 'Soßen')
+
+    expect(el.querySelector('#optGroupFree-0')).not.toBeNull()
+  })
+
+  it('schreibt gespeicherte Werte der ausgeblendeten Felder unverändert zurück', async () => {
+    const { type, submit, api } = await render('p-1', { product: menu('Menü Getränk') })
+    await type('#optGroupMin-0', '0')
+    await submit()
+
+    const group = api.patch.mock.calls[0][2].optionGroups[0]
+    expect(group.freeQuantity).toBe(1)
+    expect(group.options).toEqual([{ productId: 'cola', isDefault: true }])
+  })
+
+  // Ein ungültiger Wert am ausgeblendeten Feld darf das Speichern nicht sperren, ohne dass jemand sieht, warum.
+  it('sperrt das Speichern nicht wegen eines ungültigen Gratis-Werts an Beilage und Getränk', async () => {
+    const { saveButton, submit, api } = await render('p-1', {
+      product: {
+        ...menu('Menü Getränk'),
+        optionGroups: [{ ...menu('Menü Getränk').optionGroups[0], freeQuantity: -1 }],
+      },
+    })
+
+    expect(saveButton().disabled).toBe(false)
+    await submit()
+    expect(api.patch.mock.calls[0][2].optionGroups[0].freeQuantity).toBe(-1)
+  })
+
+  it('sperrt das Speichern weiter wegen eines negativen Gratis-Werts an einem Extra', async () => {
+    const { saveButton } = await render('p-1', {
+      product: { ...menu('Soßen'), optionGroups: [{ ...menu('Soßen').optionGroups[0], freeQuantity: -1 }] },
+    })
+
+    expect(saveButton().disabled).toBe(true)
+  })
+})
+
 // core#1456: Dieselbe Prüfung wie im Cloud-Katalog (`checkMenuTax`), im Produktformular des Edge-Admins. Sie
 // rechnet über den Formularstand und blockiert nie das Speichern.
 describe('ProductFormComponent – Steuer-Hinweise (core#1456)', () => {

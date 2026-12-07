@@ -361,6 +361,7 @@
     "MIN_SELECTION": "Min. Auswahl",
     "MAX_SELECTION": "Max. Auswahl",
     "FREE_QUANTITY": "Gratis-Anzahl",
+    "SLOT_GROUP_FIELDS_HIDDEN": "Beilage und Getränk wählt die Kasse zum vollen Preis. „Gratis-Anzahl“ und „Standard“ wirken hier nicht und sind ausgeblendet.",
     "OPTIONS": "Optionen",
     "NO_OPTIONS": "Keine Optionen — klicke “+ Option”",
     "TYPE_PRODUCT": "Produkt",

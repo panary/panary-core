@@ -881,7 +881,9 @@ export class ProductFormComponent implements OnInit {
       validate(g.name, ({ value }) => (value().trim() ? undefined : { kind: 'required' }))
       min(g.minSelections, 0)
       min(g.maxSelections, 1)
-      min(g.freeQuantity, 0)
+      // Bei Beilage und Getränk ist „Gratis“ ausgeblendet (core#1607): Ein unsichtbarer, ungültiger Wert darf das
+      // Speichern nicht sperren, ohne dass jemand sieht, warum. Der gespeicherte Wert geht unverändert zurück.
+      min(g.freeQuantity, 0, { when: ({ valueOf }) => menuOptionGroupKind(valueOf(g)) === 'extra' })
     }),
   )
 

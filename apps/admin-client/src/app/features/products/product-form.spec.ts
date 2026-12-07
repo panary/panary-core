@@ -464,6 +464,28 @@ describe('ProductFormComponent – Beilage und Getränk ohne Gratis und Standard
     expect(group.freeQuantity).toBe(1)
     expect(group.options).toEqual([{ productId: 'cola', isDefault: true }])
   })
+
+  // Ein ungültiger Wert am ausgeblendeten Feld darf das Speichern nicht sperren, ohne dass jemand sieht, warum.
+  it('sperrt das Speichern nicht wegen eines ungültigen Gratis-Werts an Beilage und Getränk', async () => {
+    const { saveButton, submit, api } = await render('p-1', {
+      product: {
+        ...menu('Menü Getränk'),
+        optionGroups: [{ ...menu('Menü Getränk').optionGroups[0], freeQuantity: -1 }],
+      },
+    })
+
+    expect(saveButton().disabled).toBe(false)
+    await submit()
+    expect(api.patch.mock.calls[0][2].optionGroups[0].freeQuantity).toBe(-1)
+  })
+
+  it('sperrt das Speichern weiter wegen eines negativen Gratis-Werts an einem Extra', async () => {
+    const { saveButton } = await render('p-1', {
+      product: { ...menu('Soßen'), optionGroups: [{ ...menu('Soßen').optionGroups[0], freeQuantity: -1 }] },
+    })
+
+    expect(saveButton().disabled).toBe(true)
+  })
 })
 
 // core#1456: Dieselbe Prüfung wie im Cloud-Katalog (`checkMenuTax`), im Produktformular des Edge-Admins. Sie

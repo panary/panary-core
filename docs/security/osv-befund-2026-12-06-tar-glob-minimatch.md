@@ -1,14 +1,14 @@
 ---
 type: Report
-title: OSV-Befund 2026-12-06 — tar auf 8 gehoben, glob (GHSA-c6wh) befristet ignoriert, minimatch 11.0.10 nach der Karenz
-description: osv-scanner (SCA) war an jedem core-PR rot, wegen tar 7.5.23 (21 Advisories), glob 8.1.0, 10.5.0 und 13.0.7 (GHSA-c6wh-w8c3-cv3g) und minimatch 11.0.9 (GHSA-3924-r96c-gp9w). tar ist per Override auf ^8.0.2 gehoben, ohne Ignore, und das gegen die Capacitor-Templates geprüft. glob ist wie die Geschwister-Advisories bis 2027-01-08 ignoriert. minimatch wird per Override auf ^11.0.10 gehoben, sobald 11.0.10 die Karenz erfüllt.
+title: OSV-Befund 2026-12-06 — tar auf 8 und minimatch auf 11.0.10 gehoben, glob (GHSA-c6wh) befristet ignoriert
+description: osv-scanner (SCA) war an jedem core-PR rot, wegen tar 7.5.23 (21 Advisories), glob 8.1.0, 10.5.0 und 13.0.7 (GHSA-c6wh-w8c3-cv3g) und minimatch 11.0.9 (GHSA-3924-r96c-gp9w). tar ist per Override auf ^8.0.2 gehoben, ohne Ignore, und das gegen die Capacitor-Templates geprüft. glob ist wie die Geschwister-Advisories bis 2027-01-08 ignoriert. minimatch ist nach der Karenz per Override auf ^11.0.10 gehoben.
 tags: [security, supply-chain, dependencies]
-status: draft
+status: stable
 stale_after: 2027-01-08
 generated: { by: claude-code/opus-5.5, at: 2026-12-06T18:00:00.000Z }
 ---
 
-# OSV-Befund 2026-12-06 — tar auf 8 gehoben, glob befristet ignoriert, minimatch nach der Karenz
+# OSV-Befund 2026-12-06 — tar auf 8 und minimatch auf 11.0.10 gehoben, glob befristet ignoriert
 
 ## Auslöser
 
@@ -78,20 +78,20 @@ Option.
 Der Eintrag steht in `osv-scanner.toml` bis 2027-01-08, wie die Geschwister-Advisories. Er wird entfernt, sobald kein
 Konsument mehr glob < 14.0.6 auflöst.
 
-## minimatch (GHSA-3924-r96c-gp9w): offen bis 2026-12-07
+## minimatch (GHSA-3924-r96c-gp9w): behoben
 
-minimatch 11.0.9 hängt an `glob@14.0.6`, das `rimraf` 6.1.4 für `@capacitor/cli` zieht. Der Fix 11.0.10 ist ein Patch
-innerhalb von Major 11, wurde am 2026-11-30 19:39 UTC veröffentlicht und erfüllt die Karenz ab 2026-12-07 19:39 UTC.
-Vorher löst pnpm ihn nicht auf; die Karenz wird dafür nicht gesenkt. Geplant ist ein Override `minimatch@11: ^11.0.10`
-im selben PR, sobald die Version reif ist.
+minimatch 11.0.9 hing an `glob@14.0.6`, das `rimraf` 6.1.4 für `@capacitor/cli` zieht. Der Fix 11.0.10 ist ein Patch
+innerhalb von Major 11, veröffentlicht am 2026-11-30 19:39 UTC. Die Karenz wurde dafür nicht gesenkt: Der Override
+`minimatch@11: ^11.0.10` kam am 2026-12-07 nach 19:39 UTC dazu, aufgelöst wird 11.0.10. Das Lockfile ändert sich nur in
+den minimatch-Zeilen; die Majors 3, 9 und 10 bleiben, wie sie sind (ihre Advisories sind über GHSA-g3hv-75wg-m249 und
+GHSA-c859-jr93-m5j4 befristet ignoriert).
 
 ## Stand nach diesem Schritt
 
-`osv-scanner scan source -L pnpm-lock.yaml` meldet nur noch GHSA-3924-r96c-gp9w (minimatch 11.0.9), der Scan auf
-`apps/pos-client/src-tauri/Cargo.lock` keine Funde. osv-scanner meldet keinen der Ignores als „unused“. Der rekursive Aufruf
-der CI (`--recursive ./`) fand lokal mit osv-scanner 2.3.8 keine Quellen; gescannt sind deshalb die beiden Lockfiles des
-Repos einzeln (`pnpm-lock.yaml`, `apps/pos-client/src-tauri/Cargo.lock`). Den Nachweis für die CI liefert der osv-Lauf des
-PRs.
+`osv-scanner scan source -L pnpm-lock.yaml --config osv-scanner.toml` (2.3.8, 2026-12-07) meldet „No issues found“,
+11 Funde sind über die bestehenden Ignores gefiltert, keiner davon wird als „unused“ gemeldet. Der rekursive Aufruf der CI
+(`--recursive ./`) fand lokal mit osv-scanner 2.3.8 keine Quellen; gescannt sind deshalb die Lockfiles einzeln. Den
+Nachweis für die CI liefert der osv-Lauf des PRs.
 
 ## Folgearbeiten
 

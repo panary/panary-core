@@ -1,0 +1,1 @@
+* **Update**: [Abschreibungen](../domains/abschreibungen-sync.md): Der POS-Dialog führt Einheiten auf die kanonische Kurzform (`piece` statt „Stk“) zurück und zeigt sie über `unitLabel` an; `canonicalizeUnit` und `unitLabel` liegen neu in `@panary/ingredients/domain` ([#1582](https://github.com/panary/panary-core/issues/1582)).

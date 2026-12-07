@@ -98,3 +98,32 @@ describe('PosWriteOffDialogComponent – Suchfeld', () => {
     expect(dialog.selectedItem()).toBeNull()
   })
 })
+
+// core#1582 (cloud#2446): Die Abschreibung speichert die Kurzform `piece` statt `'Stk'`, die Anzeige bleibt „Stk“.
+describe('PosWriteOffDialogComponent – Einheit', () => {
+  it('speichert ein Produkt als piece und zeigt es als Stk', () => {
+    const dialog = setup()
+    dialog.selectedType.set(WriteOffItemType.PRODUCT)
+
+    expect(dialog.getUnit(PRODUCTS[0] as never)).toBe('piece')
+    expect(dialog.unitText(PRODUCTS[0] as never)).toBe('Stk')
+  })
+
+  it.each([
+    [{ baseUnit: 'Stk' }, 'piece', 'Stk'],
+    [{ baseUnit: 'KILOGRAM' }, 'kg', 'kg'],
+    [{ baseUnit: 'l' }, 'l', 'l'],
+    [{ unit: 'Kiste' }, 'Kiste', 'Kiste'],
+    [{}, 'piece', 'Stk'],
+  ])('Zutat %j wird als %s gespeichert und als %s angezeigt', (ingredient, stored, shown) => {
+    const dialog = setup()
+    dialog.selectedType.set(WriteOffItemType.INGREDIENT)
+
+    expect(dialog.getUnit(ingredient as never)).toBe(stored)
+    expect(dialog.unitText(ingredient as never)).toBe(shown)
+  })
+
+  it('liefert ohne Auswahl keine Einheit', () => {
+    expect(setup().getUnit(null)).toBe('')
+  })
+})

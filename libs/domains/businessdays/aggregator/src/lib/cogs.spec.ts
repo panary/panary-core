@@ -282,9 +282,7 @@ describe('computeCogs — Verbrauchsmathematik', () => {
     })
 
     it('Vergleichsposition ohne Modifier bucht die Rezeptur', () => {
-      const byId = usage(
-        makeLineItem({ amount: 2, recipeReferences: [snapshotRef(REF_SAUCE, ING_SAUCE, 40)] }),
-      )
+      const byId = usage(makeLineItem({ amount: 2, recipeReferences: [snapshotRef(REF_SAUCE, ING_SAUCE, 40)] }))
       expect(byId.get(ING_SAUCE)).toBeCloseTo(80, 9)
     })
 
@@ -293,7 +291,11 @@ describe('computeCogs — Verbrauchsmathematik', () => {
         [REF_SAUCE, [{ ingredientId: ING_SAUCE, ingredientName: 'Sauce', quantityPerOutputUnit: 0.1, unit: 'kg' }]],
       ])
       const item = (modifiers: unknown[]) =>
-        makeLineItem({ amount: 1, recipeReferences: [recipeRef(REF_SAUCE, { quantity: 1 })], modifiers: modifiers as never })
+        makeLineItem({
+          amount: 1,
+          recipeReferences: [recipeRef(REF_SAUCE, { quantity: 1 })],
+          modifiers: modifiers as never,
+        })
       expect(usage(item([ohneRezeptur(REF_SAUCE)]), map).has(ING_SAUCE)).toBe(false)
       expect(usage(item([]), map).get(ING_SAUCE)).toBeCloseTo(0.1, 9)
     })

@@ -134,6 +134,7 @@ import {
   type CustomizeModel,
   REMOVED_INGREDIENT_PREFIX,
   buildCustomizeModel,
+  findRemovableReference,
   opensCustomizeAutomatically,
   toggleIngredientRemoval,
   type CustomizeScope,
@@ -1900,9 +1901,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onCustomizeIngredientToggled(ingredientExternalId: string): void {
-    const ingredient = this.#customizeLine?.ingredientReferences.find(
-      ing => ing.externalId === ingredientExternalId && ing.isRemovable,
-    )
+    const ingredient = this.#customizeLine && findRemovableReference(this.#customizeLine, ingredientExternalId)
     if (!ingredient) return
     const line = this.#customizeTarget()
     if (!line) return

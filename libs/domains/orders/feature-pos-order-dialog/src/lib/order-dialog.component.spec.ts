@@ -1762,6 +1762,43 @@ describe('OrderDialog — Anpassen-Panel (#639)', () => {
     expect(component.lineItems[0].modifiers).toEqual([])
   })
 
+  it('eine abwählbare Rezeptur erscheint im Raster und lässt sich als ganze abwählen (#1626)', () => {
+    const SAUCE = '018f0000-0000-7000-8000-00000000b001'
+    const pizza = product('pizza', {
+      ui: ui(true),
+      recipeReferences: [
+        {
+          externalId: SAUCE,
+          version: 1,
+          recipeName: 'Pizzasauce',
+          displayName: 'Tomatensauce',
+          recipeBaseUnit: 'kg',
+          recipeBaseQuantity: 1,
+          recipeIngredients: [],
+          initialQuantity: 1,
+          quantity: 1,
+          isRemovable: true,
+          priceAdjustment: -0.5,
+        },
+      ],
+    } as never)
+    const { component } = setup({ catalog: [pizza] })
+    component.increaseLineItem(pizza)
+
+    expect(component.customizeModel()?.ingredients).toEqual([
+      { externalId: SAUCE, name: 'Tomatensauce', priceAdjustment: -0.5, removed: false },
+    ])
+
+    component.onCustomizeIngredientToggled(SAUCE)
+    expect(component.lineItems[0].modifiers).toEqual([
+      expect.objectContaining({ name: 'Ohne Pizzasauce', price: -0.5, removesIngredientExternalId: SAUCE }),
+    ])
+    expect(component.customizeModel()?.summary).toEqual([{ kind: 'removed', name: 'Tomatensauce', amount: 1 }])
+
+    component.onCustomizeIngredientToggled(SAUCE)
+    expect(component.lineItems[0].modifiers).toEqual([])
+  })
+
   it('„Abbrechen" stellt die Modifier vom Öffnen wieder her, „Fertig" behält sie', () => {
     const p = burger(true)
     const { component } = setup({ catalog: [p] })

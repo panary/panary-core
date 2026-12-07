@@ -59,7 +59,10 @@ export function canonicalizeUnit(raw: string | undefined | null): string {
   if (!raw) return ''
   const trimmed = raw.trim()
   if (!trimmed) return ''
-  const key = trimmed.replace(/\.+$/, '').trim().toLowerCase()
+  // Schlusspunkte per Schleife statt Regex: `/\.+$/` ist auf langen Punktfolgen quadratisch (CodeQL js/polynomial-redos).
+  let end = trimmed.length
+  while (end > 0 && trimmed[end - 1] === '.') end--
+  const key = trimmed.slice(0, end).trim().toLowerCase()
   const short = (CANONICAL_UNITS as readonly string[]).find(unit => unit === key)
   if (short) return short
   // `Object.hasOwn`: Ein Fremdwert wie `constructor` darf nicht die Prototype-Eigenschaft treffen.

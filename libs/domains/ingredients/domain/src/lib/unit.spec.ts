@@ -59,6 +59,20 @@ describe('canonicalizeUnit', () => {
     expect(canonicalizeUnit(undefined)).toBe('')
   })
 
+  it('entfernt mehrere Schlusspunkte und lässt Unbekanntes mit Punkten unverändert', () => {
+    expect(canonicalizeUnit('Stk...')).toBe('piece')
+    expect(canonicalizeUnit(' kg. ')).toBe('kg')
+    expect(canonicalizeUnit('Kiste.')).toBe('Kiste.')
+    expect(canonicalizeUnit('...')).toBe('...')
+  })
+
+  it('verarbeitet eine lange Punktfolge in linearer Zeit (kein Regex-Backtracking, CodeQL js/polynomial-redos)', () => {
+    const raw = `x${'.'.repeat(200_000)}y`
+    const start = performance.now()
+    expect(canonicalizeUnit(raw)).toBe(raw)
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
   it('ist idempotent und liefert für jede bekannte Schreibweise einen Wert der Kurzform', () => {
     for (const raw of ['KILOGRAM', 'Stk.', 'Liter', 'gr', 'PIECE', 'm²']) {
       const once = canonicalizeUnit(raw)

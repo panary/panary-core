@@ -361,6 +361,7 @@
     "MIN_SELECTION": "Min. Selection",
     "MAX_SELECTION": "Max. Selection",
     "FREE_QUANTITY": "Free Quantity",
+    "SLOT_GROUP_FIELDS_HIDDEN": "The till books side dishes and drinks at the full price. “Free Quantity” and “Default” have no effect here and are hidden.",
     "OPTIONS": "Options",
     "NO_OPTIONS": "No options — click “+ Option”",
     "TYPE_PRODUCT": "Product",

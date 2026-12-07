@@ -1,0 +1,1 @@
+* **Update**: url 2.5.9 und cookie 0.18.3 im POS-`Cargo.lock` gehoben, RUSTSEC-2026-0592 und RUSTSEC-2026-0594 sind ohne Ignore behoben ([osv-befund-2026-11-24-url-cookie.md](../security/osv-befund-2026-11-24-url-cookie.md), panary/panary-core#1522).

@@ -1,14 +1,14 @@
 ---
 type: Report
-title: OSV-Befund 2026-12-02 — ws und terser gehoben, minimatch (GHSA-c859) befristet ignoriert, tar offen
-description: Am 2026-12-01 erschienen Advisories, die den Scan auf core rot machen — ws (GHSA-37g9-w4hg-h9qr, HIGH, Prod-Pfad) und terser (GHSA-6jpm-p5cq-9q44, nur Build) sind per Override behoben, minimatch (GHSA-c859-jr93-m5j4, nur Dev) ist bis 2027-01-08 befristet ignoriert, tar (GHSA-25mm-r35j-6hgm und weitere, nur Dev) bleibt offen, bis tar 8 nach der Karenz am 2026-12-05 gehoben werden kann.
+title: OSV-Befund 2026-12-02 — ws und terser gehoben, minimatch (GHSA-c859) befristet ignoriert, tar später auf 8 gehoben
+description: Am 2026-12-01 erschienen Advisories, die den Scan auf core rot machen — ws (GHSA-37g9-w4hg-h9qr, HIGH, Prod-Pfad) und terser (GHSA-6jpm-p5cq-9q44, nur Build) sind per Override behoben, minimatch (GHSA-c859-jr93-m5j4, nur Dev) ist bis 2027-01-08 befristet ignoriert, tar (GHSA-25mm-r35j-6hgm und weitere, nur Dev) blieb bis zur Karenz offen und ist am 2026-12-06 per Override auf ^8.0.2 gehoben (panary/panary-core#1597).
 tags: [security, supply-chain, dependencies]
 status: stable
 stale_after: 2026-12-20
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-02T00:00:00.000Z }
 ---
 
-# OSV-Befund 2026-12-02 — ws und terser gehoben, minimatch befristet ignoriert, tar offen
+# OSV-Befund 2026-12-02 — ws und terser gehoben, minimatch befristet ignoriert, tar später auf 8 gehoben
 
 ## Auslöser
 
@@ -63,3 +63,7 @@ Entscheidung (Michael, 2026-12-02): **kein Ignore für tar.** Der Scan bleibt in
 (publiziert 2026-11-28, `minimumReleaseAge` 7 Tage, reif ab 2026-12-05). Dann folgt ein zweiter PR mit dem Override
 `tar: ^8.0.0`, einer Prüfung von `pnpm exec cap sync android` (`@capacitor/cli` deklariert `^7.5.3`, ob es mit tar 8 läuft,
 ist ungeprüft) und der Entfernung dieses Hinweises; er schließt panary/panary-core#1560.
+
+**Nachtrag 2026-12-06:** Erledigt, der Satz „Der Scan bleibt in core wegen tar rot“ oben ist damit überholt. tar ist per Override `^8.0.2` gehoben (8.0.0 ließe GHSA-7c32-79xj-j3jp offen). Die
+Capacitor-Templates entpacken mit tar 8 dateigleich zu bsdtar, `cap sync android` läuft durch
+([Befund vom 2026-12-06](osv-befund-2026-12-06-tar-glob-minimatch.md), panary/panary-core#1597).

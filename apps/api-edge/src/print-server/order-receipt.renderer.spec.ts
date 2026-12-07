@@ -967,15 +967,20 @@ describe('order-receipt.renderer — Modifier je Menü-Komponente (#1127)', () =
     expect(mayo.leadDots + mayo.contentDots).toBe(bacon.leadDots + bacon.contentDots)
   })
 
-  it('lässt eine Bestellung ohne Zuordnung wie vorher: Komponenten, dann alle Modifier', () => {
-    expect(
-      positions(order([mod('Bacon', 1.5), mod('Mayo', 0.5)]), 'full').map(t => t.replace(/\s+\S+ EUR$/, '')),
-    ).toEqual(['XXL Hamburger', '+ Pommes', '+ Cola Zero', 'Bacon', 'Mayo'])
-  })
+  // core#1579: Ohne Zuordnung eines Extras zu einem Bestandteil stand das Getränk vor dem Hauptgericht, das als
+  // Modifier läuft. Jetzt gilt dieselbe Reihenfolge wie mit Zuordnung: Hauptgericht samt Extras, Beilage, Getränk.
+  it.each(['full', 'kitchen'] as const)(
+    'druckt ohne Zuordnung auf dem %s-Bon erst die Modifier des Hauptgerichts, dann Beilage und Getränk',
+    variant => {
+      expect(
+        positions(order([mod('Bacon', 1.5), mod('Mayo', 0.5)]), variant).map(t => t.replace(/\s+\S+ EUR$/, '')),
+      ).toEqual(['XXL Hamburger', 'Bacon', 'Mayo', '+ Pommes', '+ Cola Zero'])
+    },
+  )
 
-  it('fällt bei einer unbekannten Referenz auf die Bestandsdarstellung zurück', () => {
+  it('fällt bei einer unbekannten Referenz auf die Hauptartikel-Darstellung zurück', () => {
     const unbekannt = '019ecd00-0000-7000-8000-0000000000ff'
-    expect(positions(order([mod('Mayo', 0.5, unbekannt)]), 'full')[3]).toContain('Mayo')
+    expect(positions(order([mod('Mayo', 0.5, unbekannt)]), 'full')[1]).toContain('Mayo')
   })
 
   // core#1570: Ein Menü mit zwei Beilagen-Gruppen trägt beide als components[]; der Bon druckt jede mit ihren Extras.

@@ -1,10 +1,9 @@
 ---
 type: Report
 title: OSV-Befund 2026-11-24 — url und cookie bis zur Karenz befristet akzeptiert, picomatch-Ignore entfernt
-description: osv-scanner war auf PRs ohne Bezug zum POS rot, weil url 2.5.8 (RUSTSEC-2026-0592) und cookie 0.18.1 (RUSTSEC-2026-0594) im POS-Cargo.lock stehen. Beide Fixes sind jünger als die 7-Tage-Karenz, der verwundbare Pfad ist im POS gemessen nicht erreichbar; befristete Ignores bis 2026-12-07, danach Bump. Der picomatch-Ignore ist entfernt, die Advisory ist zurückgezogen.
+description: osv-scanner war auf PRs ohne Bezug zum POS rot, weil url 2.5.8 (RUSTSEC-2026-0592) und cookie 0.18.1 (RUSTSEC-2026-0594) im POS-Cargo.lock stehen. Beide Fixes sind jünger als die 7-Tage-Karenz, der verwundbare Pfad ist im POS gemessen nicht erreichbar; befristete Ignores bis 2026-12-07; am 2026-12-07 auf url 2.5.9 und cookie 0.18.3 gehoben, die Ignores sind entfernt. Der picomatch-Ignore ist entfernt, die Advisory ist zurückgezogen.
 tags: [security, supply-chain, dependencies, ci, pos, cargo]
 status: stable
-stale_after: 2026-12-07
 generated: { by: claude-code/opus-5.5, at: 2026-11-24T09:00:00.000Z }
 ---
 

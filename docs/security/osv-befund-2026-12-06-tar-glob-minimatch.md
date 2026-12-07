@@ -5,7 +5,7 @@ description: osv-scanner (SCA) war an jedem core-PR rot, wegen tar 7.5.23 (21 Ad
 tags: [security, supply-chain, dependencies]
 status: stable
 stale_after: 2027-01-08
-generated: { by: claude-code/opus-5.5, at: 2026-12-06T18:00:00.000Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-07T20:00:00.000Z }
 ---
 
 # OSV-Befund 2026-12-06 — tar auf 8 und minimatch auf 11.0.10 gehoben, glob befristet ignoriert

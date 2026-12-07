@@ -234,7 +234,6 @@ export function buildCustomizeModel(
   const references = lineItem.ingredientReferences ?? product?.ingredientReferences ?? []
   const recipes = lineItem.recipeReferences ?? product?.recipeReferences ?? []
   // Eine Rezeptur, die zweimal am Produkt hängt, teilt die `externalId` und wird gemeinsam abgewählt: eine Kachel.
-  const seen = new Set<string>()
   const ingredients: CustomizeIngredient[] = [
     ...references
       .filter(ing => ing.isRemovable)
@@ -249,7 +248,7 @@ export function buildCustomizeModel(
       priceAdjustment: rec.priceAdjustment || 0,
     })),
   ]
-    .filter(entry => !seen.has(entry.externalId) && !!seen.add(entry.externalId))
+    .filter((entry, index, all) => all.findIndex(other => other.externalId === entry.externalId) === index)
     .map(entry => ({ ...entry, removed: isIngredientRemoved(lineItem, entry.externalId) }))
 
   const groups: CustomizeGroup[] = (product?.optionGroups ?? [])

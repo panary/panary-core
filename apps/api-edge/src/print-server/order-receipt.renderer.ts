@@ -4,7 +4,6 @@ import {
   effectiveLineItems,
   fromCents,
   groupModifiersByMenuPart,
-  hasMenuPartModifiers,
   lineItemGrossCents,
   menuComponentSurchargeLineCents,
   modifierLineGrossCents,
@@ -554,23 +553,18 @@ function appendArticle(
   const isFixed = article.bundlePricingMode === 'FIXED_PROPORTIONAL'
 
   // Modifier eines Bestandteils (Beilage, Getränk) stehen unter ihm (#1127, core#1570), für `full` und `kitchen`
-  // gleich. Extras ohne Zuordnung, auch die einer Soße oder eines Extras aus `components[]`, bleiben am Hauptartikel.
-  const groups = groupModifiersByMenuPart(article)
-  if (article.isMenu && hasMenuPartModifiers(groups)) {
+  // gleich. Extras ohne Zuordnung, auch die einer Soße oder eines Extras aus `components[]`, bleiben am Hauptartikel
+  // und stehen VOR den Bestandteilen: Hauptgericht und seine Extras, dann Beilage, dann Getränk. Das gilt auch, wenn
+  // kein Modifier einem Bestandteil zugeordnet ist (core#1579): Dort stand das Hauptgericht, das als Modifier
+  // läuft, hinter dem Getränk.
+  if (article.isMenu) {
+    const groups = groupModifiersByMenuPart(article)
     appendModifierLines(enc, article, groups.main, isFixed, sub, showCurrency)
     for (const { part, modifiers } of groups.parts) {
       appendMenuComponentLine(enc, article, part.component, sub, showCurrency)
       appendModifierLines(enc, article, modifiers, isFixed, sub, showCurrency, COMPONENT_MODIFIER_INDENT)
     }
     return
-  }
-
-  // Ohne Zuordnung (Bestand, à la carte) bleibt die Reihenfolge wie vor #1127: Bestandteile, dann alle Modifier.
-  // Menü-Beilagen & Getränke — Font B, eingerückt
-  if (article.isMenu) {
-    for (const { part } of groups.parts) {
-      appendMenuComponentLine(enc, article, part.component, sub, showCurrency)
-    }
   }
 
   // Modifiers — Font B, eingerückt. Bei FIXED sind Menü-Bestandteile inklusive →

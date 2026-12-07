@@ -75,9 +75,11 @@ Zeile überhaupt zugeordnete Modifier trägt.
 
 - **Bon-Karte** (`active-orders`): Modifier je Komponente unter Beilage bzw. Getränk, `pl-6`, Preis in der
   Preisspalte ([Bon-Karte](pos-offene-bestellungen-bon-karte.md)).
-- **Druck** (`order-receipt.renderer.ts`, `full` und `kitchen`): Trägt ein Menü zugeordnete Modifier, druckt es
+- **Druck** (`order-receipt.renderer.ts`, `full` und `kitchen`): Ein Menü druckt immer
   Burger → Burger-Modifier → Beilage → deren Modifier (zwei Zeichen weiter eingerückt, Preisspalte unverändert) →
-  Getränk → deren Modifier. Ohne Zuordnung bleibt die Bestandsreihenfolge: Komponenten, dann alle Modifier.
+  Getränk → deren Modifier. Das gilt auch ohne zugeordnete Modifier (core#1579): Dann sind alle Modifier
+  Hauptartikel-Modifier und stehen vor den Bestandteilen. Vorher stand das Getränk dort vor dem Hauptgericht, wenn
+  dieses als Modifier läuft.
 - Karte, Warenkorb, Historie und Bon lesen seit [core#1570](https://github.com/panary/panary-core/issues/1570) nicht
   mehr die festen Slots, sondern `menuPartsOf` und `groupModifiersByMenuPart` (siehe unten); `groupModifiersByComponent`
   bleibt für Leser, die `components[]` selbst ausgeben (Cloud-Admin).

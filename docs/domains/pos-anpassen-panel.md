@@ -54,8 +54,9 @@ Spalten (`auto-fill`, 16rem), die Überschrift über die volle Breite; gescrollt
 | Antippen des Produkts (Kachel oder Numpad-Nummer) | `product.ui.showOptionsAuto === true` **und** anpassbarer Inhalt |
 | „Anpassen" in der Steuerleiste der markierten Position (seit [core#829](https://github.com/panary/panary-core/issues/829); vorher öffnete schon der Tipp auf die Position) | **immer** — jedes Produkt, auch ein Menü, seit [core#1085](https://github.com/panary/panary-core/issues/1085) |
 
-**Anpassbarer Inhalt** heißt: mindestens eine `ingredientReferences`-Zutat mit `isRemovable: true`
-(im Cloud-Produktdetail der Schalter „Abwählbar" am Zutaten-Editor) oder eine `optionGroups`-Gruppe mit Optionen (`hasCustomizableContent` in
+**Anpassbarer Inhalt** heißt: mindestens eine `ingredientReferences`-Zutat oder eine ganze
+`recipeReferences`-Rezeptur (mit uuid-`externalId`, [core#1626](https://github.com/panary/panary-core/issues/1626))
+mit `isRemovable: true` (im Cloud-Produktdetail der Schalter „Abwählbar" am Zutaten-Editor) oder eine `optionGroups`-Gruppe mit Optionen (`hasCustomizableContent` in
 `libs/domains/orders/feature-pos-order-dialog/src/lib/product-customize.ts`). Er entscheidet nur noch,
 ob sich das Sheet beim Antippen von selbst öffnet.
 

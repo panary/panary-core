@@ -101,8 +101,11 @@ der direkten Zutaten. Die übrigen Zutaten der Position zählen voll.
   Der Preis zieht den Abzug dagegen nur bei `modifierScope: 'unit'` je Stück ab
   ([ADR 0056](../adr/0056-modifier-je-stueck-per-zeilenmerkmal.md)). Bestandszeilen ohne das
   Merkmal kosten weniger Abzug, als sie Verbrauch sparen; korrigiert wird das bewusst nicht.
-- **Nur direkte `ingredientReferences`** sind abwählbar. Rezept-Zutaten
-  (`recipeReferences[].recipeIngredients`) tragen kein `isRemovable`, das der POS auswertet.
+- **Abwählbar sind direkte `ingredientReferences` und ganze Rezepturen** ([core#1626](https://github.com/panary/panary-core/issues/1626)):
+  Liegt die `externalId` eines `recipeReferences`-Eintrags in den abgewählten IDs, bucht weder
+  er noch seine Unterzutaten, im Snapshot- wie im Map-Zweig, und er zählt auch nicht als
+  unaufgelöst. Einzelne Rezept-Zutaten (`recipeReferences[].recipeIngredients`) tragen kein
+  `isRemovable`, das der POS auswertet. Die cloud rechnet das erst nach dem Pin-Bump.
 - **Bestandsbestellungen** mit einem „Ohne X"-Modifier ohne das Feld verbuchen weiter wie vorher.
   Das Namenspräfix wird bewusst nicht ausgewertet, damit sich alte Tagesabschlüsse beim
   Neuberechnen nicht verschieben.

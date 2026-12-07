@@ -10,6 +10,12 @@ import type { ProductSchema } from '@panary/products/domain'
  */
 
 type IngredientReference = OrderLineItem['ingredientReferences'][number]
+type RecipeReference = OrderLineItem['recipeReferences'][number]
+
+/** Was `toggleIngredientRemoval` zum Abwählen braucht — Zutat und ganze Rezeptur haben dieselbe Form (#1626). */
+export type RemovableReference = Pick<IngredientReference, 'externalId' | 'ingredientName' | 'priceAdjustment'>
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Präfix des Modifiers, der eine abgewählte Zutat kennzeichnet (`docs/domains/modifier-ohne-marker.md`). */
 export const REMOVED_INGREDIENT_PREFIX = 'Ohne '
@@ -110,9 +116,21 @@ export interface CustomizeCatalog {
   isModifier(product: ProductSchema): boolean
 }
 
+/**
+ * Eine Rezeptur ist abwählbar, wenn sie `isRemovable` trägt UND eine uuid-`externalId` hat: Die steht im Modifier
+ * als `removesIngredientExternalId` (`format: 'uuid'`), ein anderer Wert ließe die Bestellung ablehnen (#1626).
+ */
+function isRemovableRecipe(recipe: Pick<RecipeReference, 'externalId' | 'isRemovable'>): boolean {
+  return !!recipe.isRemovable && UUID_PATTERN.test(recipe.externalId ?? '')
+}
+
 /** Hat das Produkt etwas, das sich im Panel anpassen lässt? */
-export function hasCustomizableContent(product: Pick<ProductSchema, 'ingredientReferences' | 'optionGroups'>): boolean {
-  const removable = (product.ingredientReferences ?? []).some(ing => ing.isRemovable)
+export function hasCustomizableContent(
+  product: Pick<ProductSchema, 'ingredientReferences' | 'recipeReferences' | 'optionGroups'>,
+): boolean {
+  const removable =
+    (product.ingredientReferences ?? []).some(ing => ing.isRemovable) ||
+    (product.recipeReferences ?? []).some(isRemovableRecipe)
   const options = (product.optionGroups ?? []).some(group => group.options.length > 0)
   return removable || options
 }
@@ -123,7 +141,24 @@ export function opensCustomizeAutomatically(product: ProductSchema): boolean {
 }
 
 /**
- * Ist dieser Modifier die Abwahl einer Zutat? Seit #640 trägt er `removesIngredientExternalId`.
+ * Findet die abwählbare Zutat oder ganze Rezeptur zu einer `externalId` der Zeile und bringt sie in die Form für
+ * `toggleIngredientRemoval`. Bei Rezepturen ist der Name `recipeName`, wie bei Zutaten `ingredientName` (nicht der
+ * Anzeigename), damit der Bon „Ohne <Katalogname>" trägt.
+ */
+export function findRemovableReference(
+  lineItem: Pick<OrderLineItem, 'ingredientReferences' | 'recipeReferences'>,
+  externalId: string,
+): RemovableReference | undefined {
+  const ingredient = (lineItem.ingredientReferences ?? []).find(ing => ing.externalId === externalId && ing.isRemovable)
+  if (ingredient) return ingredient
+  const recipe = (lineItem.recipeReferences ?? []).find(rec => rec.externalId === externalId && isRemovableRecipe(rec))
+  return recipe
+    ? { externalId: recipe.externalId, ingredientName: recipe.recipeName, priceAdjustment: recipe.priceAdjustment }
+    : undefined
+}
+
+/**
+ * Ist dieser Modifier die Abwahl einer Zutat oder ganzen Rezeptur? Seit #640 trägt er `removesIngredientExternalId`.
  * Der Rückfall auf Präfix + `externalId` deckt Zeilen, die vor dem Feld angelegt wurden.
  */
 export function isRemovalModifier(mod: OrderLineItem['modifiers'][number]): boolean {
@@ -148,7 +183,7 @@ export function isIngredientRemoved(lineItem: OrderLineItem, ingredientExternalI
  */
 export function toggleIngredientRemoval(
   lineItem: OrderLineItem,
-  ingredient: Pick<IngredientReference, 'externalId' | 'ingredientName' | 'priceAdjustment'>,
+  ingredient: RemovableReference,
   topic: string,
 ): boolean {
   const index = removalIndex(lineItem, ingredient.externalId)
@@ -197,14 +232,24 @@ export function buildCustomizeModel(
   extraTopic = EXTRA_TOPIC,
 ): CustomizeModel {
   const references = lineItem.ingredientReferences ?? product?.ingredientReferences ?? []
-  const ingredients: CustomizeIngredient[] = references
-    .filter(ing => ing.isRemovable)
-    .map(ing => ({
-      externalId: ing.externalId,
-      name: ing.displayName || ing.ingredientName,
-      priceAdjustment: ing.priceAdjustment || 0,
-      removed: isIngredientRemoved(lineItem, ing.externalId),
-    }))
+  const recipes = lineItem.recipeReferences ?? product?.recipeReferences ?? []
+  // Eine Rezeptur, die zweimal am Produkt hängt, teilt die `externalId` und wird gemeinsam abgewählt: eine Kachel.
+  const ingredients: CustomizeIngredient[] = [
+    ...references
+      .filter(ing => ing.isRemovable)
+      .map(ing => ({
+        externalId: ing.externalId,
+        name: ing.displayName || ing.ingredientName,
+        priceAdjustment: ing.priceAdjustment || 0,
+      })),
+    ...recipes.filter(isRemovableRecipe).map(rec => ({
+      externalId: rec.externalId,
+      name: rec.displayName || rec.recipeName,
+      priceAdjustment: rec.priceAdjustment || 0,
+    })),
+  ]
+    .filter((entry, index, all) => all.findIndex(other => other.externalId === entry.externalId) === index)
+    .map(entry => ({ ...entry, removed: isIngredientRemoved(lineItem, entry.externalId) }))
 
   const groups: CustomizeGroup[] = (product?.optionGroups ?? [])
     .map(group => {

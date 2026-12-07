@@ -1,7 +1,7 @@
 ---
 type: Domain Concept
 title: „OHNE"-Modifier — Marker `amount −1`, entfernbare Zutaten und Preisregeln
-description: 'Zwei OHNE-Mechanismen im POS: der Marker amount −1 (preisneutral) und entfernbare Zutaten mit negativem priceAdjustment (Abzug) — beide brauchen Modifier-eigene Schema-Regeln, eine Klemme bei 0 und einen Bon, der sich aufrechnet.'
+description: 'Zwei OHNE-Mechanismen im POS: der Marker amount −1 (preisneutral) und entfernbare Zutaten oder ganze Rezepturen mit negativem priceAdjustment (Abzug) — beide brauchen Modifier-eigene Schema-Regeln, eine Klemme bei 0 und einen Bon, der sich aufrechnet.'
 tags: [orders, pos, pricing, businessdays]
 status: stable
 generated: { by: claude-code/opus-5.5, at: 2026-10-14T12:00:00Z }
@@ -47,10 +47,14 @@ am Zutatenstamm ist ein anderes Feld und steuert den POS-Abzug nicht.
 
 Bekannte Einschränkungen dieses Pfads:
 
-* `recipeReferenceSchema` hat dieselben Felder `isRemovable`/`priceAdjustment`,
-  aber der Zutaten-Editor am Produkt zeigt für Rezept-Referenzen keinen Schalter „Abwählbar"
-  und lässt `isRemovable`/`priceAdjustment` dort unverändert, und der POS wertet nur
-  `ingredientReferences` aus — Rezept-Ebene ist tote Schema-Fläche.
+* **Rezepturen sind seit [core#1626](https://github.com/panary/panary-core/issues/1626) abwählbar,
+  nur als ganze.** `recipeReferenceSchema` trägt `isRemovable`, `priceAdjustment` und `displayName`
+  (der Snapshot aus `Recipe.displayName`). Der POS zeigt eine Rezeptur mit `isRemovable: true` und
+  uuid-`externalId` neben den Zutaten; der Modifier heißt „Ohne <recipeName>" und trägt deren
+  `externalId` als `removesIngredientExternalId`. Einzelne Unterzutaten einer Rezeptur lassen sich
+  nicht abwählen. Den Schalter im Zutaten-Editor der cloud liefert
+  [panary-cloud#2543](https://github.com/panary/panary-cloud/issues/2543); bis dahin und bis zum
+  Pin-Bump bucht die cloud eine abgewählte Rezeptur weiter voll.
 * Der Bon druckt „1x Ohne Zwiebeln" (Name trägt das „Ohne" selbst), **nicht**
   die `OHNE …`-Großschreibung des −1-Marker-Pfads.
 

@@ -243,6 +243,78 @@ describe('computeCogs — Verbrauchsmathematik', () => {
     })
   })
 
+  describe('Abgewählte Rezeptur (removesIngredientExternalId = externalId der Rezeptur, #1626)', () => {
+    const REF_SAUCE = '00000000-0000-7000-8000-ffffffffff10'
+    const snapshotRef = (externalId: string, ingredientId: string, quantity: number) =>
+      ({
+        externalId,
+        quantity: 1,
+        recipeBaseQuantity: 1,
+        recipeIngredients: [{ ingredientId, quantity, unit: 'g' }],
+      }) as never
+    const ohneRezeptur = (recipeExternalId: string) =>
+      ({
+        _id: recipeExternalId,
+        externalId: recipeExternalId,
+        name: 'Ohne Pizzasauce',
+        amount: 1,
+        price: 0,
+        ingredientReferences: [],
+        recipeReferences: [],
+        removesIngredientExternalId: recipeExternalId,
+      }) as never
+
+    function usage(item: OrderLineItem, map: RecipeIngredientMap = new Map()): Map<string, number> {
+      const { lines } = explodeOrderConsumption(makeRegularOrder([item]), map)
+      return new Map(lines.map(l => [l.ingredientId, l.quantityUsed]))
+    }
+
+    it('bucht eine abgewählte Rezeptur mit Snapshot nicht, eine andere Rezeptur der Zeile voll', () => {
+      const byId = usage(
+        makeLineItem({
+          amount: 2,
+          recipeReferences: [snapshotRef(REF_SAUCE, ING_SAUCE, 40), snapshotRef(RECIPE_PIZZA, ING_FLOUR, 100)],
+          modifiers: [ohneRezeptur(REF_SAUCE)],
+        }),
+      )
+      expect(byId.has(ING_SAUCE)).toBe(false)
+      expect(byId.get(ING_FLOUR)).toBeCloseTo(200, 9)
+    })
+
+    it('Vergleichsposition ohne Modifier bucht die Rezeptur', () => {
+      const byId = usage(makeLineItem({ amount: 2, recipeReferences: [snapshotRef(REF_SAUCE, ING_SAUCE, 40)] }))
+      expect(byId.get(ING_SAUCE)).toBeCloseTo(80, 9)
+    })
+
+    it('bucht eine abgewählte Rezeptur auch im Map-Fallback nicht', () => {
+      const map: RecipeIngredientMap = new Map([
+        [REF_SAUCE, [{ ingredientId: ING_SAUCE, ingredientName: 'Sauce', quantityPerOutputUnit: 0.1, unit: 'kg' }]],
+      ])
+      const item = (modifiers: unknown[]) =>
+        makeLineItem({
+          amount: 1,
+          recipeReferences: [recipeRef(REF_SAUCE, { quantity: 1 })],
+          modifiers: modifiers as never,
+        })
+      expect(usage(item([ohneRezeptur(REF_SAUCE)]), map).has(ING_SAUCE)).toBe(false)
+      expect(usage(item([]), map).get(ING_SAUCE)).toBeCloseTo(0.1, 9)
+    })
+
+    it('meldet eine abgewählte Rezeptur nicht als unaufgelöst', () => {
+      const { unresolvedRecipes } = explodeOrderConsumption(
+        makeRegularOrder([
+          makeLineItem({
+            amount: 1,
+            recipeReferences: [recipeRef(RECIPE_MISSING, { quantity: 1 })],
+            modifiers: [ohneRezeptur(RECIPE_MISSING)],
+          }),
+        ]),
+        new Map(),
+      )
+      expect(unresolvedRecipes).toEqual([])
+    })
+  })
+
   describe('Rezeptreferenzen (recipeReferences)', () => {
     function pizzaRecipeMap(quantityPerOutputUnit = 0.05): RecipeIngredientMap {
       const ings: RecipeIngredientResolution[] = [

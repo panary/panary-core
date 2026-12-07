@@ -287,8 +287,8 @@ function accumulateLineItem(
   unresolved: UnresolvedRecipe[],
   removedIngredients: ReadonlySet<string> = new Set(),
 ): void {
-  // Direkte Zutatenreferenzen. Abwählbar sind nur diese — Rezept-Zutaten tragen kein
-  // `isRemovable`, das der POS auswertet.
+  // Direkte Zutatenreferenzen. Abwählbar sind sie und ganze Rezepturen (unten); einzelne
+  // Rezept-Zutaten tragen kein `isRemovable`, das der POS auswertet.
   const ingredientRefs = (item as OrderLineItem).ingredientReferences ?? []
   for (const ref of ingredientRefs) {
     const r = ref as EmbeddedRecipeIngredient & { name?: string }
@@ -320,6 +320,10 @@ function accumulateLineItem(
     const recipeId = r.externalId ?? r.recipeId
     const refQuantity = r.quantity ?? 1
     if (!recipeId) continue
+    // Die ganze Rezeptur abgewählt (#1626): weder sie noch ihre Unterzutaten werden verbucht. Vor Snapshot-
+    // und Map-Zweig, sonst bliebe sie über den Fallback im Verbrauch. Verglichen wird wie bei Zutaten die
+    // `externalId` des Verweises, die der POS in den Modifier schreibt.
+    if (r.externalId && removedIngredients.has(r.externalId)) continue
 
     // 1. Eingebetteter Snapshot (RAW-Konvention)
     const embedded = r.recipeIngredients

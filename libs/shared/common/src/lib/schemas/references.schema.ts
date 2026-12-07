@@ -21,6 +21,8 @@ export const recipeReferenceSchema = Type.Object({
   externalId: Type.String({ format: 'uuid' }),
   version: Type.Integer({ minimum: 0 }),
   recipeName: Type.String({ maxLength: 255 }),
+  // Anzeigename im POS-Anpassen-Raster, wie bei der Zutat; die Cloud stempelt ihn als Snapshot aus `Recipe.displayName`.
+  displayName: Type.Optional(Type.String({ maxLength: 255 })),
   recipeBaseUnit: Type.String({ maxLength: 32 }),
   recipeBaseQuantity: Type.Number({ minimum: 0 }),
   recipeIngredients: Type.Array(ingredientReferenceSchema, { maxItems: 200 }),

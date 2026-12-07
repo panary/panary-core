@@ -6,6 +6,7 @@ import type { ProductSchema } from '@panary/products/domain'
 import {
   ALL_MODIFIERS_GROUP_ID,
   buildCustomizeModel,
+  findRemovableReference,
   hasCustomizableContent,
   INGREDIENT_GRID_CLASSES,
   ingredientColumns,
@@ -22,6 +23,21 @@ import {
 const KETCHUP = '018f0000-0000-7000-8000-00000000a001'
 const ZWIEBEL = '018f0000-0000-7000-8000-00000000a002'
 const SALAT = '018f0000-0000-7000-8000-00000000a003'
+const SAUCE = '018f0000-0000-7000-8000-00000000b001'
+
+const recipe = (externalId: string, name: string, over: Record<string, unknown> = {}) => ({
+  externalId,
+  version: 1,
+  recipeName: name,
+  recipeBaseUnit: 'kg',
+  recipeBaseQuantity: 1,
+  recipeIngredients: [],
+  initialQuantity: 1,
+  quantity: 1,
+  isRemovable: true,
+  priceAdjustment: -0.5,
+  ...over,
+})
 
 const ingredient = (externalId: string, name: string, over: Record<string, unknown> = {}) => ({
   externalId,
@@ -305,5 +321,84 @@ describe('Zutaten-Raster (core#1584)', () => {
       2: 'grid-cols-1 @md:grid-cols-2',
       3: 'grid-cols-1 @md:grid-cols-2 @[44rem]:grid-cols-3',
     })
+  })
+})
+
+describe('Rezeptur abwählen (#1626)', () => {
+  it('hasCustomizableContent: nur eine Rezeptur mit isRemovable und uuid-externalId zählt', () => {
+    expect(hasCustomizableContent(product({ recipeReferences: [recipe(SAUCE, 'Pizzasauce')] } as never))).toBe(true)
+    expect(
+      hasCustomizableContent(
+        product({ recipeReferences: [recipe(SAUCE, 'Pizzasauce', { isRemovable: false })] } as never),
+      ),
+    ).toBe(false)
+    expect(hasCustomizableContent(product({ recipeReferences: [recipe('keine-uuid', 'Pizzasauce')] } as never))).toBe(
+      false,
+    )
+  })
+
+  it('zeigt die Rezeptur neben den Zutaten, beschriftet mit displayName vor recipeName', () => {
+    const item = line({
+      recipeReferences: [
+        recipe(SAUCE, 'Pizzasauce', { displayName: 'Tomatensauce' }),
+        recipe('018f0000-0000-7000-8000-00000000b002', 'Teig', { isRemovable: false }),
+      ] as never,
+    })
+
+    const model = buildCustomizeModel(item, product(), catalog)
+
+    expect(model.ingredients).toEqual([
+      { externalId: KETCHUP, name: 'Ketchup', priceAdjustment: 0, removed: false },
+      { externalId: SAUCE, name: 'Tomatensauce', priceAdjustment: -0.5, removed: false },
+    ])
+    expect(model.empty).toBe(false)
+  })
+
+  it('liest die Rezepturen aus dem Produkt, wenn die Zeile keine trägt', () => {
+    const item = line({ recipeReferences: undefined, ingredientReferences: [] } as never)
+    const model = buildCustomizeModel(
+      item,
+      product({ recipeReferences: [recipe(SAUCE, 'Pizzasauce')] } as never),
+      catalog,
+    )
+    expect(model.ingredients.map(i => i.name)).toEqual(['Pizzasauce'])
+  })
+
+  it('dieselbe externalId zweimal ergibt eine Kachel', () => {
+    const item = line({
+      ingredientReferences: [],
+      recipeReferences: [recipe(SAUCE, 'Pizzasauce'), recipe(SAUCE, 'Pizzasauce')] as never,
+    })
+    expect(buildCustomizeModel(item, product(), catalog).ingredients).toHaveLength(1)
+  })
+
+  it('findRemovableReference + Toggle: ein „Ohne"-Modifier mit der externalId der Rezeptur', () => {
+    const item = line({ ingredientReferences: [], recipeReferences: [recipe(SAUCE, 'Pizzasauce')] as never })
+
+    const reference = findRemovableReference(item, SAUCE)
+    expect(reference).toEqual({ externalId: SAUCE, ingredientName: 'Pizzasauce', priceAdjustment: -0.5 })
+
+    expect(toggleIngredientRemoval(item, reference!, 'Extras')).toBe(true)
+    expect(item.modifiers).toEqual([
+      expect.objectContaining({
+        name: 'Ohne Pizzasauce',
+        amount: 1,
+        price: -0.5,
+        removesIngredientExternalId: SAUCE,
+      }),
+    ])
+    expect(buildCustomizeModel(item, product(), catalog).ingredients[0].removed).toBe(true)
+
+    expect(toggleIngredientRemoval(item, reference!, 'Extras')).toBe(false)
+    expect(item.modifiers).toEqual([])
+  })
+
+  it('findRemovableReference findet keine nicht abwählbare oder fremde Rezeptur', () => {
+    const item = line({
+      ingredientReferences: [],
+      recipeReferences: [recipe(SAUCE, 'Pizzasauce', { isRemovable: false })] as never,
+    })
+    expect(findRemovableReference(item, SAUCE)).toBeUndefined()
+    expect(findRemovableReference(item, '018f0000-0000-7000-8000-00000000b099')).toBeUndefined()
   })
 })

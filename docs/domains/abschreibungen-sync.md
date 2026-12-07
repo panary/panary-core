@@ -54,6 +54,13 @@ Dialog mit, sodass ein erneuter Versuch denselben Datensatz trifft. Bleibt die A
 Socket-Client puffert Aufrufe bei getrennter Verbindung ohne eigenes Timeout), gibt der Dialog mit „Keine Antwort vom
 Server“ auf und gibt den Button frei.
 
+**Einheit im Dialog** ([#1582](https://github.com/panary/panary-core/issues/1582)): Die kanonische Kurzform ist
+`g kg ml l piece portion cm m m2`; sie steht in `libs/domains/ingredients/domain/src/lib/unit.ts`
+(`canonicalizeUnit`, `unitLabel`, Gegenstück zu `format-unit.ts` der Cloud). Der Dialog führt jede Einheit einer
+Zutat (`basicUnit`, `baseUnit`, `unit`, `uom`, `base_unit`) darauf zurück; ein Produkt ist immer `piece`. Angezeigt
+wird `unitLabel(…)`, bei `piece` also „Stk“. Unbekannte Altwerte fallen auf `piece`. Die Aggregatoren
+(`inventory-snapshot.ts`, `cogs.ts`) bleiben unverändert: Sie übernehmen die Einheit aus dem Snapshot.
+
 ## Umsetzungsschritte
 
 1. [panary/panary-core#727](https://github.com/panary/panary-core/issues/727) — `WRITE_OFFS` in

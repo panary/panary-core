@@ -8,6 +8,7 @@ import { WriteOffService } from '@panary/write-offs/data-access'
 import { ProductSchema } from '@panary/products/domain'
 import { ProductService } from '@panary/products/data-access'
 import { Ingredient, IngredientService } from '@panary/ingredients/data-access'
+import { canonicalizeUnit, unitLabel } from '@panary/ingredients/domain'
 import { Recipe, RecipeService } from '@panary/recipes/data-access'
 import { UserService } from '@panary/users/data-access'
 import { BusinessDayService } from '@panary/businessdays/data-access'
@@ -126,13 +127,16 @@ export class PosWriteOffDialogComponent {
     this.selectedReason.set(reason)
   }
 
+  /**
+   * Einheit, die die Abschreibung speichert: immer die Kurzform (`piece`, `kg`, …), damit Edge und Cloud für dieselbe
+   * Abschreibung dieselbe Einheit führen (cloud#2446, core#1582). Für die Anzeige `unitText`.
+   */
   getUnit(item: ProductSchema | Ingredient | Recipe | null): string {
     if (!item) return ''
 
-    // Logic as requested:
-    // If Product (Product) -> use 'Stk'
+    // Produkte werden stückweise abgeschrieben
     if (this.selectedType() === WriteOffItemType.PRODUCT) {
-      return 'Stk'
+      return canonicalizeUnit('piece')
     }
 
     // For Ingredients / Recipes -> Checks multiple possible property names
@@ -144,7 +148,12 @@ export class PosWriteOffDialogComponent {
       (item as any).uom ||
       (item as any).base_unit
 
-    return unit || 'Stk'
+    return canonicalizeUnit(unit) || 'piece'
+  }
+
+  /** Einheit für die Anzeige („Stk“ statt `piece`). Gespeichert wird `getUnit`, nie dieser Text. */
+  unitText(item: ProductSchema | Ingredient | Recipe | null): string {
+    return unitLabel(this.getUnit(item))
   }
 
   async save() {

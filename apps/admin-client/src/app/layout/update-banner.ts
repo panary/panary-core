@@ -28,7 +28,7 @@ import { AdminIconComponent } from '../shared/icon/icon'
       <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[1000] w-[92vw] sm:w-max max-w-[min(92vw,40rem)]">
         <div
           class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 rounded-xl border border-green-200
-                 bg-white px-4 py-3 text-gray-900 shadow-xl"
+                 bg-white px-4 py-2 text-gray-900 shadow-xl"
           role="status"
           aria-live="polite"
           data-testid="update-banner"

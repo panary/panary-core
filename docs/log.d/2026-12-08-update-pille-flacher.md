@@ -1,0 +1,1 @@
+* **Update**: Die Update-Pille im Edge-Admin (`app-update-banner`) ist flacher. Der Innenabstand oben und unten geht von `py-3` (12 px) auf `py-2` (8 px). `px-4`, Abstände, Knopf, Schrift und Radius bleiben. Der Spec-Fall zur Pille prüft `py-2` statt `py-3`. cloud zieht dieselbe Änderung nach, damit beide Pillen gleich hoch bleiben.

@@ -43,6 +43,16 @@ nicht. Er liegt damit im Edge-Image (Laufzeit-Abhängigkeit), wird aber in der �
 `osv-scanner scan source -L pnpm-lock.yaml --config osv-scanner.toml` meldet „No issues found“,
 `node scripts/security-scan.mjs --mode=local --max-severity=critical` 0 Funde (2026-12-09).
 
+## Nebenbefund: serde_json RUSTSEC-2026-0659 befristet ignoriert
+
+Die CI meldete im POS-`Cargo.lock` zusätzlich RUSTSEC-2026-0659 (`serde_json` < 1.0.156: Deserialisieren von JSON-Text in
+eine Map mit `bool`-Schlüssel kann einen Fehlertext erzeugen, der kein gültiges UTF-8 ist). `main` ist damit seit dem
+Nachtlauf vom 2026-12-08 rot, unabhängig von diesem Bump. 1.0.156 erschien am 2026-12-06 um 19:34 UTC und steht bis
+2026-12-13 unter Karenz. Der Eintrag in `apps/pos-client/src-tauri/osv-scanner.toml` gilt deshalb bis 2026-12-15, wie
+RUSTSEC-2026-0649 und -0650. Das POS-Crate hat keine Map mit `bool`-Schlüssel, und Tauri-IPC und Updater lesen über
+`serde_json::Value`, das laut Advisory nicht betroffen ist. Die Abhängigkeiten sind nicht erschöpfend geprüft. Der Bump
+auf 1.0.157 (panary/panary-core#1623) behebt alle drei Advisories und entfernt die Einträge.
+
 ## Folgearbeiten
 
 - Workbench-Root: Nach dem Nachziehen des core-Haupt-Checkouts löst `pnpm install` am Root den neuen Bereich auf; ein

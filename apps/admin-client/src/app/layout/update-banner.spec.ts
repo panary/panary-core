@@ -59,6 +59,8 @@ describe('UpdateBannerComponent', () => {
     ])
     // Rand wie der Toast im cloud-NotificationCenter: 1 px in green-200, nicht mehr 2 px in green-600.
     expect(['border-2', 'border-green-600'].map(c => pill.classList.contains(c))).toEqual([false, false])
+    // Flacher als zuvor: 8 px Innenabstand oben und unten statt 12 px (cloud-Pille ebenso).
+    expect(['py-2', 'py-3'].map(c => pill.classList.contains(c))).toEqual([true, false])
     const text = pill.querySelector('p') as HTMLElement
     expect([text.classList.contains('font-normal'), text.classList.contains('font-semibold')]).toEqual([true, false])
     // Pixelgleich mit cloud: Standardpalette statt Theme-Tokens, keine dark:-Varianten, keine Deckkraft-Modifier.

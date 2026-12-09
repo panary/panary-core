@@ -71,6 +71,11 @@ ignoreUntil = 2026-12-15
 reason = "Fix serde_json 1.0.157 erst seit 2026-12-07 03:08 UTC, Karenz bis 2026-12-14. Erreichbar, nicht ausgeschlossen: tauri-plugin-updater 2.14.1 liest die Antwort des Update-Servers per res.json() als serde_json::Value (updater.rs). Ein Angreifer braucht dafuer Kontrolle ueber den eigenen Update-Endpunkt oder die TLS-Verbindung dorthin; Folge ist ein Absturz der Update-Pruefung bzw. des POS-Prozesses (Verfuegbarkeit), keine Code-Ausfuehrung, Updates selbst bleiben signaturgeprueft. Eingetragen 2026-12-07 (panary/panary-core#1597, Michaels Entscheidung); nach der Reife per cargo update -p serde_json --precise 1.0.157 heben und Eintrag entfernen."
 
 [[IgnoredVulns]]
+id = "RUSTSEC-2026-0659"  # serde_json < 1.0.156: bool-Schluessel einer Map kann nicht-UTF-8-Fehlertext erzeugen (UB)
+ignoreUntil = 2026-12-15
+reason = "Fix serde_json 1.0.156 erst seit 2026-12-06 19:34 UTC, Karenz bis 2026-12-13; der geplante Bump auf 1.0.157 (panary/panary-core#1623) behebt es mit. Betroffen ist nur das direkte Deserialisieren von JSON-Text in eine Map mit bool-Schluessel (HashMap<bool, ...>); ueber serde_json::Value ist es laut Advisory nicht betroffen. Das POS-Crate hat keine solche Map (grep HashMap|BTreeMap|IndexMap<bool in src/ leer), Tauri-IPC und tauri-plugin-updater lesen ueber Value bzw. eigene Structs; die Abhaengigkeiten sind nicht erschoepfend geprueft. Auf main seit dem Nachtlauf 2026-12-08 rot. Eingetragen 2026-12-09 (panary/panary-core#1629); mit RUSTSEC-2026-0649/0650 beim Bump auf 1.0.157 entfernen."
+
+[[IgnoredVulns]]
 id = "RUSTSEC-2026-0649"  # serde_json < 1.0.157: RawValue aus einer Map ueberspringt die JSON-Validierung
 ignoreUntil = 2026-12-15
 reason = "Fix serde_json 1.0.157 erst seit 2026-12-07 03:08 UTC, Karenz bis 2026-12-14. Feature raw_value ist aktiv (tauri 2.12.1, serialize-to-javascript 0.1.2): Tauri reicht IPC-Daten als RawValue durch. Deren Quelle ist das eigene, mitgelieferte POS-Frontend im Webview, kein fremder Input; das POS-Crate selbst nutzt RawValue nicht (grep src/). Eingetragen 2026-12-07 (panary/panary-core#1597, Michaels Entscheidung); nach der Reife zusammen mit RUSTSEC-2026-0650 heben und Eintrag entfernen."

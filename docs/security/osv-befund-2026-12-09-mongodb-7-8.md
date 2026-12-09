@@ -23,18 +23,20 @@ löste `mongodb@7.3.0` auf.
 
 `mongodb` ist eine direkte Abhängigkeit von core (`package.json`), `@feathersjs/mongodb` 5.0.51 nutzt dieselbe Instanz.
 Kein Override nötig: Der Bereich steht jetzt auf `^7.8.0` statt `^7.1.0`. Aufgelöst wird 7.9.1 (veröffentlicht
-2026-11-19); 7.10.0 vom 2026-12-03 steht noch unter der 7-Tage-Karenz und wird nicht genommen. Es gibt keinen Eintrag in
+2026-11-19); 7.10.0 vom 2026-12-03 stand zum Stand 2026-12-09 noch unter der 7-Tage-Karenz und wurde nicht genommen. Es gibt keinen Eintrag in
 `minimumReleaseAgeExclude` und keinen Ignore.
 
 Mitgezogen sind `@mongodb-js/saslprep` 1.4.11 → 1.6.3 (2026-11-09) und `mongodb-connection-string-url` 7.0.1 → 7.0.3
 (2026-11-16). Letzteres nutzt das schon gesperrte `whatwg-url` 15.1.0, dadurch fallen `whatwg-url` 14.2.0, `tr46`
-5.1.1 und `webidl-conversions` 7.0.0 aus dem Lockfile. Node-Anforderung bleibt `>= 20.19.0`.
+5.1.1 und `webidl-conversions` 7.0.0 aus dem Lockfile. Der optionale Peer `mongodb-client-encryption` steigt von `>=7.0.0 <7.1.0` auf `^7.2.0`; er ist in core nicht installiert.
+Node-Anforderung bleibt `>= 20.19.0`.
 
 ## Wo der Treiber läuft
 
 Die Edge baut ihre Services über `libs/shared/data-access/src/lib/services/service.factory.ts`. Standard ist SQLite
-(`dbType` fehlt oder `sqlite`); nur mit `dbType: mongodb` entsteht ein `MongoDBService` mit Verbindung. Der Treiber liegt
-also im Edge-Image (Laufzeit-Abhängigkeit), baut aber in der üblichen SQLite-Konfiguration keine Verbindung auf.
+(`dbType` fehlt oder `sqlite`); nur mit `dbType: mongodb` entsteht ein `MongoDBService`. Die Fabrik importiert
+`@feathersjs/mongodb` als Wert, der Treiber wird also auch in der SQLite-Konfiguration geladen. Eine Verbindung entsteht dort
+nicht. Er liegt damit im Edge-Image (Laufzeit-Abhängigkeit), wird aber in der üblichen Konfiguration nicht benutzt.
 
 ## Stand
 

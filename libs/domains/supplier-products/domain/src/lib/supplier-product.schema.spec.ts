@@ -105,3 +105,35 @@ describe('allergens — nur bekannte Codes', () => {
     expect(validate({ ...base, allergens: ['GLUTEN', 'KEIN_ALLERGEN'] })).toBe(false)
   })
 })
+
+// `traces` = „Kann Spuren enthalten“, eigenes Feld neben `allergens` („Enthält“). Beim
+// Preview-Schema (ohne `additionalProperties: false`) beweist nur die Ablehnung eines
+// unbekannten Codes, dass das Feld im Schema steht. Literale aus demselben Grund wie oben.
+describe('traces — nur bekannte Codes, getrennt von allergens', () => {
+  const record = {
+    _id: 'sp-1',
+    ingredientId: 'i-1',
+    productName: 'Weizenmehl Type 550',
+    packageQuantity: 25,
+    packageUnit: 'KILOGRAM',
+    source: 'MANUAL',
+    tenantId: 't-1',
+  }
+  const preview = { gtin: '4000000000000', source: 'OFF' }
+
+  it.each([
+    ['supplierProductSchema', supplierProductSchema, record],
+    ['supplierProductPreviewSchema', supplierProductPreviewSchema, preview],
+  ] as const)('%s: ohne traces gueltig, bekannte Codes gueltig, unbekannte abgelehnt', (_name, schema, base) => {
+    const validate = compile(schema)
+    expect(validate(base)).toBe(true)
+    expect(validate({ ...base, traces: ['NUTS'] })).toBe(true)
+    expect(validate({ ...base, traces: ['GLUTEN', 'XYZ'] })).toBe(false)
+  })
+
+  it('traces ist optional und unabhaengig von allergens', () => {
+    const required = (supplierProductSchema as { required?: string[] }).required ?? []
+    expect(required).not.toContain('traces')
+    expect(compile(supplierProductSchema)({ ...record, allergens: ['GLUTEN'], traces: ['NUTS'] })).toBe(true)
+  })
+})

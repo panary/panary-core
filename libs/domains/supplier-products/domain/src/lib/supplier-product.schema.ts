@@ -51,6 +51,8 @@ export const supplierProductSchema = Type.Object(
     currency: Type.Optional(Type.String({ default: 'EUR', maxLength: 8 })),
     imageUrl: Type.Optional(Type.String({ format: 'uri' })),
     allergens: Type.Optional(Type.Array(allergenSchema)),
+    /** „Kann Spuren enthalten“ (OFF `traces_tags`). Nicht „Enthält“: fließt nie in `allergens`. */
+    traces: Type.Optional(Type.Array(allergenSchema)),
     nutrition: Type.Optional(supplierProductNutritionSchema),
     source: supplierProductSourceSchema,
     /** Roher OFF-Payload bei `source = OFF`, sonst leer. Untyped per Definition. */
@@ -79,6 +81,8 @@ export const supplierProductPreviewSchema = Type.Object(
     brand: Type.Optional(Type.String()),
     imageUrl: Type.Optional(Type.String({ format: 'uri' })),
     allergens: Type.Optional(Type.Array(allergenSchema)),
+    /** „Kann Spuren enthalten“ (OFF `traces_tags`). Nicht „Enthält“: fließt nie in `allergens`. */
+    traces: Type.Optional(Type.Array(allergenSchema)),
     nutrition: Type.Optional(supplierProductNutritionSchema),
     packageQuantity: Type.Optional(Type.Number()),
     packageUnit: Type.Optional(Type.String()),

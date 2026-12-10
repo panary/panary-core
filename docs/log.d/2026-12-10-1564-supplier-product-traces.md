@@ -1,0 +1,2 @@
+* **Update**: `supplierProductSchema` und `supplierProductPreviewSchema` (`@panary/supplier-products`) kennen das optionale Feld `traces` (Liste von Allergen-Codes, „Kann Spuren enthalten“, getrennt von `allergens`); Voraussetzung für die Übernahme der OFF-Spuren in cloud (panary/panary-core#1564, panary/panary-cloud#2422, panary/panary-cloud#2423). Der Edge nutzt das Lieferanten-Produkt nicht (`git grep -i supplier -- apps/api-edge` leer).
+  Mutationsprobe der neuen Specs: `traces`-Zeilen aus beiden Schemas entfernt → 3 rot.

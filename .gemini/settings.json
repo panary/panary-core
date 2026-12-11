@@ -1,5 +1,5 @@
 {
-  "project_domain": "panary.io",
+  "project_domain": "panary.cloud",
   "mcpServers": {
     "nx-mcp": {
       "type": "stdio",

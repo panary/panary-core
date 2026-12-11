@@ -432,7 +432,7 @@ Lücke und trägt die Zeile seit #235.
 | `receipt.schema.ts` | `discounts?: Array<{ name, amount }> \| null`. `amount` ist der abgezogene **Brutto**-Betrag in Währungseinheiten, positiv — das Vorzeichen setzt die Darstellung. |
 | `receipt-builder.ts` | `buildReceiptSnapshot` liest `order.appliedDiscounts` und übernimmt `computedAmountCents` — den von `computeOrderTax` zurückgeschriebenen, tatsächlich abgezogenen Betrag. **Nicht** die Definition (`valuePercent`/`valueCents`): die überzeichnet den Abzug, sobald die Engine auf die Basis klemmt. |
 | `receipt-escpos.renderer.ts` | Zeile `Nachlass: <Name>` + negativer Betrag je Rabatt, direkt unter den Positionen (sie ist eine Minderung genau dieses Blocks). |
-| `buildReceiptHtml` | dieselbe Zeile im Abrufpfad `receipts.panary.io/r/<token>`. |
+| `buildReceiptHtml` | dieselbe Zeile im Abrufpfad `receipts.panary.cloud/r/<token>`. |
 | `order-receipt.renderer.ts` (POS-Bon, #235) | dieselbe Zeile aus `order.appliedDiscounts`, zwischen Positionen und „Gesamt". ⚠️ `calcTotalWithDiscount` läuft **vor** den Nachlasszeilen: `computeOrderTax` füllt `computedAmountCents` als Seiteneffekt, sonst druckte der Bon 0 ct und unterdrückte die Zeile als wirkungslos. |
 
 Drei Entscheidungen, die im Code als Kommentar stehen und hier ihren Grund tragen:

@@ -18,7 +18,7 @@ export interface ReceiptDeliveryArtifact {
 }
 
 export interface ReceiptDeliveryOptions {
-  /** Basis-URL des öffentlichen Abruf-Service, z. B. https://receipts.panary.io */
+  /** Basis-URL des öffentlichen Abruf-Service, z. B. https://receipts.panary.cloud */
   baseUrl: string
 }
 

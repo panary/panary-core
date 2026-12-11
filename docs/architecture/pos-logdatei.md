@@ -52,6 +52,10 @@ Aus dem Rust-Prozess, ohne Präfix `[webview]`:
 | Rust-Panic ab dem `.setup`-Closure | `[panic] Thread '…' bei Datei:Zeile:Spalte: Meldung` |
 | Rust-Code (`log::info!` usw.)      | z. B. `[kiosk] …`                                    |
 
+Die Update-Prüfung des POS schreibt `[update] …`-Zeilen über `console.info`/`console.error`
+(Ergebnis, Fehlerklasse und Meldung, siehe [Tauri-Update, Zustand und Fehlerklassen](../integrations/tauri-update-server-einrichtung.md#zustand-und-fehlerklassen)).
+Suche nach `Prüfung fehlgeschlagen`; ältere Builds schreiben `Update-Prüfung fehlgeschlagen:`.
+
 ### Verbindungsausfall: eine kleine, feste Zahl an Zeilen
 
 Ohne erreichbaren Server versucht der Socket es mit `reconnectionAttempts: Infinity` etwa alle 5 s erneut. Eine Zeile je

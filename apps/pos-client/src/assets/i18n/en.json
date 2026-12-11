@@ -44,7 +44,8 @@
     "HANDEDNESS": "Handedness",
     "LEFT_HANDED": "Left-handed",
     "RIGHT_HANDED": "Right-handed",
-    "THEME": "Appearance"
+    "THEME": "Appearance",
+    "UPDATE_HINT": "Update notice"
   },
   "ENTITY": {
     "DOCUMENT": "Document",
@@ -186,7 +187,8 @@
     "REVERIFY_EMERGENCY_TOGGLE": "No manager on site?",
     "REVERIFY_EMERGENCY_LABEL": "Emergency release",
     "REVERIFY_EMERGENCY_HINT": "A staff PIN also releases the device. The release is logged and shown to management.",
-    "REVERIFY_EMERGENCY_NOTICE": "Emergency release. This is logged."
+    "REVERIFY_EMERGENCY_NOTICE": "Emergency release. This is logged.",
+    "UPDATE_INSTALL_FAILED": "Installation failed"
   },
   "TIME_CLOCK": {
     "TITLE": "Time tracking",
@@ -368,7 +370,30 @@
     "DEVICE_ASSIGNMENT_ASSIGNED": "Assigned to {{count}} employee(s)",
     "DEVICE_ASSIGNMENT_MANAGED": "Managed by the administrator",
     "SECURITY": "Security",
-    "SECURITY_PIN_ONLY": "Sign-in works by PIN only. No other methods are available at the moment."
+    "SECURITY_PIN_ONLY": "Sign-in works by PIN only. No other methods are available at the moment.",
+    "UPDATES_TITLE": "Updates",
+    "UPDATES_INSTALLED": "Installed version",
+    "UPDATES_LAST_CHECK": "Last check",
+    "UPDATES_NEVER": "Not checked yet",
+    "UPDATES_RESULT": "Result",
+    "UPDATES_RESULT_UP_TO_DATE": "Up to date",
+    "UPDATES_RESULT_AVAILABLE": "Update {{version}} available",
+    "UPDATES_RESULT_ERROR": "Error: {{kind}}",
+    "UPDATES_RESULT_UNSUPPORTED": "Automatic updates are not available on this device",
+    "UPDATES_ERROR_NETWORK": "Network",
+    "UPDATES_ERROR_RELEASE_NOT_FOUND": "Update server",
+    "UPDATES_ERROR_PLATFORM": "Platform",
+    "UPDATES_ERROR_SIGNATURE": "Signature",
+    "UPDATES_ERROR_INSTALL": "Installation",
+    "UPDATES_ERROR_UNKNOWN": "Unknown",
+    "UPDATES_CHECK_NOW": "Check for updates now",
+    "UPDATES_CHECKING": "Checking…",
+    "UPDATES_INSTALL": "Install and restart",
+    "UPDATES_INSTALLING": "Installing {{progress}}%",
+    "UPDATES_AGO_NOW": "just now",
+    "UPDATES_AGO_MINUTES": "{{count}} min ago",
+    "UPDATES_AGO_HOURS": "{{count}} h ago",
+    "UPDATES_AGO_DAYS": "{{count}} d ago"
   },
   "DASHBOARD": {
     "LOGOUT": "Log out",

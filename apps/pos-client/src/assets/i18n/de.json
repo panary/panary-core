@@ -44,7 +44,8 @@
     "HANDEDNESS": "Bedienhand",
     "LEFT_HANDED": "Linkshänder",
     "RIGHT_HANDED": "Rechtshänder",
-    "THEME": "Darstellung"
+    "THEME": "Darstellung",
+    "UPDATE_HINT": "Hinweis zu Updates"
   },
   "ENTITY": {
     "DOCUMENT": "Dokument",
@@ -186,7 +187,8 @@
     "REVERIFY_EMERGENCY_TOGGLE": "Keine Leitung vor Ort?",
     "REVERIFY_EMERGENCY_LABEL": "Notfreigabe",
     "REVERIFY_EMERGENCY_HINT": "Auch eine Mitarbeiter-PIN gibt das Gerät frei. Die Freigabe wird protokolliert und der Leitung angezeigt.",
-    "REVERIFY_EMERGENCY_NOTICE": "Notfreigabe. Wird protokolliert."
+    "REVERIFY_EMERGENCY_NOTICE": "Notfreigabe. Wird protokolliert.",
+    "UPDATE_INSTALL_FAILED": "Installation fehlgeschlagen"
   },
   "TIME_CLOCK": {
     "TITLE": "Arbeitszeiterfassung",
@@ -368,7 +370,30 @@
     "DEVICE_ASSIGNMENT_ASSIGNED": "Zugewiesen an {{count}} Mitarbeiter",
     "DEVICE_ASSIGNMENT_MANAGED": "Vom Administrator verwaltet",
     "SECURITY": "Sicherheit",
-    "SECURITY_PIN_ONLY": "Die Anmeldung erfolgt ausschließlich per PIN. Weitere Verfahren sind derzeit nicht verfügbar."
+    "SECURITY_PIN_ONLY": "Die Anmeldung erfolgt ausschließlich per PIN. Weitere Verfahren sind derzeit nicht verfügbar.",
+    "UPDATES_TITLE": "Updates",
+    "UPDATES_INSTALLED": "Installierte Version",
+    "UPDATES_LAST_CHECK": "Letzte Prüfung",
+    "UPDATES_NEVER": "Noch nicht geprüft",
+    "UPDATES_RESULT": "Ergebnis",
+    "UPDATES_RESULT_UP_TO_DATE": "Aktuell",
+    "UPDATES_RESULT_AVAILABLE": "Update {{version}} verfügbar",
+    "UPDATES_RESULT_ERROR": "Fehler: {{kind}}",
+    "UPDATES_RESULT_UNSUPPORTED": "Automatische Updates auf diesem Gerät nicht verfügbar",
+    "UPDATES_ERROR_NETWORK": "Netzwerk",
+    "UPDATES_ERROR_RELEASE_NOT_FOUND": "Update-Server",
+    "UPDATES_ERROR_PLATFORM": "Plattform",
+    "UPDATES_ERROR_SIGNATURE": "Signatur",
+    "UPDATES_ERROR_INSTALL": "Installation",
+    "UPDATES_ERROR_UNKNOWN": "Unbekannt",
+    "UPDATES_CHECK_NOW": "Jetzt nach Updates suchen",
+    "UPDATES_CHECKING": "Suche läuft…",
+    "UPDATES_INSTALL": "Installieren und neu starten",
+    "UPDATES_INSTALLING": "Installiere {{progress}}%",
+    "UPDATES_AGO_NOW": "gerade eben",
+    "UPDATES_AGO_MINUTES": "vor {{count}} Min.",
+    "UPDATES_AGO_HOURS": "vor {{count}} Std.",
+    "UPDATES_AGO_DAYS": "vor {{count}} Tg."
   },
   "DASHBOARD": {
     "LOGOUT": "Abmelden",

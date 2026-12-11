@@ -29,6 +29,7 @@ import { MatTooltipModule } from '@angular/material/tooltip'
 import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { UnpairDeviceDialogComponent } from './unpair-device-dialog/unpair-device-dialog.component'
 import { type KioskAction, KioskPinDialogComponent } from './kiosk-pin-dialog/kiosk-pin-dialog.component'
+import { UpdateStatusCardComponent } from './update-status-card.component'
 import { IconComponent, type IconName, PageHeaderComponent } from '@panary/shared/ui-common'
 
 /**
@@ -87,6 +88,7 @@ function isSettingsSection(value: string | null): value is SettingsSection {
     TranslateModule,
     UnpairDeviceDialogComponent,
     KioskPinDialogComponent,
+    UpdateStatusCardComponent,
   ],
   templateUrl: './settings.component.html',
 })

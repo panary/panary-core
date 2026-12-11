@@ -11,6 +11,7 @@ import { LocationService } from '@panary/locations/data-access'
 import { OrderService } from '@panary/orders/data-access'
 import { KasseDraftRegistry } from '@panary/orders/feature-pos-order-dialog'
 import { ConnectionService, TenantSuspensionService } from '@panary/shared/data-access'
+import { UpdateService } from '@panary/shared/data-access-updater'
 import { PosDayActionsService } from './pos-day-actions.service'
 import { PosNavigationService } from './pos-navigation.service'
 import type { PosNavItem } from './pos-navigation'
@@ -23,6 +24,7 @@ function setup(state: { offline?: boolean; sheetOpen?: boolean } = {}) {
     parseUrl: () => new UrlTree(),
   }
   const dayActions = { run: vi.fn() }
+  const updates = new UpdateService()
   const notifications = new NotificationService()
   const notify = vi.spyOn(notifications, 'notify')
   const injector = Injector.create({
@@ -41,6 +43,7 @@ function setup(state: { offline?: boolean; sheetOpen?: boolean } = {}) {
       { provide: OrderService, useValue: { ordersActive: signal([{}, {}]) } },
       { provide: KasseDraftRegistry, useValue: { sheetOpen: signal(!!state.sheetOpen) } },
       { provide: PosDayActionsService, useValue: dayActions },
+      { provide: UpdateService, useValue: updates },
       { provide: NotificationService, useValue: notifications },
       { provide: TranslateService, useValue: { instant: (key: string) => key } },
     ],
@@ -52,7 +55,7 @@ function setup(state: { offline?: boolean; sheetOpen?: boolean } = {}) {
     if (!found) throw new Error(`${id} nicht sichtbar`)
     return found
   }
-  return { service, router, dayActions, notify, item }
+  return { service, router, dayActions, notify, item, updates }
 }
 
 describe('PosNavigationService (core#832)', () => {
@@ -102,5 +105,35 @@ describe('PosNavigationService (core#832)', () => {
     service.open(item('cash-drawer'))
     expect(router.navigate).not.toHaveBeenCalled()
     expect(dayActions.run).not.toHaveBeenCalled()
+  })
+})
+
+describe('PosNavigationService: Update-Punkt (core#1611)', () => {
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
+
+  it('zeigt keinen Punkt, solange alles in Ordnung ist', () => {
+    const { service, updates } = setup()
+    updates.lastResult.set('up-to-date')
+    expect(service.updateAttention()).toBe(false)
+  })
+
+  it('zeigt den Punkt sofort bei einem gefundenen Update', () => {
+    const { service, updates } = setup()
+    updates.updateAvailable.set({ version: '26.12.6' })
+    expect(service.updateAttention()).toBe(true)
+  })
+
+  it('zeigt bei einem Fehler den Punkt erst, wenn die letzte erfolgreiche Prüfung über 24 h her ist oder fehlt', () => {
+    const { service, updates } = setup()
+    updates.lastResult.set('error')
+
+    updates.lastSuccessfulCheckAt.set(hoursAgo(2))
+    expect(service.updateAttention()).toBe(false)
+
+    updates.lastSuccessfulCheckAt.set(hoursAgo(25))
+    expect(service.updateAttention()).toBe(true)
+
+    updates.lastSuccessfulCheckAt.set(null)
+    expect(service.updateAttention()).toBe(true)
   })
 })

@@ -9,6 +9,7 @@ import { LocationService } from '@panary/locations/data-access'
 import { OrderService } from '@panary/orders/data-access'
 import { KasseDraftRegistry } from '@panary/orders/feature-pos-order-dialog'
 import { ConnectionService, TenantSuspensionService } from '@panary/shared/data-access'
+import { UpdateService } from '@panary/shared/data-access-updater'
 import {
   isNavPathActive,
   MORE_GROUPS,
@@ -34,6 +35,7 @@ export class PosNavigationService {
   readonly #dayActions = inject(PosDayActionsService)
   readonly #notifications = inject(NotificationService)
   readonly #translate = inject(TranslateService)
+  readonly #updates = inject(UpdateService)
 
   readonly context = computed<PosNavContext>(() => {
     const location = this.#locations.activeLocation() as { currentBusinessDay?: { businessDayId?: string } } | undefined
@@ -49,6 +51,12 @@ export class PosNavigationService {
   readonly rail = computed(() => resolveNavItems(RAIL_ENTRIES, this.context()))
   readonly moreGroups = computed(() => resolveNavGroups(MORE_GROUPS, this.context()))
   readonly settings = computed(() => resolveNavItems([SETTINGS_ENTRY], this.context())[0])
+
+  /**
+   * Dezenter Punkt am „Mehr"-Knopf und am Einstellungen-Eintrag (core#1611): ein Update ist da, oder die
+   * Prüfung scheitert seit über 24 h. Er unterbricht den Verkauf nicht, es gibt keinen Dialog.
+   */
+  readonly updateAttention = this.#updates.needsAttention
 
   /** Dieselbe Menge, die „Offene Bestellungen" listet (`ordersActive`). */
   readonly openOrdersCount = computed(() => this.#orders.ordersActive().length)

@@ -40,6 +40,14 @@
   >
     <lib-icon name="dots-three" class="text-[1.5rem]" />
     <span>{{ 'POS_NAV.MORE' | translate }}</span>
+    @if (nav.updateAttention()) {
+      <span
+        class="absolute right-3 top-1.5 h-2.5 w-2.5 rounded-pill bg-accent-ink"
+        role="img"
+        [attr.aria-label]="'POS_NAV.UPDATE_HINT' | translate"
+        data-testid="update-dot-more"
+      ></span>
+    }
   </button>
 
   <span class="flex-1"></span>
@@ -119,6 +127,14 @@
     >
       <lib-icon name="gear" class="text-[1.375rem]" />
       <span class="flex-1">{{ 'DASHBOARD.SETTINGS' | translate }}</span>
+      @if (nav.updateAttention()) {
+        <span
+          class="h-2.5 w-2.5 rounded-pill bg-accent-ink"
+          role="img"
+          [attr.aria-label]="'POS_NAV.UPDATE_HINT' | translate"
+          data-testid="update-dot-settings"
+        ></span>
+      }
     </button>
   </div>
 </ng-template>

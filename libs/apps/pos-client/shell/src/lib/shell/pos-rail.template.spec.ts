@@ -23,3 +23,19 @@ describe('Rail — Maus-Hover (core#959)', () => {
     expect(shorthand).toEqual(['.rail-item:active', '.rail-item.is-active'])
   })
 })
+
+describe('Rail: Update-Punkt (core#1611)', () => {
+  const html = read('./pos-rail.html')
+
+  it('hängt den Punkt an den Mehr-Knopf, damit man ihn ohne Öffnen des Menüs sieht', () => {
+    expect(html).toMatch(/POS_NAV\.MORE'[^]*?@if \(nav\.updateAttention\(\)\)[^]*?data-testid="update-dot-more"/)
+  })
+
+  it('hängt einen zweiten Punkt an den Einstellungen-Eintrag im Mehr-Menü', () => {
+    expect(html).toMatch(/DASHBOARD\.SETTINGS'[^]*?@if \(nav\.updateAttention\(\)\)[^]*?data-testid="update-dot-settings"/)
+  })
+
+  it('benennt den Punkt für Screenreader', () => {
+    expect(html.match(/POS_NAV\.UPDATE_HINT/g)).toHaveLength(2)
+  })
+})

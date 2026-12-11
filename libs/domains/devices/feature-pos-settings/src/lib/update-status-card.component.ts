@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { DatePipe } from '@angular/common'
 import { TranslateModule } from '@ngx-translate/core'
 import { APP_CONFIG } from '@panary/shared/data-access-config'
-import { UpdateService, type UpdateErrorKind } from '@panary/shared/data-access-updater'
+import { UpdateService, type UpdateErrorKind, type UpdateNetworkCause } from '@panary/shared/data-access-updater'
 import { IconComponent } from '@panary/shared/ui-common'
 import { UPDATE_CHECK_ALLOWED_ROLES } from '@panary/users/domain'
 
@@ -13,6 +13,16 @@ const ERROR_KEYS: Record<UpdateErrorKind, string> = {
   signature: 'SETTINGS.UPDATES_ERROR_SIGNATURE',
   install: 'SETTINGS.UPDATES_ERROR_INSTALL',
   unknown: 'SETTINGS.UPDATES_ERROR_UNKNOWN',
+}
+
+const CAUSE_KEYS: Record<UpdateNetworkCause, string> = {
+  dns: 'SETTINGS.UPDATES_CAUSE_DNS',
+  tls: 'SETTINGS.UPDATES_CAUSE_TLS',
+  'connect-refused': 'SETTINGS.UPDATES_CAUSE_CONNECT_REFUSED',
+  timeout: 'SETTINGS.UPDATES_CAUSE_TIMEOUT',
+  proxy: 'SETTINGS.UPDATES_CAUSE_PROXY',
+  'http-status': 'SETTINGS.UPDATES_CAUSE_HTTP_STATUS',
+  unknown: 'SETTINGS.UPDATES_CAUSE_UNKNOWN',
 }
 
 /**
@@ -72,7 +82,14 @@ const ERROR_KEYS: Record<UpdateErrorKind, string> = {
                 {{ 'SETTINGS.UPDATES_RESULT_AVAILABLE' | translate: { version: availableVersion() } }}
               }
               @case ('error') {
-                {{ 'SETTINGS.UPDATES_RESULT_ERROR' | translate: { kind: errorKindKey() | translate } }}
+                @if (causeKey(); as cause) {
+                  {{
+                    'SETTINGS.UPDATES_RESULT_ERROR_CAUSE'
+                      | translate: { kind: errorKindKey() | translate, cause: cause | translate }
+                  }}
+                } @else {
+                  {{ 'SETTINGS.UPDATES_RESULT_ERROR' | translate: { kind: errorKindKey() | translate } }}
+                }
               }
               @case ('unsupported') {
                 {{ 'SETTINGS.UPDATES_RESULT_UNSUPPORTED' | translate }}
@@ -83,8 +100,12 @@ const ERROR_KEYS: Record<UpdateErrorKind, string> = {
             }
           </span>
         </div>
-        @if (detail(); as raw) {
-          <p class="text-xs text-ink-muted font-mono break-words" data-testid="update-error-raw">{{ raw }}</p>
+        @if (detail(); as lines) {
+          <div class="text-xs text-ink-muted font-mono break-words space-y-1" data-testid="update-error-raw">
+            @for (line of lines; track $index) {
+              <p>{{ line }}</p>
+            }
+          </div>
         }
       </div>
 
@@ -135,8 +156,16 @@ export class UpdateStatusCardComponent {
   readonly result = this.updates.lastResult
   readonly availableVersion = computed(() => this.updates.updateAvailable()?.version ?? '')
   readonly errorKindKey = computed(() => ERROR_KEYS[this.updates.lastError()?.kind ?? 'unknown'])
-  /** Rohmeldung des Updaters, nur bei einem Fehler. */
-  readonly detail = computed(() => (this.result() === 'error' ? (this.updates.lastError()?.message ?? null) : null))
+  /** Ursache eines Netzwerkfehlers laut Rust-Befehl; fehlt, solange er nicht geantwortet hat oder scheitert. */
+  readonly causeKey = computed(() => {
+    const cause = this.updates.lastError()?.cause
+    return cause ? CAUSE_KEYS[cause] : null
+  })
+  /** Rohmeldung des Updaters, danach die Fehlerkette (von außen nach innen); nur bei einem Fehler. */
+  readonly detail = computed(() => {
+    const error = this.result() === 'error' ? this.updates.lastError() : null
+    return error ? [error.message, ...(error.chain ?? []).slice(1)] : null
+  })
   readonly ago = computed(() => agoOf(this.updates.lastCheckAt()))
 
   checkNow(): void {

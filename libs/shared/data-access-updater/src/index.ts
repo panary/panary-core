@@ -1,6 +1,8 @@
 export { UpdateService } from './lib/services/update.service'
 export type { UpdateCheckResult, UpdateErrorState, UpdateInfo } from './lib/services/update.service'
 export { classifyUpdaterError } from './lib/services/update-error'
+export { deriveNetworkCause } from './lib/services/update-diagnosis'
+export type { UpdateEndpointDiagnosis, UpdateNetworkCause } from './lib/services/update-diagnosis'
 export type { ClassifiedUpdateError, UpdateErrorKind, UpdatePhase } from './lib/services/update-error'
 export { LogService, installGlobalLogCapture } from './lib/services/log.service'
 export type { LogCaptureOptions, LogExportMode } from './lib/services/log.service'

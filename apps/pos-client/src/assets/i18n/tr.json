@@ -393,7 +393,15 @@
     "UPDATES_AGO_NOW": "az önce",
     "UPDATES_AGO_MINUTES": "{{count}} dk önce",
     "UPDATES_AGO_HOURS": "{{count}} sa önce",
-    "UPDATES_AGO_DAYS": "{{count}} gün önce"
+    "UPDATES_AGO_DAYS": "{{count}} gün önce",
+    "UPDATES_RESULT_ERROR_CAUSE": "Hata: {{kind}} · {{cause}}",
+    "UPDATES_CAUSE_DNS": "DNS",
+    "UPDATES_CAUSE_TLS": "TLS",
+    "UPDATES_CAUSE_CONNECT_REFUSED": "Bağlantı reddedildi",
+    "UPDATES_CAUSE_TIMEOUT": "Zaman aşımı",
+    "UPDATES_CAUSE_PROXY": "Proxy",
+    "UPDATES_CAUSE_HTTP_STATUS": "Sunucu hata döndürdü",
+    "UPDATES_CAUSE_UNKNOWN": "Neden bilinmiyor"
   },
   "DASHBOARD": {
     "LOGOUT": "Çıkış yap",

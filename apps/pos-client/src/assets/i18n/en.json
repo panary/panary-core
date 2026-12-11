@@ -393,7 +393,15 @@
     "UPDATES_AGO_NOW": "just now",
     "UPDATES_AGO_MINUTES": "{{count}} min ago",
     "UPDATES_AGO_HOURS": "{{count}} h ago",
-    "UPDATES_AGO_DAYS": "{{count}} d ago"
+    "UPDATES_AGO_DAYS": "{{count}} d ago",
+    "UPDATES_RESULT_ERROR_CAUSE": "Error: {{kind}} · {{cause}}",
+    "UPDATES_CAUSE_DNS": "DNS",
+    "UPDATES_CAUSE_TLS": "TLS",
+    "UPDATES_CAUSE_CONNECT_REFUSED": "Connection refused",
+    "UPDATES_CAUSE_TIMEOUT": "Timeout",
+    "UPDATES_CAUSE_PROXY": "Proxy",
+    "UPDATES_CAUSE_HTTP_STATUS": "Server returned an error",
+    "UPDATES_CAUSE_UNKNOWN": "Cause unknown"
   },
   "DASHBOARD": {
     "LOGOUT": "Log out",

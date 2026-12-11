@@ -13,8 +13,8 @@ vi.mock('@tauri-apps/plugin-process', () => ({ relaunch: () => relaunchMock() })
 
 const g = globalThis as unknown as { window?: unknown; localStorage?: unknown }
 
-function installTauri(version = '26.12.5') {
-  const invoke = vi.fn().mockResolvedValue(version)
+function installTauri(version = '26.12.5', diagnose: () => Promise<unknown> = () => Promise.reject(new Error('aus'))) {
+  const invoke = vi.fn((cmd: string) => (cmd === 'diagnose_update_endpoint' ? diagnose() : Promise.resolve(version)))
   g.window = { __TAURI_INTERNALS__: {}, __TAURI__: { core: { invoke } } }
   return invoke
 }
@@ -116,6 +116,80 @@ describe('UpdateService', () => {
       checkMock.mockResolvedValueOnce(null)
       expect(await service.checkForUpdate()).toBe('up-to-date')
       expect(service.lastError()).toBeNull()
+    })
+
+    describe('Ursache eines Netzwerkfehlers', () => {
+      const DNS_CHAIN = {
+        ok: false,
+        status: null,
+        chain: ['error sending request for url (https://github.com/x)', 'client error (Connect)', 'dns error'],
+      }
+
+      it('ruft den Befehl bei network genau einmal auf und trägt Ursache und Kette ein', async () => {
+        const invoke = installTauri('26.12.5', () => Promise.resolve(DNS_CHAIN))
+        checkMock.mockRejectedValue('error sending request for url (https://github.com/x)')
+        const service = new UpdateService()
+
+        expect(await service.checkForUpdate()).toBe('error')
+
+        await vi.waitFor(() => expect(service.lastError()?.cause).toBe('dns'))
+        expect(service.lastError()?.chain).toEqual(DNS_CHAIN.chain)
+        expect(service.lastError()?.kind).toBe('network')
+        expect(invoke.mock.calls.filter(([cmd]) => cmd === 'diagnose_update_endpoint')).toHaveLength(1)
+      })
+
+      it('ruft den Befehl bei anderen Fehlerklassen nicht auf', async () => {
+        const invoke = installTauri('26.12.5', () => Promise.resolve(DNS_CHAIN))
+        checkMock.mockRejectedValue('The signature verification failed')
+        const service = new UpdateService()
+
+        await service.checkForUpdate()
+        await Promise.resolve()
+
+        expect(invoke.mock.calls.some(([cmd]) => cmd === 'diagnose_update_endpoint')).toBe(false)
+        expect(service.lastError()?.cause).toBeUndefined()
+      })
+
+      it('bleibt bei „Netzwerk“, wenn der Befehl selbst scheitert, und meldet das Ergebnis trotzdem', async () => {
+        const invoke = installTauri('26.12.5', () => Promise.reject(new Error('Command not found')))
+        checkMock.mockRejectedValue('error sending request')
+        const service = new UpdateService()
+
+        expect(await service.checkForUpdate()).toBe('error')
+        await vi.waitFor(() => expect(invoke.mock.calls.some(([cmd]) => cmd === 'diagnose_update_endpoint')).toBe(true))
+        await vi.waitFor(() => expect(console.warn).toHaveBeenCalled())
+
+        expect(service.lastError()).toEqual({ phase: 'check', kind: 'network', message: 'error sending request' })
+      })
+
+      it('überschreibt keinen neueren Zustand mit einer verspäteten Antwort', async () => {
+        let answer: (value: unknown) => void = () => undefined
+        installTauri('26.12.5', () => new Promise(resolve => (answer = resolve)))
+        checkMock.mockRejectedValueOnce('error sending request')
+        const service = new UpdateService()
+        await service.checkForUpdate()
+
+        checkMock.mockResolvedValueOnce(null)
+        await service.checkForUpdate()
+        answer(DNS_CHAIN)
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(service.lastResult()).toBe('up-to-date')
+        expect(service.lastError()).toBeNull()
+      })
+
+      it('verwirft eine Antwort ungültiger Form', async () => {
+        installTauri('26.12.5', () => Promise.resolve({ chain: 'kaputt' }))
+        checkMock.mockRejectedValue('error sending request')
+        const service = new UpdateService()
+
+        await service.checkForUpdate()
+        await vi.waitFor(() => expect(service.lastError()?.kind).toBe('network'))
+        await Promise.resolve()
+
+        expect(service.lastError()?.cause).toBeUndefined()
+      })
     })
 
     it('überspringt eine Prüfung, solange schon eine läuft', async () => {

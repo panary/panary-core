@@ -393,7 +393,15 @@
     "UPDATES_AGO_NOW": "gerade eben",
     "UPDATES_AGO_MINUTES": "vor {{count}} Min.",
     "UPDATES_AGO_HOURS": "vor {{count}} Std.",
-    "UPDATES_AGO_DAYS": "vor {{count}} Tg."
+    "UPDATES_AGO_DAYS": "vor {{count}} Tg.",
+    "UPDATES_RESULT_ERROR_CAUSE": "Fehler: {{kind}} · {{cause}}",
+    "UPDATES_CAUSE_DNS": "DNS",
+    "UPDATES_CAUSE_TLS": "TLS",
+    "UPDATES_CAUSE_CONNECT_REFUSED": "Verbindung abgelehnt",
+    "UPDATES_CAUSE_TIMEOUT": "Zeitüberschreitung",
+    "UPDATES_CAUSE_PROXY": "Proxy",
+    "UPDATES_CAUSE_HTTP_STATUS": "Server antwortet mit Fehler",
+    "UPDATES_CAUSE_UNKNOWN": "Ursache unbekannt"
   },
   "DASHBOARD": {
     "LOGOUT": "Abmelden",

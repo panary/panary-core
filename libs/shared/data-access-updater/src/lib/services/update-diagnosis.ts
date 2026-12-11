@@ -16,16 +16,6 @@ export interface UpdateEndpointDiagnosis {
   chain: string[]
 }
 
-export const NETWORK_CAUSES: readonly UpdateNetworkCause[] = [
-  'dns',
-  'tls',
-  'connect-refused',
-  'timeout',
-  'proxy',
-  'http-status',
-  'unknown',
-]
-
 const TIMEOUT = [/timed out/i, /timeout/i, /os error 10060/i]
 const DNS = [
   /dns error/i,
@@ -55,7 +45,8 @@ const matches = (patterns: readonly RegExp[], text: string): boolean => patterns
  */
 export function deriveNetworkCause(diagnosis: UpdateEndpointDiagnosis): UpdateNetworkCause {
   if (diagnosis.status !== null && !diagnosis.ok) return 'http-status'
-  const text = diagnosis.chain.join(' | ')
+  // Stufe 0 ist die Plugin-Meldung samt Endpoint-URL: Ein Wort wie „proxy“ im Hostnamen dürfte nichts auslösen.
+  const text = diagnosis.chain.slice(1).join(' | ')
   if (!text) return 'unknown'
   if (matches(PROXY, text)) return 'proxy'
   if (matches(TLS, text)) return 'tls'

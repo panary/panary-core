@@ -61,6 +61,12 @@ describe('deriveNetworkCause', () => {
     expect(deriveNetworkCause({ ok: false, status: 503, chain: [] })).toBe('http-status')
   })
 
+  it('wertet die URL in der ersten Stufe nicht aus', () => {
+    const url = 'error sending request for url (https://proxy.tls-timeout.example/latest.json)'
+    expect(deriveNetworkCause(chain(url, 'client error (Connect)', 'dns error'))).toBe('dns')
+    expect(deriveNetworkCause(chain(url))).toBe('unknown')
+  })
+
   it('kann ohne Kette und bei erreichbarem Endpoint nichts ableiten', () => {
     expect(deriveNetworkCause({ ok: false, status: null, chain: [] })).toBe('unknown')
     expect(deriveNetworkCause({ ok: true, status: 200, chain: [] })).toBe('unknown')

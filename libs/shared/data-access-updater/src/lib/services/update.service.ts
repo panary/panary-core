@@ -235,6 +235,11 @@ export class UpdateService {
       const diagnosis = parseEndpointDiagnosis(await tauriInvoke<unknown>('diagnose_update_endpoint'))
       // Ein neuerer Fehler oder Erfolg hat den Zustand schon ersetzt: nichts Veraltetes darüberschreiben.
       if (!diagnosis || this.lastError() !== state) return
+      // Der Endpoint antwortet jetzt: Der Fehler war flüchtig, eine „Ursache“ gäbe es nicht. Anzeige bleibt „Netzwerk“.
+      if (diagnosis.ok) {
+        console.info('[update] Endpoint beim Nachprüfen erreichbar, der Netzwerkfehler war vermutlich vorübergehend')
+        return
+      }
       const cause = deriveNetworkCause(diagnosis)
       this.lastError.set({ ...state, cause, chain: diagnosis.chain })
       console.error(

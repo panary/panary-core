@@ -212,7 +212,7 @@ Die Karte zeigt „Fehler: Netzwerk · DNS“ und darunter Rohmeldung und Kette.
 Befehl hält die Prüfung nicht auf, und scheitert er selbst, bleibt die Anzeige bei „Netzwerk“. Die Zeile
 `[update] Netzwerkursache: dns (… > …)` steht ebenfalls in der Logdatei.
 
-⚠️ **Grenzen.** Die Ursache stammt aus einem **eigenen** Request des Befehls, nicht aus dem des Plugins. Ein Proxy mit
+⚠️ **Grenzen.** Antwortet der Endpoint beim Nachprüfen, war der Fehler flüchtig: Es gibt keine Ursache, die Karte bleibt bei „Netzwerk“. Die Kette in der Logdatei kann Proxy-Adressen enthalten. Die Ursache stammt aus einem **eigenen** Request des Befehls, nicht aus dem des Plugins. Ein Proxy mit
 Anmeldung ist ohne Kundenumgebung nicht nachstellbar, und der Befehl prüft nur den Endpoint, nicht die Download-URL des
 Installers (Umleitung auf `objects.githubusercontent.com`). `reqwest` ist direkte Abhängigkeit von `src-tauri` mit genau
 den Features, die `tauri-plugin-updater` schon einschaltet (`rustls-no-provider`, `system-proxy`), damit `Cargo.lock`

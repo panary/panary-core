@@ -179,6 +179,19 @@ describe('UpdateService', () => {
         expect(service.lastError()).toBeNull()
       })
 
+      it('setzt keine Ursache, wenn der Endpoint beim Nachprüfen antwortet', async () => {
+        const invoke = installTauri('26.12.5', () => Promise.resolve({ ok: true, status: 200, chain: [] }))
+        checkMock.mockRejectedValue('error sending request')
+        const service = new UpdateService()
+
+        await service.checkForUpdate()
+        await vi.waitFor(() => expect(invoke.mock.calls.some(([cmd]) => cmd === 'diagnose_update_endpoint')).toBe(true))
+        await vi.waitFor(() => expect(console.info).toHaveBeenCalledWith(expect.stringContaining('erreichbar')))
+
+        expect(service.lastError()?.cause).toBeUndefined()
+        expect(service.lastError()?.kind).toBe('network')
+      })
+
       it('verwirft eine Antwort ungültiger Form', async () => {
         installTauri('26.12.5', () => Promise.resolve({ chain: 'kaputt' }))
         checkMock.mockRejectedValue('error sending request')

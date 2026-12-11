@@ -32,7 +32,7 @@ Tag-Push (pos-v2026.x.x)
 
 Tauri-App (installiert beim Kunden)
   → Prüft alle 30 Min: GET https://github.com/panary/panary-core/releases/latest/download/latest.json
-  → Vergleicht Version → zeigt Update-Badge auf Login-Seite
+  → Vergleicht Version → zeigt Update-Badge auf Login-Seite und Status in den Einstellungen (Info → Updates)
   → Benutzer klickt "Aktualisieren & Neustarten"
     → Download + Signatur-Prüfung + Installation + Neustart
 ```
@@ -149,21 +149,86 @@ Unter https://github.com/panary/panary-core/releases sollte das neue Release ers
 
 ### Automatische Prüfung
 
-Der `UpdateService` prüft:
-- **Erster Check**: 5 Sekunden nach dem Laden der Login-Seite
+Der `UpdateService` (`libs/shared/data-access-updater`) prüft:
+- **Erster Check**: 5 Sekunden nach dem App-Start
 - **Danach**: alle 30 Minuten
+- **Von Hand**: über die Karte „Updates“ in den Einstellungen (siehe unten)
+
+Beide Netzwerkzugriffe haben ein Zeitlimit, weil `tauri-plugin-updater` 2.14.1 sonst keines setzt und eine hängende
+Verbindung jede weitere Prüfung bis zum Neustart blockiert hätte: **30 s** für `check()` (auch der zweite
+`check()` innerhalb der Installation), **10 min** für den Download.
+
+### Zustand und Fehlerklassen
+
+Der Service hält als Signale fest: installierte Version (aus Tauri, `plugin:app|version`), Zeitpunkt der letzten
+Prüfung, Zeitpunkt der letzten **erfolgreichen** Prüfung (überlebt den Neustart, `localStorage`-Schlüssel
+`pos_update_last_success`), das Ergebnis und bei einem Fehler Phase, Klasse und Rohmeldung.
+
+| Ergebnis           | Bedeutung                                              |
+| ------------------ | ------------------------------------------------------ |
+| `up-to-date`       | Prüfung erfolgreich, kein neueres Release              |
+| `update-available` | Prüfung erfolgreich, neuere Version gefunden           |
+| `error`            | Prüfung oder Installation gescheitert                  |
+| `unsupported`      | Browser oder Android-Wrapper: kein Tauri-Updater       |
+
+Der Updater reicht Fehler nur als Text (`Error::to_string()`) an JavaScript. `classifyUpdaterError` ordnet ihn
+nach dem Wortlaut von `tauri-plugin-updater` 2.14.1 ein; die Rohmeldung bleibt immer erhalten:
+
+| Klasse              | Beispiel der Meldung                                                    |
+| ------------------- | ----------------------------------------------------------------------- |
+| `network`           | `error sending request for url (…)`, `error decoding response body`    |
+| `release-not-found` | `Could not fetch a valid release JSON from the remote`, kaputtes JSON   |
+| `platform`          | ``the platform `windows-x86_64` was not found …``                       |
+| `signature`         | `The signature verification failed`, Minisign-/Base64-Fehler            |
+| `install`           | jeder andere Fehler beim Herunterladen und Installieren (nach Phase)    |
+| `unknown`           | nicht erkannter Fehler bei der Prüfung                                  |
+
+`install` ergibt sich aus der **Phase**, nicht aus dem Text: Dateifehler sind im Plugin `transparent` und unter
+deutschem Windows lokalisiert. `network` sagt nicht, ob DNS, TLS, Proxy oder Zeitüberschreitung schuld ist, denn
+reqwest lässt die Fehlerkette im `Display` weg. ⚠️ Die Texte hängen am Plugin: Bei jedem Bump von
+`tauri-plugin-updater` die Fixtures in `update-error.spec.ts` gegen die neue `src/error.rs` prüfen.
 
 ### Benutzer-Interaktion
 
-Wenn ein Update verfügbar ist, erscheint auf der Login-Seite ein dezenter Amber-Badge:
+**Einstellungen → Info → Updates.** Den Status sieht jeder: installierte Version, letzte Prüfung (relativ und
+absolut), Ergebnis, bei einem Fehler die Klasse und die Rohmeldung. „Jetzt nach Updates suchen“ und „Installieren
+und neu starten“ gibt es nur für `UPDATE_CHECK_ALLOWED_ROLES` (Owner, Filialleitung, Technik, ohne zusätzliche PIN).
+Die Rolle kommt aus dem frisch vom Edge geladenen Profil; solange es fehlt, bleibt der Status sichtbar, die Knöpfe
+fehlen. Die Sperre schützt vor versehentlichem Bedienen, nicht vor Absicht: Das Update ist signiert.
+
+**Hinweis im laufenden Betrieb.** Ein dezenter Punkt sitzt am „Mehr“-Knopf der Navigation und am Eintrag
+„Einstellungen“ im Menü. Er erscheint
+
+- sofort, wenn ein Update gefunden wurde,
+- bei einem Fehler erst, wenn die letzte erfolgreiche Prüfung älter als 24 h ist oder fehlt. Ein kurzer Netzaussetzer
+  trägt so keinen Dauerpunkt.
+
+Er unterbricht den Verkauf nicht, es gibt keinen Dialog.
+
+**Login-Seite.** Wenn ein Update verfügbar ist, erscheint dort ein dezenter Amber-Badge:
 
 ```
 [v2026.4.0 verfügbar] [Aktualisieren & Neustarten]
 ```
 
 - Der Benutzer wird **nicht** durch Popups oder erzwungene Neustarts unterbrochen
-- Das Update wird nur angezeigt, wenn der Benutzer auf der Login-Seite ist
+- Hier darf **jeder** ein gefundenes Update installieren (Michaels Entscheidung, core#1611)
 - Klick auf "Aktualisieren & Neustarten" lädt das Update herunter, installiert es und startet die App neu
+- Scheitert die Installation, steht „Installation fehlgeschlagen“ neben dem Knopf (Details in den Einstellungen)
+
+Das Auto-Update bleibt **Erkennen plus Bestätigen**, es installiert nie still.
+
+### Logzeilen
+
+Jede Prüfung schreibt eine Zeile in die [POS-Logdatei](../architecture/pos-logdatei.md), ohne Fehlerobjekt, nur mit
+Phase, Klasse und Meldung:
+
+```
+[update] Prüfung abgeschlossen: up-to-date
+[update] Prüfung abgeschlossen: update-available (26.12.6)
+[update] Prüfung fehlgeschlagen (network): error sending request for url (https://github.com/…)
+[update] Installation fehlgeschlagen (install): …
+```
 
 ### Kein Update-Server nötig
 

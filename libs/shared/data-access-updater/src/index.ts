@@ -1,5 +1,7 @@
 export { UpdateService } from './lib/services/update.service'
-export type { UpdateInfo } from './lib/services/update.service'
+export type { UpdateCheckResult, UpdateErrorState, UpdateInfo } from './lib/services/update.service'
+export { classifyUpdaterError } from './lib/services/update-error'
+export type { ClassifiedUpdateError, UpdateErrorKind, UpdatePhase } from './lib/services/update-error'
 export { LogService, installGlobalLogCapture } from './lib/services/log.service'
 export type { LogCaptureOptions, LogExportMode } from './lib/services/log.service'
 export type { AndroidLogPlugins } from './lib/services/android-log-sink'

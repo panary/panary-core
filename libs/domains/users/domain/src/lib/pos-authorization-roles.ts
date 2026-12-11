@@ -83,6 +83,21 @@ export const KIOSK_EXIT_ALLOWED_ROLES: ReadonlySet<string> = new Set<string>([
 ])
 
 /**
+ * Rollen, die am POS-Terminal manuell nach Updates suchen und ein gefundenes Update aus den Einstellungen
+ * installieren dürfen (panary/panary-core#1611).
+ *
+ * Bewusst **nicht** Teil von `POS_AUTHORIZING_ROLES`: Das ist keine PIN-Freigabe, sondern eine Sichtbarkeitsfrage
+ * der Oberfläche. Das Update ist signiert, und auf dem Login-Bildschirm darf ohnehin jeder ein gefundenes Update
+ * installieren. Die Sperre schützt vor versehentlichem Bedienen, nicht vor Absicht. Granulare `grant:`-Rechte
+ * wertet das POS-Frontend heute nicht aus, daher ein Rollen-Set nach dem Muster von `UNPAIR_ALLOWED_ROLES`.
+ */
+export const UPDATE_CHECK_ALLOWED_ROLES: ReadonlySet<string> = new Set<string>([
+  UserSystemRole.TENANT_OWNER,
+  UserSystemRole.TENANT_MANAGER,
+  UserSystemRole.TENANT_TECHNICIAN,
+])
+
+/**
  * Vereinigung aller Freigabe-Kreise: jeder Personenkreis, der an einem POS
  * per PIN etwas autorisieren koennen muss — unabhaengig davon, ob das Geraet
  * einem Mitarbeiter zugewiesen ist.

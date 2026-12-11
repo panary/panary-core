@@ -15,7 +15,7 @@ const FIXTURES: Array<{ kind: UpdateErrorKind; text: string }> = [
   { kind: 'release-not-found', text: 'Could not fetch a valid release JSON from the remote' },
   { kind: 'release-not-found', text: 'expected value at line 1 column 1' },
   { kind: 'release-not-found', text: 'missing field `version` at line 1 column 80' },
-  { kind: 'release-not-found', text: 'unexpected character \'x\' while parsing major version number' },
+  { kind: 'release-not-found', text: "unexpected character 'x' while parsing major version number" },
   { kind: 'platform', text: 'the platform `windows-x86_64` was not found in the response `platforms` object' },
   {
     kind: 'platform',

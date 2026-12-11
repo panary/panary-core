@@ -51,7 +51,11 @@ const ERROR_KEYS: Record<UpdateErrorKind, string> = {
             }
           </span>
         </div>
-        <div class="flex justify-between items-center py-2" [class.border-b]="detail()" [class.border-line-soft]="detail()">
+        <div
+          class="flex justify-between items-center py-2"
+          [class.border-b]="detail()"
+          [class.border-line-soft]="detail()"
+        >
           <span class="text-sm text-ink-muted">{{ 'SETTINGS.UPDATES_RESULT' | translate }}</span>
           <span
             class="text-sm font-semibold text-right"

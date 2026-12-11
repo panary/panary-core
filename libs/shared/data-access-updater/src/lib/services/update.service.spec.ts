@@ -148,6 +148,25 @@ describe('UpdateService', () => {
       expect(service.needsAttention()).toBe(true)
     })
 
+    it('zeigt den Punkt auf einem durchlaufenden Terminal, sobald ein wiederholter Fehler die 24 h überschreitet', async () => {
+      installTauri()
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-01T08:00:00Z'))
+      const service = new UpdateService()
+      checkMock.mockResolvedValueOnce(null)
+      await service.checkForUpdate()
+
+      vi.setSystemTime(new Date('2026-12-01T09:00:00Z'))
+      checkMock.mockRejectedValue('error sending request')
+      await service.checkForUpdate()
+      expect(service.needsAttention()).toBe(false)
+
+      // Nächste Prüfung mehr als 24 h nach dem letzten Erfolg, ohne dass lastSuccessfulCheckAt angefasst wird.
+      vi.setSystemTime(new Date('2026-12-02T09:30:00Z'))
+      await service.checkForUpdate()
+      expect(service.needsAttention()).toBe(true)
+    })
+
     describe('downloadAndInstall', () => {
       it('lädt mit Timeout, meldet den Fortschritt und startet neu', async () => {
         installTauri()

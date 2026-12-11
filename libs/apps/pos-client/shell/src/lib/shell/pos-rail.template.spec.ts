@@ -32,7 +32,9 @@ describe('Rail: Update-Punkt (core#1611)', () => {
   })
 
   it('hängt einen zweiten Punkt an den Einstellungen-Eintrag im Mehr-Menü', () => {
-    expect(html).toMatch(/DASHBOARD\.SETTINGS'[^]*?@if \(nav\.updateAttention\(\)\)[^]*?data-testid="update-dot-settings"/)
+    expect(html).toMatch(
+      /DASHBOARD\.SETTINGS'[^]*?@if \(nav\.updateAttention\(\)\)[^]*?data-testid="update-dot-settings"/,
+    )
   })
 
   it('benennt den Punkt für Screenreader', () => {

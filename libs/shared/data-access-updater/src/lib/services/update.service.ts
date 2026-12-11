@@ -79,6 +79,9 @@ export class UpdateService {
   readonly needsAttention = computed(() => {
     if (this.hasUpdate()) return true
     if (this.lastResult() !== 'error') return false
+    // `lastCheckAt` wird bei jeder Prüfung neu gesetzt, auch bei einem wiederholten Fehler. Ohne diese Abhängigkeit
+    // bliebe das Ergebnis gecacht, die Uhr allein löst in einem computed nichts aus (Prüfung alle 30 min).
+    this.lastCheckAt()
     const last = this.lastSuccessfulCheckAt()
     const lastMs = last ? Date.parse(last) : NaN
     return Number.isNaN(lastMs) || Date.now() - lastMs > UPDATE_ERROR_ATTENTION_MS

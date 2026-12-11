@@ -531,7 +531,7 @@
             }
           </button>
           @if (updateService.lastError()?.phase === 'install') {
-            <span class="text-xs font-medium text-red-700" role="alert" data-testid="login-update-error">{{
+            <span class="text-xs font-medium text-danger-ink" role="alert" data-testid="login-update-error">{{
               'LOGIN.UPDATE_INSTALL_FAILED' | translate
             }}</span>
           }

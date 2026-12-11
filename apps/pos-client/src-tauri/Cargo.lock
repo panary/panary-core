@@ -2597,7 +2597,9 @@ version = "0.1.0"
 dependencies = [
  "log",
  "mdns-sd",
+ "reqwest",
  "rumqttc",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",

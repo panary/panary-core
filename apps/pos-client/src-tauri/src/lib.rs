@@ -1,5 +1,6 @@
 mod kiosk;
 mod panic_log;
+mod update_diagnose;
 
 use serde::Serialize;
 use std::collections::HashMap;
@@ -243,6 +244,7 @@ pub fn run() {
             js_log,
             read_logs,
             open_log_dir,
+            update_diagnose::diagnose_update_endpoint,
             mqtt_publish,
             kiosk::kiosk_status,
             kiosk::kiosk_report_paired,

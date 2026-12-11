@@ -23,6 +23,12 @@ tauri-plugin-process = "2"
 # die auch `js_log` (Webview-Meldungen) und andere Plugins in die Datei schreiben.
 tauri-plugin-log = "2"
 log = "0.4"
+# Ursache eines Netzwerkfehlers der Update-Prüfung (core#1611, src/update_diagnose.rs). Genau die Features und die
+# TLS-Variante, die `tauri-plugin-updater` 2.14.1 schon für seinen eigenen Client einschaltet (rustls ohne Provider,
+# ring-Provider, System-Proxy), damit der Diagnose-Request denselben Weg nimmt und Cargo.lock keine neue Crate-Version
+# bekommt. `reqwest` muss zu `tauri-plugin-updater` passen: bei dessen Bump die Feature-Liste dort gegenlesen.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # mDNS-Discovery (_panary._tcp) für den Setup-Wizard. Pure-Rust, ohne Avahi —

@@ -80,8 +80,20 @@ describe('UpdateStatusCardComponent', () => {
 
     updates.lastResult.set('error')
     updates.lastError.set({ phase: 'check', kind: 'network', message: 'error sending request' })
-    expect(component.detail()).toBe('error sending request')
+    expect(component.detail()).toEqual(['error sending request'])
     expect(component.errorKindKey()).toBe('SETTINGS.UPDATES_ERROR_NETWORK')
+    expect(component.causeKey()).toBeNull()
+
+    // Die erste Stufe der Kette ist die Rohmeldung des Plugins, sie steht schon da und wird nicht doppelt gezeigt.
+    updates.lastError.set({
+      phase: 'check',
+      kind: 'network',
+      message: 'error sending request',
+      cause: 'dns',
+      chain: ['error sending request for url (https://github.com/x)', 'client error (Connect)', 'dns error'],
+    })
+    expect(component.causeKey()).toBe('SETTINGS.UPDATES_CAUSE_DNS')
+    expect(component.detail()).toEqual(['error sending request', 'client error (Connect)', 'dns error'])
 
     updates.lastResult.set('up-to-date')
     expect(component.detail()).toBeNull()

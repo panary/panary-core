@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core'
+import { deriveNetworkCause, parseEndpointDiagnosis, type UpdateNetworkCause } from './update-diagnosis'
 import { classifyUpdaterError, type UpdateErrorKind, type UpdatePhase } from './update-error'
 
 export interface UpdateInfo {
@@ -14,6 +15,10 @@ export interface UpdateErrorState {
   kind: UpdateErrorKind
   /** Rohmeldung des Updater-Plugins. */
   message: string
+  /** Nur bei `network`: Ursache aus der Fehlerkette des Rust-Befehls, solange dieser antwortet. */
+  cause?: UpdateNetworkCause
+  /** Fehlerkette von außen nach innen, zusammen mit `cause`. */
+  chain?: string[]
 }
 
 /** Wie lange ohne erfolgreiche Prüfung, bis ein Fehler den Punkt in der Navigation rechtfertigt. */
@@ -211,10 +216,40 @@ export class UpdateService {
     const { kind, message } = classifyUpdaterError(error, phase)
     this.lastCheckAt.set(new Date().toISOString())
     this.lastResult.set('error')
-    this.lastError.set({ phase, kind, message })
+    const state: UpdateErrorState = { phase, kind, message }
+    this.lastError.set(state)
     // Nur Phase, Klasse und Plugin-Meldung (Endpoint-URL, kein Geheimnis), nie das Fehlerobjekt selbst.
     console.error(`[update] ${phase === 'check' ? 'Prüfung' : 'Installation'} fehlgeschlagen (${kind}): ${message}`)
+    // Die Ursache kommt nachträglich: Der Befehl schickt einen eigenen Request (bis 30 s) und soll weder den
+    // Knopf noch das Ergebnis der Prüfung aufhalten.
+    if (kind === 'network') void this.#diagnoseNetwork(state)
     return 'error'
+  }
+
+  /**
+   * `tauri-plugin-updater` nennt bei Transportfehlern nur „error sending request“. Der Rust-Befehl wiederholt den GET
+   * und liefert die Fehlerkette (DNS, TLS, Proxy, Zeitüberschreitung). Scheitert er selbst, bleibt es bei „Netzwerk“.
+   */
+  async #diagnoseNetwork(state: UpdateErrorState): Promise<void> {
+    try {
+      const diagnosis = parseEndpointDiagnosis(await tauriInvoke<unknown>('diagnose_update_endpoint'))
+      // Ein neuerer Fehler oder Erfolg hat den Zustand schon ersetzt: nichts Veraltetes darüberschreiben.
+      if (!diagnosis || this.lastError() !== state) return
+      // Der Endpoint antwortet jetzt: Der Fehler war flüchtig, eine „Ursache“ gäbe es nicht. Anzeige bleibt „Netzwerk“.
+      if (diagnosis.ok) {
+        console.info('[update] Endpoint beim Nachprüfen erreichbar, der Netzwerkfehler war vermutlich vorübergehend')
+        return
+      }
+      const cause = deriveNetworkCause(diagnosis)
+      this.lastError.set({ ...state, cause, chain: diagnosis.chain })
+      console.error(
+        `[update] Netzwerkursache: ${cause}${diagnosis.chain.length ? ` (${diagnosis.chain.join(' > ')})` : ''}`,
+      )
+    } catch (error) {
+      console.warn(
+        `[update] Netzwerkursache nicht ermittelbar: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
   }
 
   async #loadInstalledVersion(): Promise<void> {

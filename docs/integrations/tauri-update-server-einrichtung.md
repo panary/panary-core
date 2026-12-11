@@ -184,9 +184,39 @@ nach dem Wortlaut von `tauri-plugin-updater` 2.14.1 ein; die Rohmeldung bleibt i
 | `unknown`           | nicht erkannter Fehler bei der Prüfung                                  |
 
 `install` ergibt sich aus der **Phase**, nicht aus dem Text: Dateifehler sind im Plugin `transparent` und unter
-deutschem Windows lokalisiert. `network` sagt nicht, ob DNS, TLS, Proxy oder Zeitüberschreitung schuld ist, denn
-reqwest lässt die Fehlerkette im `Display` weg. ⚠️ Die Texte hängen am Plugin: Bei jedem Bump von
+deutschem Windows lokalisiert. `network` sagt allein nicht, ob DNS, TLS, Proxy oder Zeitüberschreitung schuld ist, denn
+reqwest lässt die Fehlerkette im `Display` weg; die Ursache steht im nächsten Abschnitt. ⚠️ Die Texte hängen am Plugin: Bei jedem Bump von
 `tauri-plugin-updater` die Fixtures in `update-error.spec.ts` gegen die neue `src/error.rs` prüfen.
+
+### Ursache eines Netzwerkfehlers
+
+Bei der Klasse `network` fragt der `UpdateService` einmal den Rust-Befehl `diagnose_update_endpoint`
+(`apps/pos-client/src-tauri/src/update_diagnose.rs`). Er liest den **ersten Updater-Endpoint aus der Konfiguration**
+(nie aus einem JS-Parameter), schickt denselben GET mit 30 s Zeitlimit, in derselben TLS-Variante wie das Plugin (rustls
+mit ring-Provider und Plattform-Verifier) und mit System-Proxy, und gibt `{ ok, status, chain }` zurück. Die Kette
+entsteht aus `Error::source()`, höchstens 8 Stufen zu je 300 Zeichen. Er lädt nichts herunter.
+
+`deriveNetworkCause` leitet daraus die Ursache ab:
+
+| Ursache           | Erkennung in der Kette (Auszug)                                                     |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `http-status`     | Der Endpoint antwortet, aber nicht mit 2xx                                          |
+| `proxy`           | `proxy`, `tunnel`, `socks`                                                          |
+| `tls`             | `certificate`, `tls`, `handshake`, `invalid peer`                                   |
+| `timeout`         | `timed out`, `timeout`, `os error 10060`                                            |
+| `dns`             | `dns error`, `failed to lookup address`, `no such host`, `os error 11001`           |
+| `connect-refused` | `connection refused`, `actively refused`, `os error 61/111/10061`                   |
+| `unknown`         | alles andere, auch eine Kette ohne Treffer (z. B. `Network is unreachable`)         |
+
+Die Karte zeigt „Fehler: Netzwerk · DNS“ und darunter Rohmeldung und Kette. Die Ursache kommt **nachträglich**: Der
+Befehl hält die Prüfung nicht auf, und scheitert er selbst, bleibt die Anzeige bei „Netzwerk“. Die Zeile
+`[update] Netzwerkursache: dns (… > …)` steht ebenfalls in der Logdatei.
+
+⚠️ **Grenzen.** Antwortet der Endpoint beim Nachprüfen, war der Fehler flüchtig: Es gibt keine Ursache, die Karte bleibt bei „Netzwerk“. Die Kette in der Logdatei kann Proxy-Adressen enthalten. Die Ursache stammt aus einem **eigenen** Request des Befehls, nicht aus dem des Plugins. Ein Proxy mit
+Anmeldung ist ohne Kundenumgebung nicht nachstellbar, und der Befehl prüft nur den Endpoint, nicht die Download-URL des
+Installers (Umleitung auf `objects.githubusercontent.com`). `reqwest` ist direkte Abhängigkeit von `src-tauri` mit genau
+den Features, die `tauri-plugin-updater` schon einschaltet (`rustls-no-provider`, `system-proxy`), damit `Cargo.lock`
+keine neue Crate-Version bekommt: Bei einem Bump des Plugins die Feature-Liste dort gegenlesen.
 
 ### Benutzer-Interaktion
 
@@ -228,6 +258,7 @@ Phase, Klasse und Meldung:
 [update] Prüfung abgeschlossen: update-available (26.12.6)
 [update] Prüfung fehlgeschlagen (network): error sending request for url (https://github.com/…)
 [update] Installation fehlgeschlagen (install): …
+[update] Netzwerkursache: dns (error sending request … > client error (Connect) > dns error)
 ```
 
 ### Kein Update-Server nötig

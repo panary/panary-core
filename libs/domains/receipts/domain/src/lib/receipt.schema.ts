@@ -189,7 +189,7 @@ export const receiptSchema = Type.Object(
 
     // === Abruf + Audit ===
     // Nicht-enumerierbarer HMAC-Token; Basis der öffentlichen Abruf-URL
-    // (receipts.panary.io/r/<token>). Backend-gemintet (kein Client-Wert).
+    // (receipts.panary.cloud/r/<token>). Backend-gemintet (kein Client-Wert).
     token: Type.String({ minLength: 16, maxLength: 128 }),
     channelsUsed: Type.Array(StringEnum(Object.values(ReceiptChannel)), { maxItems: 8 }),
     // sha256(canonicalReceiptJson(snapshot)) — beweist Unveränderbarkeit der

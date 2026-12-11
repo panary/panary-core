@@ -317,12 +317,12 @@ describe('getReceiptDeliveryArtifact', () => {
     totalGross: 1,
     seller: { name: 'Bäckerei Test' },
   } as unknown as Receipt
-  const opts = { baseUrl: 'https://receipts.panary.io' }
+  const opts = { baseUrl: 'https://receipts.panary.cloud' }
 
   it('qr/url/wallet liefern die Beleg-URL', () => {
     for (const channel of ['qr', 'url', 'wallet'] as const) {
       const art = getReceiptDeliveryArtifact(receipt, channel, opts)
-      expect(art.url).toBe('https://receipts.panary.io/r/AbC123_token-xyz')
+      expect(art.url).toBe('https://receipts.panary.cloud/r/AbC123_token-xyz')
     }
   })
 

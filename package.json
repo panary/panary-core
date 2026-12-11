@@ -10,10 +10,10 @@
   "bugs": {},
   "author": {
     "name": "Michael Ratke",
-    "email": "hallo@panary.io"
+    "email": "hello@panary.cloud"
   },
   "contributors": [],
-  "homepage": "https://panary.io",
+  "homepage": "https://panary.cloud",
   "scripts": {
     "dev": "pnpm nx run-many --target=build --projects=tag:type:domain && pnpm nx run-many --target=serve --projects=pos-client,api-edge --parallel",
     "start": "nx serve pos-client",

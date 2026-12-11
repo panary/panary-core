@@ -1142,6 +1142,9 @@
               </div>
             }
 
+            <!-- Updates (core#1611): Status für alle, Knöpfe nur für Owner, Filialleitung und Technik -->
+            <lib-update-status-card [role]="profileUser()?.role" />
+
             <!-- App-Informationen -->
             <div class="bg-surface-elevated rounded-2xl border border-line p-6">
               <h3 class="font-bold text-ink flex items-center gap-2 mb-4">

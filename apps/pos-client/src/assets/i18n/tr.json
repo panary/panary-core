@@ -44,7 +44,8 @@
     "HANDEDNESS": "Kullanım eli",
     "LEFT_HANDED": "Solak",
     "RIGHT_HANDED": "Sağ elini kullanan",
-    "THEME": "Görünüm"
+    "THEME": "Görünüm",
+    "UPDATE_HINT": "Güncelleme bildirimi"
   },
   "ENTITY": {
     "DOCUMENT": "Belge",
@@ -186,7 +187,8 @@
     "REVERIFY_EMERGENCY_TOGGLE": "Sahada yönetici yok mu?",
     "REVERIFY_EMERGENCY_LABEL": "Acil serbest bırakma",
     "REVERIFY_EMERGENCY_HINT": "Bir personel PIN kodu da cihazı serbest bırakır. Bu işlem kaydedilir ve yönetime gösterilir.",
-    "REVERIFY_EMERGENCY_NOTICE": "Acil serbest bırakma. Kaydedilir."
+    "REVERIFY_EMERGENCY_NOTICE": "Acil serbest bırakma. Kaydedilir.",
+    "UPDATE_INSTALL_FAILED": "Kurulum başarısız"
   },
   "TIME_CLOCK": {
     "TITLE": "Çalışma saati kaydı",
@@ -368,7 +370,30 @@
     "DEVICE_ASSIGNMENT_ASSIGNED": "{{count}} çalışana atanmış",
     "DEVICE_ASSIGNMENT_MANAGED": "Yönetici tarafından yönetilir",
     "SECURITY": "Güvenlik",
-    "SECURITY_PIN_ONLY": "Giriş yalnızca PIN ile yapılır. Şu anda başka bir yöntem mevcut değil."
+    "SECURITY_PIN_ONLY": "Giriş yalnızca PIN ile yapılır. Şu anda başka bir yöntem mevcut değil.",
+    "UPDATES_TITLE": "Güncellemeler",
+    "UPDATES_INSTALLED": "Kurulu sürüm",
+    "UPDATES_LAST_CHECK": "Son kontrol",
+    "UPDATES_NEVER": "Henüz kontrol edilmedi",
+    "UPDATES_RESULT": "Sonuç",
+    "UPDATES_RESULT_UP_TO_DATE": "Güncel",
+    "UPDATES_RESULT_AVAILABLE": "{{version}} güncellemesi mevcut",
+    "UPDATES_RESULT_ERROR": "Hata: {{kind}}",
+    "UPDATES_RESULT_UNSUPPORTED": "Bu cihazda otomatik güncelleme kullanılamıyor",
+    "UPDATES_ERROR_NETWORK": "Ağ",
+    "UPDATES_ERROR_RELEASE_NOT_FOUND": "Güncelleme sunucusu",
+    "UPDATES_ERROR_PLATFORM": "Platform",
+    "UPDATES_ERROR_SIGNATURE": "İmza",
+    "UPDATES_ERROR_INSTALL": "Kurulum",
+    "UPDATES_ERROR_UNKNOWN": "Bilinmiyor",
+    "UPDATES_CHECK_NOW": "Şimdi güncellemeleri kontrol et",
+    "UPDATES_CHECKING": "Kontrol ediliyor…",
+    "UPDATES_INSTALL": "Kur ve yeniden başlat",
+    "UPDATES_INSTALLING": "Kuruluyor {{progress}}%",
+    "UPDATES_AGO_NOW": "az önce",
+    "UPDATES_AGO_MINUTES": "{{count}} dk önce",
+    "UPDATES_AGO_HOURS": "{{count}} sa önce",
+    "UPDATES_AGO_DAYS": "{{count}} gün önce"
   },
   "DASHBOARD": {
     "LOGOUT": "Çıkış yap",

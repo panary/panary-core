@@ -139,6 +139,7 @@ Grenzen der Tabelle:
 | `user-preferences` | – | – | – | M | M | M | M | – | – | – | – |
 | `devices` | – | – | – | M | – | M | – | RU | – | – | – |
 | `device-connections` | – | – | – | R | – | R | – | – | – | – | – |
+| `device-update-status` | – | – | – | – | – | – | – | C | – | C | – |
 | `fiscal-devices` | – | – | – | M | CRU | M | – | – | – | – | – |
 | `shifts` | – | – | – | M | M | M | R | – | – | – | – |
 | `shift-templates` | – | – | – | M | M | M | R | – | – | – | – |

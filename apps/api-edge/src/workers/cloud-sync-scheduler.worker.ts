@@ -48,6 +48,7 @@ import {
   throwIfRateLimited,
 } from './sync-apply'
 import { collectDeviceCountsForHeartbeat } from './heartbeat-device-counts'
+import { collectDeviceUpdateStatusForHeartbeat } from './heartbeat-device-update-status'
 import { persistMinVersions } from './heartbeat-min-versions'
 import { buildTokenKeyHeartbeatBlock } from './heartbeat-token-key'
 import { computeScheduledSlot } from './scheduled-slot'
@@ -1185,6 +1186,9 @@ const runHeartbeat = async (app: Application, connection: CloudConnection): Prom
   // Zweifel null): ein Fehler hier duerfte niemals den Heartbeat scheitern
   // lassen — drei Fehlschlaege aktivieren den Notfall-Modus der Edge.
   const deviceConnections = await collectDeviceCountsForHeartbeat(app, connection.tenantId)
+  // Update-Status der Kassen (core#1612): gleiche Isolation wie oben, im Zweifel `undefined`. Ohne frische
+  // Meldung fehlt das Feld, die Cloud behaelt den letzten Stand (nie eine leere Liste, siehe Sammler).
+  const deviceUpdateStatus = await collectDeviceUpdateStatusForHeartbeat(app, connection.tenantId)
   // Fremd-Mandanten-Raste (#337) — rein aus der bereits geladenen Connection, kein
   // Query. Ein Tick Verzug ist belanglos: Die Raste ist klebrig, nicht momentan.
   const foreignTenantRecords = buildForeignTenantHeartbeatBlock(connection)
@@ -1195,6 +1199,7 @@ const runHeartbeat = async (app: Application, connection: CloudConnection): Prom
       edgeClockMonotonicMs: Math.round(startMonotonic),
       edgeVersion: APP_VERSION,
       ...(deviceConnections ? { deviceConnections } : {}),
+      ...(deviceUpdateStatus !== undefined ? { deviceUpdateStatus } : {}),
       ...(foreignTenantRecords ? { foreignTenantRecords } : {}),
       // Zustand des Token-Schluessels (core#1508), nie der Wert — wirft nie.
       ...buildTokenKeyHeartbeatBlock(),

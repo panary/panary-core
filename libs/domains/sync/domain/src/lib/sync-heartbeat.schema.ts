@@ -101,6 +101,37 @@ export const syncHeartbeatRequestSchema = Type.Object(
     // Pfad kippt die Flotte in den Notfall-Modus. Alt-Edges senden das Feld nie, eine Cloud ohne diesen
     // Stand verwirft es still.
     tokenKey: Type.Optional(StringEnum(['missing', 'weak', 'ok'])),
+    // Update-Status der Kassen am Edge (core#1612, Vertrag wortgleich mit panary-cloud#2517). Ein Array mit hoechstens
+    // 100 Eintraegen; der Edge sendet IMMER eines, auch ein leeres („keine Kasse gemeldet"). Nur wenn der Sammler
+    // scheitert, fehlt das Feld, und die Cloud laesst den letzten Stand stehen.
+    //
+    // Die Grenzen stehen bewusst als Zahlen hier und nicht als Import aus `@panary/devices/domain`: Die sync-Domain
+    // haengt sonst im Publish-Build an einer zweiten Lib. Die Gleichheit mit `deviceUpdateStatusReportSchema` sichert
+    // `heartbeat-device-update-status.spec.ts` im api-edge.
+    //
+    // ⚠️ Auch hier KEIN Laufzeit-Gate (siehe `deviceConnections`): Die Cloud prueft den rohen Body selbst und laesst
+    // Eintraege einzeln fallen. Ungepruefte Selbstauskunft von Kundenhardware, nur Anzeige.
+    deviceUpdateStatus: Type.Optional(
+      Type.Array(
+        Type.Object(
+          {
+            deviceId: Type.String({ minLength: 1, maxLength: 64 }),
+            deviceName: Type.String({ maxLength: 100 }),
+            installedVersion: Type.String({ minLength: 1, maxLength: 32 }),
+            lastCheckAt: Type.String({ format: 'date-time', maxLength: 32 }),
+            result: StringEnum(['up-to-date', 'update-available', 'error', 'unsupported']),
+            availableVersion: Type.Optional(Type.String({ minLength: 1, maxLength: 32 })),
+            errorKind: Type.Optional(
+              StringEnum(['network', 'release-not-found', 'platform', 'signature', 'install', 'unknown']),
+            ),
+            errorPhase: Type.Optional(StringEnum(['check', 'install'])),
+            errorMessage: Type.Optional(Type.String({ maxLength: 300 })),
+          },
+          { additionalProperties: false },
+        ),
+        { maxItems: 100 },
+      ),
+    ),
   },
   { $id: 'SyncHeartbeatRequest', additionalProperties: false },
 )

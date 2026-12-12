@@ -210,6 +210,9 @@ export const AppResource = {
    *  (Socket-Registry). Read-only `find` → { online, total, connectedDeviceIds }.
    *  READ für TENANT_OWNER + TENANT_TECHNICIAN (spiegelt die DEVICES-Leserechte). */
   DEVICE_CONNECTIONS: 'device-connections',
+  /** Edge-only: Update-Status, den eine Kasse ihrem Edge meldet (core#1612). Nur `create`, nur mit Geräte-Anmeldung
+   *  (API-Key); die Meldung ist Selbstauskunft und landet nur im Speicher des Edge und im Heartbeat. */
+  DEVICE_UPDATE_STATUS: 'device-update-status',
   /** Cloud-only: Register der meldepflichtigen Aufzeichnungssysteme je
    *  Betriebsstätte für die Kassenmeldung nach § 146a Abs. 4 AO.
    *

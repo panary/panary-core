@@ -10,6 +10,7 @@ import { discounts } from './discounts/discounts'
 import { discountCodeRedeem } from './discount-code-redeem/discount-code-redeem'
 import { devices } from './devices/devices'
 import { deviceConnections } from './device-connections/device-connections'
+import { deviceUpdateStatus } from './device-update-status/device-update-status'
 import { productGroups } from './product-groups/product-groups'
 import { locations } from './locations/locations'
 import { tenants } from './tenants/tenants'
@@ -49,6 +50,8 @@ export const services = (app: Application) => {
   // Live-Verbindungszählung der Geräte (Channel-Registry). NACH `devices`
   // registriert, weil der Service intern app.service('devices').find aufruft.
   app.configure(deviceConnections)
+  // Update-Status der Kassen (nur Speicher, `create`): Quelle des Heartbeat-Felds `deviceUpdateStatus` (core#1612).
+  app.configure(deviceUpdateStatus)
   app.configure(productGroups)
   app.configure(locations)
   // Tenant-Stammdaten-Replica (Cloud-managed): Ziel des tenants-Pull-Syncs.

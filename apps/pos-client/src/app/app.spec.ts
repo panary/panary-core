@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router'
 import { provideHttpClient } from '@angular/common/http'
 import { signal } from '@angular/core'
 import { AppComponent } from './app'
+import { UpdateStatusReporter } from './update-status-reporter'
 import {
   CloudStatusBannerService,
   ConnectionService,
@@ -31,6 +32,8 @@ async function configure(warn = false) {
             isAuthenticated: () => false,
           },
         },
+        // Der Melder des Update-Status ist nicht Gegenstand dieser Spec (eigene Spec: update-status-reporter.spec.ts).
+        { provide: UpdateStatusReporter, useValue: {} },
         // Der Cloud-Banner ist nicht Gegenstand dieser Spec; sein echter Dienst braucht den ganzen ConnectionService.
         { provide: CloudStatusBannerService, useValue: { activeBanner: signal(null) } },
         {

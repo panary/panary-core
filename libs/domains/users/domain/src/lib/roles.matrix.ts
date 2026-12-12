@@ -1041,6 +1041,9 @@ export const RolePermissions: Record<UserSystemRole, PermissionRule[]> = {
     // Drucken erlauben
     { resource: AppResource.PRINT_SERVER, action: AppAction.CREATE },
 
+    // Meldet den Stand der Update-Prüfung an den Edge (core#1612)
+    { resource: AppResource.DEVICE_UPDATE_STATUS, action: AppAction.CREATE },
+
     // Tageseröffnung/Tagesabschluss am Edge ausloesen (openDay/closeDay)
     { resource: AppResource.BUSINESS_DAYS, action: AppAction.MANAGE },
 
@@ -1094,6 +1097,9 @@ export const RolePermissions: Record<UserSystemRole, PermissionRule[]> = {
 
     // Drucken erlauben (der mobile Kellner druckt die Rechnung am Tisch)
     { resource: AppResource.PRINT_SERVER, action: AppAction.CREATE },
+
+    // Meldet den Stand der Update-Prüfung an den Edge (core#1612): derselbe Client wie der POS
+    { resource: AppResource.DEVICE_UPDATE_STATUS, action: AppAction.CREATE },
   ],
 
   // 4. KIOSK (Selbstbedienung)

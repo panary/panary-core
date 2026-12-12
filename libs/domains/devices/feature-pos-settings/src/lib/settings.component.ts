@@ -30,6 +30,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core'
 import { UnpairDeviceDialogComponent } from './unpair-device-dialog/unpair-device-dialog.component'
 import { type KioskAction, KioskPinDialogComponent } from './kiosk-pin-dialog/kiosk-pin-dialog.component'
 import { UpdateStatusCardComponent } from './update-status-card.component'
+import { edgeHealthUrl } from './edge-health-url'
 import { IconComponent, type IconName, PageHeaderComponent } from '@panary/shared/ui-common'
 
 /**
@@ -327,7 +328,10 @@ export class SettingsComponent implements OnInit {
     // Zustand der Shell für die Kiosk-Karte; ausserhalb von Tauri ein No-Op.
     void this.kiosk.refresh().catch(() => undefined)
     try {
-      const info = await lastValueFrom(this.#http.get<EdgeServerInfo>('http://localhost:3030/health'))
+      // Adresse des gekoppelten Edge, nicht fest localhost:3030 (panary/panary-core#1649).
+      const url = edgeHealthUrl(this.deviceConfigService.getConfig()?.serverUrl, this.appConfig.apiUrl)
+      if (!url) return
+      const info = await lastValueFrom(this.#http.get<EdgeServerInfo>(url))
       this.edgeInfo.set(info)
     } catch {
       /* Server nicht erreichbar */

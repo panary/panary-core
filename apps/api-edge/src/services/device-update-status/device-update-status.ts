@@ -1,5 +1,5 @@
 import { authenticate } from '@feathersjs/authentication'
-import { Forbidden } from '@feathersjs/errors'
+import { BadRequest, Forbidden } from '@feathersjs/errors'
 
 import type { DeviceUpdateStatusReport } from '@panary/devices/domain'
 import { authorize, multiTenancy } from '@panary/shared-backend'
@@ -50,6 +50,8 @@ const requireReportingDevice = (context: HookContext) => {
 export const deviceUpdateStatusService = (app: Application) => ({
   async create(data: DeviceUpdateStatusReport & { tenantId?: string }, params: ServiceParams = {}) {
     const { tenantId, deviceId } = readReportingDevice(params)
+    // Der App-Hook `rejectArrayBody` fängt das schon ab; ein Service, der nur ein Objekt kennt, prüft es trotzdem selbst.
+    if (Array.isArray(data)) throw new BadRequest('Erwartet wird ein Objekt, kein Array.')
     // `tenantId` im Body ist der Stempel von `multiTenancy()`, kein Teil der Meldung.
     const { tenantId: _stamp, ...report } = data
     getDeviceUpdateStatusStore(app).record(tenantId, deviceId, report)

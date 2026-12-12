@@ -10,6 +10,7 @@ import {
 import { ThemeServiceService } from '@panary/shared/data-access-theme'
 import { KioskService, UpdateService } from '@panary/shared/data-access-updater'
 import { DeviceConfigService } from '@panary/shared/data-access-config'
+import { UpdateStatusReporter } from './update-status-reporter'
 import { CloudStatusBannerComponent } from '@panary/shared/ui-cloud-status'
 import { NotificationOutletComponent } from '@panary/shared/ui-notifications'
 
@@ -75,6 +76,8 @@ export class AppComponent {
 
     // Update-Check beim App-Start — auch im Setup-Wizard (isTauri()-Guard im Service)
     inject(UpdateService).startPeriodicCheck()
+    // Meldet den Zustand der Prüfung an den Edge (core#1612)
+    inject(UpdateStatusReporter)
   }
 
   isSetupRoute(): boolean {

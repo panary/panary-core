@@ -172,6 +172,11 @@ export class ConnectionService {
     return undefined // ConnectionService shouldn't know about current user ID directly if possible, or decode it from token
   }
 
+  /** Update-Status der Kasse an den Edge melden (panary/panary-core#1612), Pfad ohne Client-Typ wie `apikeys`. */
+  get deviceUpdateStatusService(): Service {
+    return this.#app.service('device-update-status')
+  }
+
   get apikeyService(): Service {
     return this.#app.service('apikeys')
   }

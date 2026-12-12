@@ -48,9 +48,10 @@ Vertrag wortgleich mit der Cloud (`edge-device-update-status.ts` in panary-cloud
 `errorKind` aus `network | release-not-found | platform | signature | install | unknown`, `errorPhase` aus `check | install`.
 Die Cloud verwirft einen Eintrag einzeln und kürzt nichts, deshalb kürzt der Edge `errorMessage` (300) und `deviceName` (100) selbst und lässt leere optionale Felder weg.
 
-- **Fehlt das Feld**, behält die Cloud den letzten Stand; **eine leere Liste** stempelt „keine Kasse meldet". Der Edge
-  sendet die leere Liste, wenn keine Kasse in den letzten 24 h gemeldet hat, damit die Cloud keinen veralteten Stand
-  stehen lässt. Bei einem Fehler des Sammlers oder ohne Tenant lässt er das Feld weg: Wer nichts weiß, stempelt nichts.
+- **Fehlt das Feld**, behält die Cloud den letzten Stand; **eine leere Liste** stempelte „keine Kasse meldet". Der Edge sendet
+  deshalb nie eine leere Liste: Liegt keine Meldung der letzten 24 h vor (typisch kurz nach einem Neustart des Edge, bevor
+  sich die Kassen neu verbunden haben), ohne Tenant oder bei einem Fehler des Sammlers lässt er das Feld weg. Eine Kasse, die sich nicht mehr meldet,
+  bleibt in der Cloud mit ihrem letzten Prüfzeitpunkt stehen, statt zu verschwinden.
 - Einträge älter als 24 h (nach Empfang am Edge) gehen nicht mit, neueste zuerst.
 - Der Heartbeat prüft das Feld nie mit `validateData` (ein Fehler dort würde den ganzen Heartbeat und damit die Synchronisation stoppen).
 - `cause` und `chain` der Netzwerkdiagnose reisen nicht mit (ADR 0069: Fehlerberichte bleiben lokal).

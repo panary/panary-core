@@ -37,9 +37,9 @@ const makeApp = (rows: DeviceRow[] | (() => never) = []): any => {
 describe('collectDeviceUpdateStatusForHeartbeat', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('liefert ein leeres Array, wenn keine Kasse gemeldet hat ("keine Kasse gemeldet", nicht "fehlt")', async () => {
+  it('lässt das Feld weg, wenn keine Kasse gemeldet hat (nach einem Neustart sonst: „keine Kasse meldet")', async () => {
     const app = makeApp()
-    expect(await collectDeviceUpdateStatusForHeartbeat(app, 't1', NOW)).toEqual([])
+    expect(await collectDeviceUpdateStatusForHeartbeat(app, 't1', NOW)).toBeUndefined()
     // Ohne Meldung gibt es nichts nachzuschlagen.
     expect(app.find).not.toHaveBeenCalled()
   })

@@ -1186,8 +1186,8 @@ const runHeartbeat = async (app: Application, connection: CloudConnection): Prom
   // Zweifel null): ein Fehler hier duerfte niemals den Heartbeat scheitern
   // lassen — drei Fehlschlaege aktivieren den Notfall-Modus der Edge.
   const deviceConnections = await collectDeviceCountsForHeartbeat(app, connection.tenantId)
-  // Update-Status der Kassen (core#1612): gleiche Isolation wie oben, im Zweifel `undefined`. Ein leeres Array
-  // gehoert in den Body („keine Kasse gemeldet"), nur `undefined` laesst das Feld weg.
+  // Update-Status der Kassen (core#1612): gleiche Isolation wie oben, im Zweifel `undefined`. Ohne frische
+  // Meldung fehlt das Feld, die Cloud behaelt den letzten Stand (nie eine leere Liste, siehe Sammler).
   const deviceUpdateStatus = await collectDeviceUpdateStatusForHeartbeat(app, connection.tenantId)
   // Fremd-Mandanten-Raste (#337) — rein aus der bereits geladenen Connection, kein
   // Query. Ein Tick Verzug ist belanglos: Die Raste ist klebrig, nicht momentan.

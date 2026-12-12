@@ -30,6 +30,9 @@ export class UpdateStatusReporter {
 
   async send(): Promise<void> {
     if (this.#connection.tier() === 'cloud-direct') return
+    // Vor der ersten Prüfung gibt es nichts zu melden: Ein „unsupported“ mit Zeitstempel „jetzt“ stünde sonst bis
+    // zur Prüfung in der Cloud. `lastCheckAt` ändert sich mit dem Ergebnis, der Effekt sendet dann erneut.
+    if (this.#update.lastResult() === null) return
     const report = buildUpdateStatusReport(
       {
         installedVersion: this.#update.installedVersion(),

@@ -72,6 +72,18 @@ describe('UpdateStatusReporter', () => {
     expect(create).toHaveBeenCalledTimes(3)
   })
 
+  it('sendet vor der ersten Prüfung nichts und danach den Stand', async () => {
+    const { create, update } = setup({ authenticated: true })
+    update.lastResult.set(null)
+    update.lastCheckAt.set(null)
+    TestBed.tick()
+    expect(create).not.toHaveBeenCalled()
+    update.lastResult.set('up-to-date')
+    update.lastCheckAt.set('2026-12-12T10:00:00.000Z')
+    TestBed.tick()
+    expect(create).toHaveBeenCalledTimes(1)
+  })
+
   it('sendet in der Stufe cloud-direct nichts, dort gibt es keinen Edge', async () => {
     const { create } = setup({ tier: 'cloud-direct', authenticated: true })
     TestBed.tick()
@@ -80,14 +92,17 @@ describe('UpdateStatusReporter', () => {
 
   it('übergeht einen Fehlschlag und protokolliert ihn ohne Body', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const create = vi.fn(() => Promise.reject(Object.assign(new Error('Forbidden'), { data: { secret: 'x' } })))
-    setup({ authenticated: true, create })
-    TestBed.tick()
-    await Promise.resolve()
-    await Promise.resolve()
-    expect(create).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(JSON.stringify(warn.mock.calls[0])).not.toContain('secret')
-    warn.mockRestore()
+    try {
+      const create = vi.fn(() => Promise.reject(Object.assign(new Error('Forbidden'), { data: { secret: 'x' } })))
+      setup({ authenticated: true, create })
+      TestBed.tick()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(create).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(JSON.stringify(warn.mock.calls[0])).not.toContain('secret')
+    } finally {
+      warn.mockRestore()
+    }
   })
 })

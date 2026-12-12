@@ -16,6 +16,7 @@ const SERVICES_DIR = join(__dirname, '..', 'src', 'services')
 
 // Services ohne Adapter-Fabrik (reine Custom-Services, nicht persistenzgebunden):
 // - device-connections: liest die Feathers-Channel-Registry (keine Persistenz)
+// - device-update-status: Update-Status der Kassen nur im Speicher, bewusst ohne Persistenz (core#1612)
 // - log-export: liest lokale Logdateien (keine Persistenz)
 // - tse: nur Port-Factory (tse-port.factory.ts), kein Service-Setup `tse.ts`
 // - discount-code-redeem: Proxy auf die Cloud; Rabattcodes werden bewusst NICHT
@@ -25,6 +26,7 @@ const SERVICES_WITHOUT_ADAPTER = new Set<string>([
   'cloud-connection',
   'opening-hour-exceptions',
   'device-connections',
+  'device-update-status',
   'log-export',
   'tse',
   'discount-code-redeem',

@@ -227,7 +227,7 @@ describe('PRINT_SERVER — Druckrecht der Geraeterollen', () => {
 // panary/panary-core#1612: Nur die Geräterollen, die einen Update-fähigen POS-Client fahren, melden ihren Update-Status.
 // KDS (eigene App, bisher ohne Updater) und KIOSK (kein Gerätetyp ergibt die Rolle) bekommen das Recht nicht.
 describe('DEVICE_UPDATE_STATUS — Meldung des Update-Status an den Edge', () => {
-  const canReport = (role: UserSystemRole | undefined, action = AppAction.CREATE): boolean =>
+  const canReport = (role: UserSystemRole | undefined, action: AppAction = AppAction.CREATE): boolean =>
     hasEffectivePermission(role, undefined, AppResource.DEVICE_UPDATE_STATUS, action)
 
   it.each([UserSystemRole.DEVICE_POS, UserSystemRole.DEVICE_TABLET])('%s darf melden', role => {

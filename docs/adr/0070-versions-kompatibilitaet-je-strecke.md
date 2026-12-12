@@ -295,8 +295,8 @@ folgt der Selbstauskunft aus cloud ADR 0014 und bleibt wie diese **reine Anzeige
 
 Der Heartbeat darf wegen dieses Felds nie scheitern: Der Sammler fängt jeden Fehler und lässt das Feld weg
 (`undefined`), und prüft die Einträge von Hand gegen den Cloud-Vertrag, ohne `validateData` auf dem Heartbeat-Pfad.
-Das Feld fehlt bei einem Fehler des Sammlers: Wer nichts weiß, stempelt der Cloud nichts. Eine leere Liste dagegen
-heißt „keine Kasse hat in den letzten 24 h gemeldet" und ersetzt dort den alten Stand. Aufbau und Grenzen: [Update-Status der Kassen](../domains/update-status-kassen.md).
+Das Feld fehlt bei einem Fehler des Sammlers und wenn keine frische Meldung vorliegt: Wer nichts weiß, stempelt der
+Cloud nichts. Eine leere Liste würde dort den alten Stand ersetzen, auch nach jedem Neustart des Edge. Aufbau und Grenzen: [Update-Status der Kassen](../domains/update-status-kassen.md).
 
 ## Referenzen
 

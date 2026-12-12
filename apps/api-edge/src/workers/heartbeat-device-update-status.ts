@@ -85,8 +85,9 @@ const toHeartbeatEntry = (
  * Ermittelt den Update-Status der Kassen für den Cloud-Heartbeat (`deviceUpdateStatus`, Vertrag mit
  * panary/panary-cloud#2517).
  *
- * Rückgabe: ein Array, auch ein leeres („keine Kasse gemeldet", die Cloud stempelt dann einen leeren Stand), oder
- * `undefined`, wenn der Sammler scheitert (dann fehlt das Feld, und die Cloud lässt den letzten Stand stehen).
+ * Rückgabe: ein nicht leeres Array, oder `undefined`, wenn nichts Frisches vorliegt oder der Sammler scheitert (dann fehlt
+ * das Feld, und die Cloud lässt den letzten Stand stehen). Nie eine leere Liste: Sie stempelte der Cloud „keine Kasse
+ * meldet", etwa nach jedem Neustart des Edge, bevor sich die Kassen neu verbunden haben.
  *
  * ⚠️ FAILURE-ISOLATION IST PFLICHT, nicht Höflichkeit (wie `collectDeviceCountsForHeartbeat`). `runHeartbeat` trägt
  * die Token-Rotation, und drei Fehlschläge in Folge aktivieren den Notfall-Modus der Edge. Diese Funktion wirft nie.
@@ -109,7 +110,9 @@ export const collectDeviceUpdateStatusForHeartbeat = async (
       // Neueste zuerst: Greift der Deckel, bleiben die Kassen, die sich zuletzt gemeldet haben.
       .sort((a, b) => b.receivedAt - a.receivedAt)
       .slice(0, DEVICE_UPDATE_STATUS_MAX_ENTRIES)
-    if (fresh.length === 0) return []
+    // Nichts Frisches: Feld weglassen. Eine leere Liste stempelte der Cloud „keine Kasse meldet“, und nach jedem
+    // Neustart des Edge (leerer Speicher, die Kassen verbinden sich erst Sekunden später neu) wäre der Stand weg.
+    if (fresh.length === 0) return undefined
 
     // Die Edge-Kassen stehen nur in der Edge-SQLite (nicht in der Cloud), deshalb der Name aus `devices`. Ein Aufruf
     // für alle Kassen, intern (`provider: undefined`, damit `multiTenancy` nicht filtert, daher `tenantId` explizit).
@@ -127,7 +130,7 @@ export const collectDeviceUpdateStatusForHeartbeat = async (
       const entry = toHeartbeatEntry(stored, names.get(stored.deviceId) ?? '')
       if (entry) entries.push(entry)
     }
-    return entries
+    return entries.length > 0 ? entries : undefined
   } catch (err) {
     logger.warn({
       message: 'Update-Status der Kassen fuer Heartbeat nicht ermittelbar — Heartbeat laeuft ohne',

@@ -280,6 +280,24 @@ im Issue). Reihenfolge nach Abhängigkeit:
 - **Zeitverzug:** Die Mindestversion erreicht den Edge nur über den Heartbeat (Standard alle 30 Minuten), den POS dann
   über `/health`. Nach dem Setzen in der Cloud gilt sie am POS also erst nach dem nächsten Heartbeat.
 
+## Nachtrag: Update-Status je Kasse über den Heartbeat (#1612)
+
+Die Cloud zeigt je Kasse, ob die Update-Prüfung (#1611) läuft und was sie meldet (panary/panary-cloud#2517). Der Weg
+folgt der Selbstauskunft aus cloud ADR 0014 und bleibt wie diese **reine Anzeige**, nie ein Gate (cloud ADR 0032):
+
+1. Der POS sendet seinen Zustand per `create` an den Edge-Service `device-update-status` (nach jeder Prüfung und bei
+   jeder Anmeldung am Socket).
+2. Der Edge hält ihn **nur im Speicher**, je Tenant und Gerät, höchstens 100 Geräte, und reicht ihn im nächsten
+   Heartbeat als Feld `deviceUpdateStatus` weiter. Ein Neustart des Edge leert den Speicher, die Kassen melden sich
+   bei der nächsten Anmeldung neu. Ein Eintrag älter als 24 h geht nicht mit.
+3. Die Geräte-ID kommt aus der Anmeldung (API-Key), nie aus dem Body. Nur ein Gerät mit Strategie `apiKey` darf
+   melden, ein JWT-Mensch nicht, auch nicht mit `deviceId` im Token.
+
+Der Heartbeat darf wegen dieses Felds nie scheitern: Der Sammler fängt jeden Fehler und lässt das Feld weg
+(`undefined`), und prüft die Einträge von Hand gegen den Cloud-Vertrag, ohne `validateData` auf dem Heartbeat-Pfad.
+Das Feld fehlt bei einem Fehler des Sammlers: Wer nichts weiß, stempelt der Cloud nichts. Eine leere Liste dagegen
+heißt „keine Kasse hat in den letzten 24 h gemeldet" und ersetzt dort den alten Stand. Aufbau und Grenzen: [Update-Status der Kassen](../domains/update-status-kassen.md).
+
 ## Referenzen
 
 - panary/panary-core#1411 (Entscheidung), panary/panary-workbench#214 (Tag ≠ Rollout)

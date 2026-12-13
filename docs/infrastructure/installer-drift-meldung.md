@@ -1,7 +1,7 @@
 ---
 type: Guide
 title: Installer-Drift — get.panary.cloud gegen main
-description: Der Upload von install.sh und index.html nach Bunny bleibt Handarbeit; ein täglicher Workflow vergleicht die ausgelieferten Dateien mit main und öffnet bei Abweichung genau ein Issue, das sich nach dem Upload selbst schließt — Benachrichtigung, kein Gate.
+description: Der Upload von install.sh und index.html nach Bunny bleibt Handarbeit; ein täglicher Workflow vergleicht die ausgelieferten Dateien samt Wurzel `/` mit main und öffnet bei Abweichung genau ein Issue, das sich nach dem Upload selbst schließt — Benachrichtigung, kein Gate.
 tags: [infra, deployment, ci, api-edge]
 status: stable
 generated: { by: claude-code/opus-5, at: 2026-10-04T08:30:00.000Z }
@@ -34,8 +34,11 @@ deshalb nur die Benachrichtigung.
 
 `.github/workflows/installer-drift.yml` läuft **täglich um 06:23 UTC**, bei jedem Push auf `main`
 unter `tools/hosting/get.panary.cloud/` und per `workflow_dispatch`. Er vergleicht für
-`install.sh` und `index.html` den Git-Blob-Hash der ausgelieferten Datei mit dem aus `main`.
-Verglichen werden Bytes: Eine reine Umformatierung im Repo meldet sich auch.
+`install.sh`, `index.html` und die Wurzel `/` (gegen `index.html`) den Git-Blob-Hash der
+ausgelieferten Antwort mit dem aus `main`. Die Wurzel ist eine eigene Messung, weil die Pull-Zone
+sie unter einem eigenen Cache-Schlüssel hält: Am 2026-12-13 war `/index.html` nach dem Upload
+aktuell, `/` lieferte noch den Stand vom 2026-10-04 aus, und der Lauf blieb grün
+([#1654](https://github.com/panary/panary-core/issues/1654)). Verglichen werden Bytes: Eine reine Umformatierung im Repo meldet sich auch.
 
 | Messung | Wirkung |
 | --- | --- |
@@ -62,7 +65,7 @@ veraltet. Das Issue erscheint dann sofort als Erinnerung zum Hochladen.
 ## Nach dem Upload
 
 1. Dateien aus `tools/hosting/get.panary.cloud/` in die Storage-Zone laden.
-2. **Den Pull-Zone-Cache leeren.** Ohne das liefert Bunny weiter den alten Stand aus, und ein
+2. **Den Pull-Zone-Cache leeren — auch `/`** (oder die ganze Zone). Ohne das liefert Bunny weiter den alten Stand aus, und ein
    Query-String umgeht den Cache nicht (gemessen am 2026-10-04).
 3. Workflow „Installer-Drift" per `workflow_dispatch` starten. Er schließt das Issue, sonst tut es
    der nächste tägliche Lauf.
@@ -72,6 +75,8 @@ Selbst nachmessen:
 ```bash
 curl -fsSL https://get.panary.cloud/install.sh | git hash-object --stdin
 git rev-parse origin/main:tools/hosting/get.panary.cloud/install.sh
+curl -fsSL https://get.panary.cloud/ | git hash-object --stdin
+git rev-parse origin/main:tools/hosting/get.panary.cloud/index.html
 ```
 
 ## Was es nicht sieht

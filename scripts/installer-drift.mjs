@@ -20,6 +20,7 @@
 // Job-Summary — ein Issue aus einem Netzwerk-Wackler waere ein Fehlalarm, und ein Schliessen
 // eine Entwarnung ohne Grundlage.
 //
+// Gemessen werden install.sh, index.html UND die Wurzel `/` (eigener Cache-Schluessel, #1654).
 // Verglichen werden Bytes (Git-Blob-Hash, wie `git hash-object`). Eine reine Umformatierung
 // im Repo meldet sich also auch — sie IST eine Abweichung von dem, was ausgeliefert wird.
 //
@@ -36,6 +37,17 @@ import { fileURLToPath } from 'node:url'
 export const BASIS_URL = 'https://get.panary.cloud'
 export const HOSTING_DIR = 'tools/hosting/get.panary.cloud'
 export const DATEIEN = ['install.sh', 'index.html']
+/**
+ * Was gemessen wird: `datei` ist der Name in Tabelle und Meldung, `pfad` der URL-Pfad unter
+ * BASIS_URL, `quelle` die Datei unter HOSTING_DIR, mit der verglichen wird.
+ * Die Wurzel `/` liefert dieselbe Datei wie `/index.html`, die Pull-Zone cached sie aber unter
+ * einem EIGENEN Schluessel: Nach einem Handupload war `/index.html` aktuell, `/` zeigte noch den
+ * Stand vom 2026-10-04 — und der Lauf blieb gruen (#1654).
+ */
+export const MESSUNGEN = [
+  ...DATEIEN.map(datei => ({ datei, pfad: datei, quelle: datei })),
+  { datei: '/', pfad: '', quelle: 'index.html' },
+]
 export const LABEL = 'installer-drift'
 const NACHPRUEFUNG_MS = Number(process.env.INSTALLER_DRIFT_NACHPRUEFUNG_MS ?? 30_000)
 
@@ -87,7 +99,8 @@ export function issueBody(eintraege, sha) {
 ${tabelle(eintraege)}
 
 **Zu tun (von Hand):** die Dateien aus \`${HOSTING_DIR}/\` in die Bunny-Storage-Zone laden und den
-Pull-Zone-Cache leeren. Danach den Workflow „Installer-Drift" per \`workflow_dispatch\` starten — er
+Pull-Zone-Cache leeren — auch \`/\` (die Wurzel wird unter eigenem Schluessel gecacht, ein Purge von
+\`/index.html\` erreicht sie nicht) oder gleich die ganze Pull-Zone. Danach den Workflow „Installer-Drift" per \`workflow_dispatch\` starten — er
 schliesst dieses Issue, sobald alles uebereinstimmt. Sonst tut es der naechste taegliche Lauf.
 
 Selbst nachmessen:
@@ -95,6 +108,8 @@ Selbst nachmessen:
 \`\`\`bash
 curl -fsSL ${BASIS_URL}/install.sh | git hash-object --stdin
 git rev-parse origin/main:${HOSTING_DIR}/install.sh
+curl -fsSL ${BASIS_URL}/ | git hash-object --stdin
+git rev-parse origin/main:${HOSTING_DIR}/index.html
 \`\`\`
 
 Dieses Issue ist eine Benachrichtigung, kein Gate: Es blockiert nichts und wird nicht doppelt
@@ -110,9 +125,9 @@ export function summary(eintraege, ergebnis, gewaehlt) {
   return `## Installer-Drift\n\n${text}\n\n${tabelle(eintraege)}\n\nAktion: \`${gewaehlt}\`\n`
 }
 
-async function holeLive(datei) {
+async function holeLive(pfad) {
   try {
-    const res = await fetch(`${BASIS_URL}/${datei}`, { signal: AbortSignal.timeout(15_000) })
+    const res = await fetch(`${BASIS_URL}/${pfad}`, { signal: AbortSignal.timeout(15_000) })
     if (!res.ok) return { live: null, fehler: `HTTP ${res.status}` }
     return { live: blobHash(Buffer.from(await res.arrayBuffer())) }
   } catch (error) {
@@ -131,9 +146,9 @@ async function main() {
     process.env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
 
   const eintraege = []
-  for (const datei of DATEIEN) {
-    const repo = blobHash(readFileSync(join(root, HOSTING_DIR, datei)))
-    eintraege.push({ datei, repo, ...(await holeLive(datei)) })
+  for (const { datei, pfad, quelle } of MESSUNGEN) {
+    const repo = blobHash(readFileSync(join(root, HOSTING_DIR, quelle)))
+    eintraege.push({ datei, repo, ...(await holeLive(pfad)) })
   }
   const ergebnis = vergleiche(eintraege)
 

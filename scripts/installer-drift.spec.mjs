@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
-import { aktion, blobHash, issueBody, vergleiche } from './installer-drift.mjs'
+import { aktion, blobHash, issueBody, MESSUNGEN, vergleiche } from './installer-drift.mjs'
 
 let failures = 0
 const test = (name, fn) => {
@@ -90,6 +90,53 @@ test('Uebereinstimmung schliesst offene Issues, sonst nichts', () => {
 test('unbekannt oeffnet und schliesst nie', () => {
   assert.equal(aktion('unbekannt', []), 'nichts')
   assert.equal(aktion('unbekannt', [12]), 'nichts')
+})
+
+test('Wurzel / wird gemessen und gegen index.html aus main verglichen', () => {
+  const wurzel = MESSUNGEN.find(m => m.datei === '/')
+  assert.deepEqual(wurzel, { datei: '/', pfad: '', quelle: 'index.html' })
+  // install.sh und index.html bleiben dabei.
+  assert.deepEqual(
+    MESSUNGEN.map(m => m.pfad),
+    ['install.sh', 'index.html', ''],
+  )
+})
+
+test('Wurzel weicht ab, /index.html stimmt → abweichung, genau die Wurzel', () => {
+  const r = vergleiche([
+    { datei: 'install.sh', repo: A, live: A },
+    { datei: 'index.html', repo: B, live: B },
+    { datei: '/', repo: B, live: A },
+  ])
+  assert.equal(r.zustand, 'abweichung')
+  assert.deepEqual(
+    r.abweichend.map(e => e.datei),
+    ['/'],
+  )
+})
+
+test('Wurzel nicht erreichbar, sonst alles gleich → unbekannt, nicht gleich', () => {
+  const r = vergleiche([
+    { datei: 'install.sh', repo: A, live: A },
+    { datei: 'index.html', repo: B, live: B },
+    { datei: '/', repo: B, live: null, fehler: 'Timeout' },
+  ])
+  assert.equal(r.zustand, 'unbekannt')
+})
+
+test('Issue-Body nennt die Wurzel als eigene Zeile und den Purge von /', () => {
+  const body = issueBody(
+    [
+      { datei: 'install.sh', repo: A, live: A },
+      { datei: 'index.html', repo: B, live: B },
+      { datei: '/', repo: B, live: A },
+    ],
+    'c475ebcb0000000000000000000000000000000',
+  )
+  assert.match(body, /Betroffen: `\/`\./)
+  assert.match(body, /^\| `\/` \| `b+` \| `a+` \| \*\*weicht ab\*\* \|$/m)
+  assert.match(body, /^\| `index\.html` \| .*\| gleich \|$/m)
+  assert.match(body, /auch `\/`/)
 })
 
 test('Issue-Body nennt die abweichende Datei und den main-Stand', () => {

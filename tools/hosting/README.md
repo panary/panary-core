@@ -34,10 +34,12 @@ einen 404 aus der Storefront-Zone.
 
 ### Upload und Drift-Meldung
 
-Der Upload in die Storage-Zone ist **Handarbeit**, danach den **Pull-Zone-Cache leeren**. Ob
+Der Upload in die Storage-Zone ist **Handarbeit**, danach den **Pull-Zone-Cache leeren** — `/install.sh`,
+`/index.html` **und `/`** (oder gleich die ganze Pull-Zone): Die Pull-Zone cached die Wurzel unter einem
+eigenen Schlüssel, ein Purge von `/index.html` erreicht sie nicht. Ob
 ausgeliefert wird, was auf `main` liegt, prüft der Workflow `installer-drift.yml` täglich und
 nach jedem Push hierher. Bei Abweichung öffnet er genau ein Issue mit Label `installer-drift`, das
-sich nach dem Upload selbst schließt. Er lädt nichts hoch und blockiert nichts. Eine neue Datei in
+sich nach dem Upload selbst schließt. Er lädt nichts hoch und blockiert nichts. Er misst `install.sh`, `index.html` und die Wurzel `/`. Eine neue Datei in
 diesem Ordner gehört in `DATEIEN` in `scripts/installer-drift.mjs`. Details:
 [Installer-Drift](../../docs/infrastructure/installer-drift-meldung.md).
 

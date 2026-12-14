@@ -95,10 +95,9 @@ test('check() schlaegt an, wenn eine Pauschal-Quelle zurueckkehrt', () => {
 
 test('check() schlaegt an, wenn die abgebaute Domain panary.io zurueckkehrt', () => {
   const problems = check([...SOURCES, 'https://*.panary.io', 'wss://*.panary.io'])
-  assert.equal(
-    problems.filter(p => p.startsWith('Gedeckt, darf es aber nicht sein') && p.includes('panary.io')).length,
-    2,
-  )
+  // Neben den .io-Quellen ist SOURCES unverändert, also sind genau die zwei .io-Ziele die einzigen Verstöße.
+  assert.equal(problems.length, 2)
+  assert.equal(problems.filter(p => p.startsWith('Gedeckt, darf es aber nicht sein')).length, 2)
 })
 
 test('check() schlaegt an, wenn ein gebrauchtes Ziel herausfaellt', () => {

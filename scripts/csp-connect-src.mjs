@@ -60,6 +60,8 @@ export const EXPECTED = [
     allowed: true,
     why: 'Updater-Manifest',
   },
+  { url: 'https://api.panary.io/authentication', allowed: false, why: 'Legacy-Domain panary.io abgebaut (core#1639)' },
+  { url: 'wss://api.panary.io/ws', allowed: false, why: 'Legacy-Domain panary.io abgebaut (core#1639)' },
   { url: 'ws://10.0.0.5:9001/mqtt', allowed: false, why: 'MQTT laeuft im Rust-Prozess (ADR 0036)' },
   { url: 'wss://broker.example:8084/mqtt', allowed: false, why: 'MQTT laeuft im Rust-Prozess (ADR 0036)' },
 ]

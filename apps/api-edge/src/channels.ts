@@ -4,6 +4,7 @@ import type { AuthenticationResult } from '@feathersjs/authentication'
 import '@feathersjs/transport-commons'
 import type { Application, HookContext } from './declarations'
 import { logger } from '@panary/shared-backend'
+import { UserSystemRole } from '@panary/users/domain'
 import { isDeviceConnection, stripEmployeeNumber } from './utils/strip-employee-number'
 import { stampApiKeyLastUsed } from './utils/apikey-last-used'
 import { authenticateDeviceApiKey } from './utils/device-apikey-auth'
@@ -236,6 +237,11 @@ export const channels = (app: Application) => {
       // tenantId und locationId auf Connection speichern für Channel-Filterung
       ;(connection as any).tenantId = authResult.user?.tenantId
       ;(connection as any).locationId = authResult.user?.locationId
+
+      // Der Edge publisht jedes Event des Mandanten an jede Verbindung dieses Channels, ohne die Matrix je
+      // Empfänger zu prüfen (inkl. `users` mit Personalnummer). Der Prüfer (nur lesend, Z1, core#1658) liest
+      // über die Cloud und braucht am Edge keine Live-Events; er bleibt deshalb aus dem Channel.
+      if (authResult.user?.role === UserSystemRole.TENANT_AUDITOR) return
 
       // Add it to the authenticated user channel
       app.channel('authenticated').join(connection)

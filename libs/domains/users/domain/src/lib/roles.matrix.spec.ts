@@ -315,6 +315,35 @@ describe('RolePermissions — MEAL_SETTLEMENTS (Sammelabrechnung offener Persona
     expect(roleActions(UserSystemRole.TENANT_STAFF, AppResource.MEAL_SETTLEMENTS)).toEqual([])
   })
 
+  // Z1-Prüfer (§ 147 Abs. 6 AO, panary/panary-core#1658): genau READ, alles Buchende bleibt 403.
+  it('TENANT_AUDITOR hat an MEAL_SETTLEMENTS genau READ', () => {
+    expect(roleActions(UserSystemRole.TENANT_AUDITOR, AppResource.MEAL_SETTLEMENTS)).toEqual([AppAction.READ])
+    for (const action of [AppAction.CREATE, AppAction.UPDATE, AppAction.DELETE, AppAction.MANAGE]) {
+      expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.MEAL_SETTLEMENTS, action), action).toBe(false)
+    }
+  })
+
+  it('TENANT_AUDITOR hat nirgends ein Schreibrecht und kein USERS-Recht', () => {
+    for (const resource of Object.values(AppResource)) {
+      const actions = roleActions(UserSystemRole.TENANT_AUDITOR, resource)
+      // Selbstverwaltung (Passkeys, Benachrichtigungen) ist gewollt, alles andere nur lesend.
+      const selfService: AppResource[] = [
+        AppResource.WEBAUTHN_CREDENTIALS,
+        AppResource.WEBAUTHN_REGISTRATION,
+        AppResource.NOTIFICATIONS,
+        AppResource.NOTIFICATION_PREFERENCES,
+      ]
+      if (selfService.includes(resource)) continue
+      expect(
+        actions.filter(a => a !== AppAction.READ),
+        resource,
+      ).toEqual([])
+    }
+    expect(roleActions(UserSystemRole.TENANT_AUDITOR, AppResource.USERS)).toEqual([])
+    expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.TENANT_SETTINGS, AppAction.UPDATE)).toBe(false)
+    expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.ORDERS, AppAction.READ)).toBe(false)
+  })
+
   it('Platform- und Geraete-Rollen haben keinerlei Zugriff', () => {
     const blockedRoles = [
       UserSystemRole.PLATFORM_ADMIN,

@@ -38,6 +38,7 @@
 //   |                    |            |              | Vergabe-Sicht), patcht aber nur sich selbst    |
 //   |                    |            |              | (Entscheidung zu #189, time-clock-scope.ts)    |
 //   | tenant:staff       | nein       | nein         | Self-Service, sieht nur sich                  |
+//   | tenant:auditor     | nein       | nein         | Prüfer, nur lesend; hat kein `users`-Recht     |
 //   | device:*           | Sonderpfad | nein         | Geraete-Zuweisungs-Scope in users.schema.ts    |
 //
 // Die Invarianten-Tests in user-access-policy.spec.ts locken das gegen die

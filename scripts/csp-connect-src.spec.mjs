@@ -87,9 +87,16 @@ test('check() schlaegt an, wenn der Broker-Port wieder gedeckt wird', () => {
 
 test('check() schlaegt an, wenn eine Pauschal-Quelle zurueckkehrt', () => {
   // Der Sofortfix aus #296. Er deckt zugleich beide MQTT-Ziele wieder ab,
-  // also drei Befunde: die Quelle selbst plus zwei verbotene Ziele.
+  // auch beide panary.io-Ziele (core#1639), also vier verbotene Ziele neben den zwei Quellen.
   const problems = check([...SOURCES, 'ws:', 'wss:'])
   assert.equal(problems.filter(p => p.startsWith('Pauschal-Quelle')).length, 2)
+  assert.equal(problems.filter(p => p.startsWith('Gedeckt, darf es aber nicht sein')).length, 4)
+})
+
+test('check() schlaegt an, wenn die abgebaute Domain panary.io zurueckkehrt', () => {
+  const problems = check([...SOURCES, 'https://*.panary.io', 'wss://*.panary.io'])
+  // Neben den .io-Quellen ist SOURCES unverändert, also sind genau die zwei .io-Ziele die einzigen Verstöße.
+  assert.equal(problems.length, 2)
   assert.equal(problems.filter(p => p.startsWith('Gedeckt, darf es aber nicht sein')).length, 2)
 })
 

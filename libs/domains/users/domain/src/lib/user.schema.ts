@@ -19,6 +19,7 @@ export enum UserSystemRole {
   TENANT_MANAGER = 'tenant:manager', // Filialleiter
   TENANT_TECHNICIAN = 'tenant:technician', // Techniker (Admin-ähnliche Rechte)
   TENANT_STAFF = 'tenant:staff', // Kellner / Kassierer
+  TENANT_AUDITOR = 'tenant:auditor', // Betriebsprüfer: nur lesend (Sammelabrechnung, Z1 / § 147 Abs. 6 AO)
 
   // --- DEVICE ROLES (Maschinen-User) ---
   DEVICE_POS = 'device:pos-client', // Stationäre Kasse
@@ -91,6 +92,10 @@ export type UserContract = Static<typeof userContractSchema>
  *   Der Edge-`admin`-Bootstrap-User ist ein lokaler Backup-Account und
  *   gehoert nicht in die Cloud-Owner-Liste — sonst Login-Konflikte und
  *   verwirrende Doppel-Owner im Cloud-Admin-UI.
+ *
+ * `tenant:auditor` steht bewusst NICHT hier (wie `tenant:technician`): Er wird in der Cloud verwaltet und
+ * darf zum Edge reisen. Aufnahme schaltete die `stale-user-reconciliation` ab und führte ihn im
+ * Bootstrap-Report als „edge-only“.
  *
  * Diese Konstante wird an drei Stellen genutzt:
  *   1. Edge-Wizard-UI: Checkbox fuer diese Rollen ist deaktiviert.

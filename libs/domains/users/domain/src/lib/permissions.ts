@@ -197,7 +197,8 @@ export const AppResource = {
   /** Cloud-only: Sammelabrechnung offener Personal- und Firmenkundenessen
    *  (append-only Belegdokument, Korrektur laeuft ueber eine Gegenbuchung).
    *  Methoden: find/get/create + Custom-Method `openItems` (READ).
-   *  TENANT_OWNER/MANAGER/TECHNICIAN: READ+CREATE. TENANT_STAFF: KEIN Eintrag —
+   *  TENANT_OWNER/MANAGER/TECHNICIAN: READ+CREATE. TENANT_AUDITOR: nur READ (Z1-Prüfer).
+   *  TENANT_STAFF: KEIN Eintrag —
    *  die Offen-Sicht zeigt die Verzehrhistorie aller Kollegen mit Namen und
    *  Betraegen (Mitbestimmung/Datenschutz, siehe panary-cloud
    *  docs/domains/personalessen-abrechnung-plan.md §4.7).

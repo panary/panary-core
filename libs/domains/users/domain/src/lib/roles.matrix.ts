@@ -975,6 +975,25 @@ export const RolePermissions: Record<UserSystemRole, PermissionRule[]> = {
     { resource: AppResource.RESERVATIONS, action: [AppAction.READ, AppAction.UPDATE] },
   ],
 
+  // Betriebsprüfer (Z1, § 147 Abs. 6 AO, panary/panary-core#1658): reiner Lesezugriff auf die
+  // Sammelabrechnung. Kein CREATE/UPDATE/DELETE/MANAGE auf irgendeiner Ressource — alles Buchende
+  // (Abrechnen, Storno, Ausbuchen, Sofortzahlung, Einführungsstichtag) bleibt damit server-seitig 403.
+  [UserSystemRole.TENANT_AUDITOR]: [
+    { resource: AppResource.MEAL_SETTLEMENTS, action: AppAction.READ },
+    // Anmeldung und Oberfläche: Stammdaten des Mandanten und der Filialen, Einstellungen lesend.
+    { resource: AppResource.TENANTS, action: AppAction.READ },
+    { resource: AppResource.LOCATIONS, action: AppAction.READ },
+    { resource: AppResource.TENANT_SETTINGS, action: AppAction.READ },
+    // Selbstverwaltung wie STAFF (eigene Benachrichtigungen, Passkeys).
+    { resource: AppResource.WEBAUTHN_CREDENTIALS, action: AppAction.MANAGE },
+    { resource: AppResource.WEBAUTHN_REGISTRATION, action: AppAction.CREATE },
+    { resource: AppResource.NOTIFICATIONS, action: [AppAction.READ, AppAction.UPDATE, AppAction.DELETE] },
+    { resource: AppResource.NOTIFICATION_PREFERENCES, action: AppAction.MANAGE },
+    // BEWUSST KEIN `USERS` READ: Der Tenant-Kanal liefert users-Live-Events nach reinem Matrix-READ, und die
+    // Personalnummer (Stempel-Credential) wird dort nur für `tenant:staff` und `device:*` entfernt.
+    // BEWUSST KEIN ORDERS, CASH_SESSIONS, PRE_ORDERS, CUSTOMERS-CREATE und keine weiteren STAFF-Grundrechte.
+  ],
+
   // =======================================================
   // DEVICE PERMISSIONS
   // =======================================================

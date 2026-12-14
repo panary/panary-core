@@ -43,9 +43,10 @@ describe('canSeeAllUsers / canPatchAnyUser', () => {
     expect(canPatchAnyUser(UserSystemRole.TENANT_MANAGER)).toBe(false)
   })
 
-  it('TENANT_STAFF und device:*-Rollen in keiner Liste', () => {
+  it('TENANT_STAFF, TENANT_AUDITOR und device:*-Rollen in keiner Liste', () => {
     for (const role of [
       UserSystemRole.TENANT_STAFF,
+      UserSystemRole.TENANT_AUDITOR,
       UserSystemRole.DEVICE_POS,
       UserSystemRole.DEVICE_KDS,
       UserSystemRole.DEVICE_TABLET,

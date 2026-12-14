@@ -334,7 +334,10 @@ describe('RolePermissions — MEAL_SETTLEMENTS (Sammelabrechnung offener Persona
         AppResource.NOTIFICATION_PREFERENCES,
       ]
       if (selfService.includes(resource)) continue
-      expect(actions.filter(a => a !== AppAction.READ), resource).toEqual([])
+      expect(
+        actions.filter(a => a !== AppAction.READ),
+        resource,
+      ).toEqual([])
     }
     expect(roleActions(UserSystemRole.TENANT_AUDITOR, AppResource.USERS)).toEqual([])
     expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.TENANT_SETTINGS, AppAction.UPDATE)).toBe(false)

@@ -989,6 +989,11 @@ export const RolePermissions: Record<UserSystemRole, PermissionRule[]> = {
     { resource: AppResource.WEBAUTHN_REGISTRATION, action: AppAction.CREATE },
     { resource: AppResource.NOTIFICATIONS, action: [AppAction.READ, AppAction.UPDATE, AppAction.DELETE] },
     { resource: AppResource.NOTIFICATION_PREFERENCES, action: AppAction.MANAGE },
+    // Nach der Anmeldung braucht jede Rolle ihre Startseite und ihre Einstellungen (panary/panary-core#1660): Ankündigungen
+    // lesen (die Zielgruppe filtert der Cloud-Service, „Prüfer" ist seit panary-cloud#2614 wählbar) und die eigenen
+    // Einstellungen (Theme, Sprache) lesen und speichern; der Cloud-Service stempelt `userId` des Aufrufers auf jede Query.
+    { resource: AppResource.ANNOUNCEMENTS, action: AppAction.READ },
+    { resource: AppResource.USER_PREFERENCES, action: AppAction.MANAGE },
     // BEWUSST KEIN `USERS` READ: Der Tenant-Kanal liefert users-Live-Events nach reinem Matrix-READ, und die
     // Personalnummer (Stempel-Credential) wird dort nur für `tenant:staff` und `device:*` entfernt.
     // BEWUSST KEIN ORDERS, CASH_SESSIONS, PRE_ORDERS, CUSTOMERS-CREATE und keine weiteren STAFF-Grundrechte.

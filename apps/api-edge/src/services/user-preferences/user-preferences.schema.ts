@@ -29,6 +29,11 @@ export const userPreferenceDataResolver = resolve<UserPreference, HookContext<Us
     return value || uuidv7()
   },
 
+  // Der Aufrufer legt Einstellungen nur für sich selbst an (panary/panary-core#1662): `userId` kommt aus der
+  // Anmeldung, nie aus dem Body — wie `userScoping` in der Cloud. Interne Aufrufe ohne Benutzer (Sync-Apply,
+  // Skripte) behalten den mitgelieferten Wert.
+  userId: async (value, _data, context) => (context.params as { user?: { _id?: string } })?.user?._id ?? value,
+
   // Set timestamp
   createdAt: async () => new Date().toISOString(),
   updatedAt: async () => new Date().toISOString(),
@@ -41,6 +46,8 @@ export const userPreferencePatchResolver = resolve<UserPreference, HookContext<U
   _id: async () => undefined,
   tenantId: async () => undefined,
   locationId: async () => undefined,
+  // Eine Einstellung wechselt nie den Besitzer: sonst ließe sich die eigene Zeile auf einen anderen Benutzer umhängen.
+  userId: async () => undefined,
   createdAt: async () => undefined,
   updatedAt: async () => new Date().toISOString(),
 })

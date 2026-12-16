@@ -976,8 +976,9 @@ export const RolePermissions: Record<UserSystemRole, PermissionRule[]> = {
   ],
 
   // Betriebsprüfer (Z1, § 147 Abs. 6 AO, panary/panary-core#1658): reiner Lesezugriff auf die
-  // Sammelabrechnung. Kein CREATE/UPDATE/DELETE/MANAGE auf irgendeiner Ressource — alles Buchende
-  // (Abrechnen, Storno, Ausbuchen, Sofortzahlung, Einführungsstichtag) bleibt damit server-seitig 403.
+  // Sammelabrechnung. Schreibrecht nur auf die Selbstverwaltung (eigene Passkeys, Benachrichtigungen,
+  // Einstellungen) — alles Buchende (Abrechnen, Storno, Ausbuchen, Sofortzahlung, Einführungsstichtag)
+  // bleibt damit server-seitig 403.
   [UserSystemRole.TENANT_AUDITOR]: [
     { resource: AppResource.MEAL_SETTLEMENTS, action: AppAction.READ },
     // Anmeldung und Oberfläche: Stammdaten des Mandanten und der Filialen, Einstellungen lesend.

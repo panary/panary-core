@@ -4,7 +4,7 @@ title: OSV-Befund 2026-11-18 — picomatch und chrono befristet akzeptiert, deep
 description: Der Security-Scan auf main war seit dem 2026-11-17 rot, die rote Reihe reicht bis 2026-11-11 zurück. Ursachen sind picomatch GHSA-fc5q-39xc-vjpf (kein Fix, nur Dev-Pfade) und chrono RUSTSEC-2026-0543 (unmaintained, im POS-Crate nicht aktiv), dazu ein überflüssiger deepmerge-Ignore. Beide Befunde stehen bis 2026-12-15 in osv-scanner.toml, der deepmerge-Eintrag ist entfernt.
 tags: [security, supply-chain, dependencies, ci]
 status: stable
-stale_after: 2026-12-15
+stale_after: 2027-01-15
 generated: { by: claude-code/sonnet-5.5, at: 2026-11-18T16:30:00.000Z }
 ---
 

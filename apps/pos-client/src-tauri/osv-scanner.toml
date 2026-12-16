@@ -27,25 +27,25 @@ reason = "quick-xml 0.39.4 — Fix erst in 0.41.0, kein 0.39.x-Backport. Einzige
 # --- Befristet akzeptiert: zbus-Teilcrates unmaintained (panary/panary-core#744) --
 # Kein Fix-Release: zvariant, zvariant_derive und zbus_names sind seit zbus 6.0.0
 # (2026-10-16, unter 7-Tage-Karenz) in zbus aufgegangen. Einziger Parent zbus 5.x
-# über tauri-plugin-opener, das bis zur neuesten 2.x (2.7.2) zbus ^5.9 verlangt.
+# über tauri-plugin-opener, das bis zur neuesten 2.x (2.7.3) zbus ^5.9 verlangt.
 # Plattform: zbus ist nur für Linux/BSD eingebunden (D-Bus); build-pos.yml baut
 # Windows und macOS, kein ausgeliefertes POS-Artefakt enthält den Pfad.
 # Reine Unmaintained-Meldungen, keine bekannte Schwachstelle.
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0370"  # zvariant unmaintained
-ignoreUntil = 2026-12-15
-reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.2 (neueste 2.x) verlangt zbus ^5.9. Nur Linux/BSD-Pfad, kein Linux-Build in build-pos.yml. Re-evaluieren, sobald opener zbus 6 erlaubt."
+ignoreUntil = 2027-01-15
+reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.3 (neueste 2.x, 2026-11-10; 3.0.0 nur als Alpha) verlangt weiter zbus ^5.9, geprueft 2026-12-16 gegen die crates.io-Abhaengigkeiten. Nur Linux/BSD-Pfad, kein Linux-Build in build-pos.yml. Verlaengert 2026-12-16 (panary/panary-core#1623). Re-evaluieren, sobald opener 2.x oder 3.0 zbus 6 erlaubt."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0371"  # zbus_names unmaintained
-ignoreUntil = 2026-12-15
-reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.2 (neueste 2.x) verlangt zbus ^5.9. Nur Linux/BSD-Pfad, kein Linux-Build in build-pos.yml. Re-evaluieren, sobald opener zbus 6 erlaubt."
+ignoreUntil = 2027-01-15
+reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.3 (neueste 2.x, 2026-11-10; 3.0.0 nur als Alpha) verlangt weiter zbus ^5.9, geprueft 2026-12-16 gegen die crates.io-Abhaengigkeiten. Nur Linux/BSD-Pfad, kein Linux-Build in build-pos.yml. Verlaengert 2026-12-16 (panary/panary-core#1623). Re-evaluieren, sobald opener 2.x oder 3.0 zbus 6 erlaubt."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"  # zvariant_derive unmaintained
-ignoreUntil = 2026-12-15
-reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.2 (neueste 2.x) verlangt zbus ^5.9. Nur Linux/BSD-Pfad, kein Linux-Build in build-pos.yml. Re-evaluieren, sobald opener zbus 6 erlaubt."
+ignoreUntil = 2027-01-15
+reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.3 (neueste 2.x, 2026-11-10; 3.0.0 nur als Alpha) verlangt weiter zbus ^5.9, geprueft 2026-12-16 gegen die crates.io-Abhaengigkeiten. Nur Linux/BSD-Pfad, kein Linux-Build in build-pos.yml. Verlaengert 2026-12-16 (panary/panary-core#1623). Re-evaluieren, sobald opener 2.x oder 3.0 zbus 6 erlaubt."
 
 # --- Befristet akzeptiert: chrono unmaintained (panary/panary-core#1497) -------
 # RUSTSEC-2026-0543 (2026-09-14, "chrono is unmaintained", alle Versionen, keine
@@ -54,28 +54,5 @@ reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.2 (neueste 2.x) verlang
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"  # chrono 0.4.44 unmaintained
-ignoreUntil = 2026-12-15
-reason = "Kein Fix: alle chrono-Versionen betroffen, Alternativen jiff und time. Gemessen 2026-11-18: chrono steht nur als optionale Abhaengigkeit (Feature chrono_0_4) von serde_with 3.21.0 im Cargo.lock (einziger Parent, selbst nur ueber tauri-utils); aktiv sind dort allein alloc, default, macros und std (`cargo metadata --locked`), und `cargo tree -i chrono --locked --target all -e all` (auch mit --all-features) findet keinen Pfad vom POS-Crate. chrono wird also in keinem Ziel kompiliert und steckt in keinem ausgelieferten Artefakt. Ein Bump scheidet aus (keine Fix-Version), ein Entfernen aus dem Lockfile ebenso: Cargo fuehrt die optionalen Abhaengigkeiten eines Pakets dort mit. Eingetragen 2026-11-18 (panary/panary-core#1497, docs/security/osv-befund-2026-11-18-picomatch-chrono.md); Wiedervorlage zum Ablauf: pruefen, ob serde_with chrono nicht mehr als optionale Abhaengigkeit fuehrt oder chrono wieder gepflegt wird, dann Eintrag entfernen (der Scanner meldet ihn dann als unused)."
-
-# --- Befristet akzeptiert: Fix noch unter Karenz (panary/panary-core#1597) -----
-# serde_json 1.0.157 vom 2026-12-07 03:08 UTC ist juenger als die 7-Tage-Karenz
-# (fuer Cargo per Dependabot-Cooldown und Absprache), reif 2026-12-14. Danach per
-# cargo update -p serde_json --precise 1.0.157 heben; der Scanner meldet die
-# Eintraege dann als unused, und sie werden entfernt. Michaels Entscheidung vom
-# 2026-12-07. Befund: docs/security/osv-befund-2026-12-06-tar-glob-minimatch.md.
-# (url und cookie aus panary/panary-core#1519 sind seit 2026-12-07 gehoben.)
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0650"  # serde_json < 1.0.157: Stack-Overflow beim Parsen eines Value aus fremder Eingabe
-ignoreUntil = 2026-12-15
-reason = "Fix serde_json 1.0.157 erst seit 2026-12-07 03:08 UTC, Karenz bis 2026-12-14. Erreichbar, nicht ausgeschlossen: tauri-plugin-updater 2.14.1 liest die Antwort des Update-Servers per res.json() als serde_json::Value (updater.rs). Ein Angreifer braucht dafuer Kontrolle ueber den eigenen Update-Endpunkt oder die TLS-Verbindung dorthin; Folge ist ein Absturz der Update-Pruefung bzw. des POS-Prozesses (Verfuegbarkeit), keine Code-Ausfuehrung, Updates selbst bleiben signaturgeprueft. Eingetragen 2026-12-07 (panary/panary-core#1597, Michaels Entscheidung); nach der Reife per cargo update -p serde_json --precise 1.0.157 heben und Eintrag entfernen."
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0659"  # serde_json < 1.0.156: bool-Schluessel einer Map kann nicht-UTF-8-Fehlertext erzeugen (UB)
-ignoreUntil = 2026-12-15
-reason = "Fix serde_json 1.0.156 erst seit 2026-12-06 19:34 UTC, Karenz bis 2026-12-13; der geplante Bump auf 1.0.157 (panary/panary-core#1623) behebt es mit. Betroffen ist nur das direkte Deserialisieren von JSON-Text in eine Map mit bool-Schluessel (HashMap<bool, ...>); ueber serde_json::Value ist es laut Advisory nicht betroffen. Das POS-Crate hat keine solche Map (grep HashMap|BTreeMap|IndexMap<bool in src/ leer), Tauri-IPC und tauri-plugin-updater lesen ueber Value bzw. eigene Structs; die Abhaengigkeiten sind nicht erschoepfend geprueft. Auf main seit dem Nachtlauf 2026-12-08 rot. Eingetragen 2026-12-09 (panary/panary-core#1629); mit RUSTSEC-2026-0649/0650 beim Bump auf 1.0.157 entfernen."
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0649"  # serde_json < 1.0.157: RawValue aus einer Map ueberspringt die JSON-Validierung
-ignoreUntil = 2026-12-15
-reason = "Fix serde_json 1.0.157 erst seit 2026-12-07 03:08 UTC, Karenz bis 2026-12-14. Feature raw_value ist aktiv (tauri 2.12.1, serialize-to-javascript 0.1.2): Tauri reicht IPC-Daten als RawValue durch. Deren Quelle ist das eigene, mitgelieferte POS-Frontend im Webview, kein fremder Input; das POS-Crate selbst nutzt RawValue nicht (grep src/). Eingetragen 2026-12-07 (panary/panary-core#1597, Michaels Entscheidung); nach der Reife zusammen mit RUSTSEC-2026-0650 heben und Eintrag entfernen."
+ignoreUntil = 2027-01-15
+reason = "Kein Fix: alle chrono-Versionen betroffen, Alternativen jiff und time. Gemessen 2026-11-18: chrono steht nur als optionale Abhaengigkeit (Feature chrono_0_4) von serde_with 3.21.0 im Cargo.lock (einziger Parent, selbst nur ueber tauri-utils); aktiv sind dort allein alloc, default, macros und std (`cargo metadata --locked`), und `cargo tree -i chrono --locked --target all -e all` (auch mit --all-features) findet keinen Pfad vom POS-Crate. chrono wird also in keinem Ziel kompiliert und steckt in keinem ausgelieferten Artefakt. Ein Bump scheidet aus (keine Fix-Version), ein Entfernen aus dem Lockfile ebenso: Cargo fuehrt die optionalen Abhaengigkeiten eines Pakets dort mit. Eingetragen 2026-11-18 (panary/panary-core#1497, docs/security/osv-befund-2026-11-18-picomatch-chrono.md), verlaengert 2026-12-16 (panary/panary-core#1623: serde_with 3.25.0 fuehrt chrono weiter als optionale Abhaengigkeit, chrono 0.4.46 vom 2026-12-10 ist laut Advisory ebenfalls betroffen); Wiedervorlage zum Ablauf: pruefen, ob serde_with chrono nicht mehr als optionale Abhaengigkeit fuehrt oder chrono wieder gepflegt wird, dann Eintrag entfernen (der Scanner meldet ihn dann als unused)."

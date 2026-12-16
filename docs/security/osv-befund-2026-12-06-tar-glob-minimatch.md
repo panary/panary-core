@@ -113,7 +113,7 @@ Nachweis für die CI liefert der osv-Lauf des PRs.
 
 ## Folgearbeiten
 
-- panary/panary-core#1623: serde_json ab 2026-12-14 auf 1.0.157 heben und die beiden Ignores entfernen. Die zbus- und
-  chrono-Ignores derselben Datei laufen am 2026-12-15 ab.
+- panary/panary-core#1623: erledigt am 2026-12-16, serde_json steht auf 1.0.157, die zbus- und chrono-Ignores laufen bis 2027-01-15
+  ([OSV-Befund 2026-12-16](osv-befund-2026-12-16-rust-pos-lockfile.md)).
 - Workbench-Root: Der Override `tar` steht dort ebenfalls und wird nachgezogen wie die Floors aus panary/panary-core#1552.
 - panary-cloud: `osv-scanner.toml` soll synchron bleiben; ob cloud dieselben Funde trägt, ist hier nicht gemessen.

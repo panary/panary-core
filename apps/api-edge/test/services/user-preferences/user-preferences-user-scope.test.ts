@@ -107,11 +107,13 @@ describe('user-preferences — userId gehört dem Aufrufer', () => {
       query: { userId: other },
       paginate: false,
     } as never)) as unknown as Preference[]
-    assert.deepStrictEqual(
-      found.map(p => p.userId),
-      found.map(() => me),
+    // Der Query-Resolver überschreibt den Filter mit der eigenen userId: die eigene Zeile ist da, die fremde nicht.
+    assert.ok(
+      found.some(p => p._id === mine._id),
+      'die eigene Zeile wird geliefert',
     )
-    assert.ok(!found.some(p => p._id === foreign._id))
+    assert.ok(!found.some(p => p._id === foreign._id), 'die fremde Zeile wird nicht geliefert')
+    assert.ok(found.every(p => p.userId === me))
   })
 
   it('remove auf die Zeile eines anderen Benutzers → 404, Zeile bleibt', async () => {

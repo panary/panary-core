@@ -177,7 +177,8 @@ overrides:
   '@tootallnate/once': '^2.0.1'
   'koa@3': '^3.1.2'
   'js-yaml': '^4.3.2'
-  'vite': '^8.3.4'
+  # GHSA-p4f5-76q4-ffq7 (kritisch, Dev-Server-RCE): Fix 8.3.7 (2026-11-09), 7er-Linie 7.3.8. Pendant in panary-cloud (panary/panary-cloud#2630).
+  'vite': '^8.3.7'
   '@vitest/mocker': '^4.1.12'
   'webpack-dev-middleware': '^7.4.6'
   'webpack-dev-server': '^5.2.6'

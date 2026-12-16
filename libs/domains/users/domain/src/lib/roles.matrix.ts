@@ -976,8 +976,9 @@ export const RolePermissions: Record<UserSystemRole, PermissionRule[]> = {
   ],
 
   // Betriebsprüfer (Z1, § 147 Abs. 6 AO, panary/panary-core#1658): reiner Lesezugriff auf die
-  // Sammelabrechnung. Kein CREATE/UPDATE/DELETE/MANAGE auf irgendeiner Ressource — alles Buchende
-  // (Abrechnen, Storno, Ausbuchen, Sofortzahlung, Einführungsstichtag) bleibt damit server-seitig 403.
+  // Sammelabrechnung. Schreibrecht nur auf die Selbstverwaltung (eigene Passkeys, Benachrichtigungen,
+  // Einstellungen) — alles Buchende (Abrechnen, Storno, Ausbuchen, Sofortzahlung, Einführungsstichtag)
+  // bleibt damit server-seitig 403.
   [UserSystemRole.TENANT_AUDITOR]: [
     { resource: AppResource.MEAL_SETTLEMENTS, action: AppAction.READ },
     // Anmeldung und Oberfläche: Stammdaten des Mandanten und der Filialen, Einstellungen lesend.
@@ -989,6 +990,11 @@ export const RolePermissions: Record<UserSystemRole, PermissionRule[]> = {
     { resource: AppResource.WEBAUTHN_REGISTRATION, action: AppAction.CREATE },
     { resource: AppResource.NOTIFICATIONS, action: [AppAction.READ, AppAction.UPDATE, AppAction.DELETE] },
     { resource: AppResource.NOTIFICATION_PREFERENCES, action: AppAction.MANAGE },
+    // Nach der Anmeldung braucht jede Rolle ihre Startseite und ihre Einstellungen (panary/panary-core#1660): Ankündigungen
+    // lesen (die Zielgruppe filtert der Cloud-Service, „Prüfer" ist seit panary-cloud#2614 wählbar) und die eigenen
+    // Einstellungen (Theme, Sprache) lesen und speichern; der Cloud-Service stempelt `userId` des Aufrufers auf jede Query.
+    { resource: AppResource.ANNOUNCEMENTS, action: AppAction.READ },
+    { resource: AppResource.USER_PREFERENCES, action: AppAction.MANAGE },
     // BEWUSST KEIN `USERS` READ: Der Tenant-Kanal liefert users-Live-Events nach reinem Matrix-READ, und die
     // Personalnummer (Stempel-Credential) wird dort nur für `tenant:staff` und `device:*` entfernt.
     // BEWUSST KEIN ORDERS, CASH_SESSIONS, PRE_ORDERS, CUSTOMERS-CREATE und keine weiteren STAFF-Grundrechte.

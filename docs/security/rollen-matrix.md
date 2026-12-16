@@ -136,7 +136,7 @@ Grenzen der Tabelle:
 | `business-day-overdue-notice` | – | – | – | R | R | R | – | – | – | – | – | – |
 | `cash-sessions` | – | – | – | M | M | M | CRU | – | CRU | – | – | – |
 | `meal-settlements` | – | – | – | CR | CR | CR | – | R | – | – | – | – |
-| `user-preferences` | – | – | – | M | M | M | M | – | – | – | – | – |
+| `user-preferences` | – | – | – | M | M | M | M | M | – | – | – | – |
 | `devices` | – | – | – | M | – | M | – | – | RU | – | – | – |
 | `device-connections` | – | – | – | R | – | R | – | – | – | – | – | – |
 | `device-update-status` | – | – | – | – | – | – | – | – | C | – | C | – |
@@ -213,7 +213,7 @@ Grenzen der Tabelle:
 | `table-links` | M | M | – | M | M | M | R | – | – | – | – | – |
 | `merch-products` | M | M | – | R | R | R | R | – | – | – | – | – |
 | `shop-orders` | M | R | – | M | M | R | R | – | – | – | – | – |
-| `announcements` | M | M | R | R | R | R | R | – | – | – | – | – |
+| `announcements` | M | M | R | R | R | R | R | R | – | – | – | – |
 
 ### Abilities
 

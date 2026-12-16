@@ -332,6 +332,7 @@ describe('RolePermissions — MEAL_SETTLEMENTS (Sammelabrechnung offener Persona
         AppResource.WEBAUTHN_REGISTRATION,
         AppResource.NOTIFICATIONS,
         AppResource.NOTIFICATION_PREFERENCES,
+        AppResource.USER_PREFERENCES,
       ]
       if (selfService.includes(resource)) continue
       expect(
@@ -342,6 +343,18 @@ describe('RolePermissions — MEAL_SETTLEMENTS (Sammelabrechnung offener Persona
     expect(roleActions(UserSystemRole.TENANT_AUDITOR, AppResource.USERS)).toEqual([])
     expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.TENANT_SETTINGS, AppAction.UPDATE)).toBe(false)
     expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.ORDERS, AppAction.READ)).toBe(false)
+  })
+
+  // panary/panary-core#1660: Startseite und eigene Einstellungen nach der Anmeldung, nichts Buchendes dazu.
+  it('TENANT_AUDITOR liest Ankuendigungen und verwaltet die eigenen Einstellungen', () => {
+    expect(roleActions(UserSystemRole.TENANT_AUDITOR, AppResource.ANNOUNCEMENTS)).toEqual([AppAction.READ])
+    expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.USER_PREFERENCES, AppAction.READ)).toBe(true)
+    expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.USER_PREFERENCES, AppAction.UPDATE)).toBe(true)
+    // Pflege der Ankuendigungen bleibt bei Owner/Admin, die Plattform-Variante der Einstellungen ist Plattform-Sache.
+    for (const action of [AppAction.CREATE, AppAction.UPDATE, AppAction.DELETE, AppAction.MANAGE]) {
+      expect(roleCan(UserSystemRole.TENANT_AUDITOR, AppResource.ANNOUNCEMENTS, action), action).toBe(false)
+    }
+    expect(roleActions(UserSystemRole.TENANT_AUDITOR, AppResource.PLATFORM_USER_PREFERENCES)).toEqual([])
   })
 
   it('Platform- und Geraete-Rollen haben keinerlei Zugriff', () => {

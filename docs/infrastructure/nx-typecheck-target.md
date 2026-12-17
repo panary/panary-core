@@ -13,6 +13,13 @@ generated: { by: claude-code/opus-5, at: 2026-08-14T09:40:00.000Z }
 `tsc --build tsconfig.json --emitDeclarationOnly` — ein Target, das das
 `@nx/js/typescript`-Plugin für jedes Projekt ableitet.
 
+> **Quelle des Targets seit 2026-12-18:** nicht mehr `@nx/js/typescript`, sondern das lokale Plugin
+> `tools/nx-typecheck/` (`typecheck: false` für das Original in `nx.json`). Grund: nx 24 leitet den Build-Modus
+> unten nur noch im TS-Solution-Setup ab; core hat keines, Projekte hätten die Specs nicht mehr geprüft oder gar
+> kein Target behalten. Das Plugin bildet die Ableitung von nx 23.3.1 nach, `pnpm typecheck:targets:gate` (CI-Schritt)
+> prüft sie im abgeleiteten Graphen: [ADR 0074](../adr/0074-typecheck-target-aus-lokalem-nx-plugin.md)
+> (panary/panary-core#1673).
+
 **Stand:** grün, 84 Projekte, 0 Fehler. Seit 2026-08-06 hart in der CI
 (`nx affected -t lint,test,typecheck,build`).
 

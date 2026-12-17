@@ -19,15 +19,20 @@
     {
       "plugin": "@nx/js/typescript",
       "options": {
-        "typecheck": {
-          "targetName": "typecheck"
-        },
+        "typecheck": false,
         "build": {
           "targetName": "build",
           "configName": "tsconfig.lib.json",
           "buildDepsName": "build-deps",
           "watchDepsName": "watch-deps"
         }
+      }
+    },
+    {
+      "plugin": "./tools/nx-typecheck/index.cjs",
+      "options": {
+        "compiler": "tsc",
+        "targetName": "typecheck"
       }
     },
     {

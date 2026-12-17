@@ -11,7 +11,7 @@
 //
 // nx.json: @nx/js/typescript bekommt `typecheck: false`, dieses Plugin `{ compiler, targetName }`.
 const { existsSync } = require('node:fs')
-const { basename, dirname, join, relative, resolve, isAbsolute } = require('node:path')
+const { basename, dirname, join, relative, resolve } = require('node:path')
 
 const CONFIG_NAME = 'tsconfig.json'
 const BUILD_CONFIG_NAME = 'tsconfig.lib.json'
@@ -162,8 +162,8 @@ function buildTypecheckTarget({ ts, workspaceRoot, projectRoot, compiler, target
     parsed.options.noEmit || [...internal.values(), ...external.values()].some(config => config.options.noEmit)
   // Abweichung vom Original: dort gilt `build` nur, wenn @nx/js/typescript selbst eines ableitet (inkl. Pruefung der
   // package.json-Entry-Points). Hier genuegt eine tsconfig.lib.json; ein `build` ohne Target ist in dependsOn wirkungslos.
-  // Gleich im Bestand: alle abgeleiteten Projekte (scripts/typecheck-target-gate.mjs). Nicht nachgebaut: `next.config.*` (Projekt uebersprungen) und
-  // `nx.addTypecheckTarget: false` — beides gibt es im Repo nicht.
+  // Gleich im Bestand: alle abgeleiteten Projekte (scripts/typecheck-target-gate.mjs). Nicht nachgebaut:
+  // `next.config.*` (Projekt uebersprungen) und `nx.addTypecheckTarget: false`; beides gibt es im Repo nicht.
   const dependsOn = [`^${targetName}`]
   if (existsSync(join(projectRootAbs, BUILD_CONFIG_NAME))) dependsOn.unshift('build')
   const configs = [{ path: configPath, parsed }, ...[...internal].map(([path, config]) => ({ path, parsed: config }))]
@@ -218,4 +218,4 @@ const createNodesV2 = [
   },
 ]
 
-module.exports = { createNodesV2, buildTypecheckTarget, parseConfig, resolveReferences, isAbsolute, NOEMIT_ECHO }
+module.exports = { createNodesV2, buildTypecheckTarget, parseConfig, resolveReferences, NOEMIT_ECHO }

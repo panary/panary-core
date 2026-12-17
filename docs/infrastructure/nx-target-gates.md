@@ -1,13 +1,13 @@
 ---
 type: Guide
-title: Die vier Target-Gates — wogegen sie stehen und was sie nicht sehen
+title: Die fünf Target-Gates — wogegen sie stehen und was sie nicht sehen
 description: Übersicht der Nx-Target-Gates in der CI (Leerstand, Überschreibung, Caching) samt der Fehlerklasse dahinter — ein Target, das nicht das tut, was sein Name verspricht, meldet grün.
 tags: [ci, infra, nx, gates]
 status: stable
 generated: { by: claude-code/opus-5, at: 2026-08-14T13:10:00Z }
 ---
 
-# Die vier Target-Gates
+# Die fünf Target-Gates
 
 Zwischen dem 2026-08-06 und dem 2026-08-14 sind in dieser Codebasis fünf Befunde
 aufgelaufen, die **dieselbe Form** haben: Ein Nx-Target tut nicht das, was sein
@@ -24,7 +24,7 @@ Name verspricht — und die CI meldet grün, weil nichts *fehlschlägt*, nur etw
 
 Keiner dieser Fälle war ein Fehler im Code. Alle fünf waren Konfiguration, die
 **etwas anderes tat als angenommen**, und keiner hätte sich von selbst gemeldet.
-Dagegen stehen heute vier Gates:
+Dagegen stehen heute fünf Gates:
 
 | Gate | Skript | Baseline? | Fängt |
 | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ Dagegen stehen heute vier Gates:
 | Überschreibung | `targets:overrides:gate` | nein | explizites Target, das eine Plugin-Inferenz verdrängt |
 | Caching | `targets:uncached:gate` | ja (36) | Target mit `outputs`, das nicht cachebar ist |
 | Typecheck | in `nx affected` | nein | echte Typfehler, auch in Specs |
+| Typecheck-Target | `typecheck:targets:gate` | nein | Projekt mit `tsconfig.json` ohne `typecheck`-Target im Build-Modus (Lib + Spec), seit nx 24 und dem lokalen Plugin ([ADR 0074](../adr/0074-typecheck-target-aus-lokalem-nx-plugin.md)) |
 
 Alle drei Skript-Gates haben **einen eigenen Spec, der in der CI davor läuft**.
 Das ist keine Zeremonie: Beim Bau des Überschreibungs-Gates fand sein Spec, dass

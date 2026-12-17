@@ -97,4 +97,4 @@ Nx-Gerüst `nx-welcome.ts`. Meldet das Gate die Zeile als wirkungslos, gehört s
 - **Ob `nx serve` schnell startet.** Das Gate misst die Klassenmenge, nicht die Scan-Zeit.
 
 Verwandt: [Design-Tokens — Aufbau und Einbindung](../architecture/design-tokens.md),
-[Die vier Target-Gates](nx-target-gates.md).
+[Die fünf Target-Gates](nx-target-gates.md).

@@ -11,7 +11,8 @@ generated: { by: claude-code/opus-5, at: 2026-08-14T09:40:00.000Z }
 
 `nx run-many -t typecheck` prüft den gesamten Workspace mit
 `tsc --build tsconfig.json --emitDeclarationOnly` — ein Target, das das
-`@nx/js/typescript`-Plugin für jedes Projekt ableitet.
+`@nx/js/typescript`-Plugin für jedes Projekt ableitete und seit 2026-12-18 das lokale Plugin
+`tools/nx-typecheck/` ableitet (siehe unten).
 
 > **Quelle des Targets seit 2026-12-18:** nicht mehr `@nx/js/typescript`, sondern das lokale Plugin
 > `tools/nx-typecheck/` (`typecheck: false` für das Original in `nx.json`). Grund: nx 24 leitet den Build-Modus
@@ -20,7 +21,9 @@ generated: { by: claude-code/opus-5, at: 2026-08-14T09:40:00.000Z }
 > prüft sie im abgeleiteten Graphen: [ADR 0074](../adr/0074-typecheck-target-aus-lokalem-nx-plugin.md)
 > (panary/panary-core#1673).
 
-**Stand:** grün, 84 Projekte, 0 Fehler. Seit 2026-08-06 hart in der CI
+**Stand 2026-12-18:** 86 Targets bei 125 Projekten, ermittelt mit `pnpm typecheck:targets:gate`. Die Zahlen darunter (84 Projekte, 84 von 122) sind der Stand vom 2026-08-14.
+
+**Stand 2026-08-14:** grün, 84 Projekte, 0 Fehler. Seit 2026-08-06 hart in der CI
 (`nx affected -t lint,test,typecheck,build`).
 
 > ⚠️ **84 von 122 Projekten — die Zahl ist die Abdeckung, nicht der Workspace.**

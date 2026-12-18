@@ -1,7 +1,7 @@
 ---
 type: Report
 title: OSV-Befund 2026-12-18 — nx 24 löst minimatch 10.2.5 auf, die Ausnahmen bleiben für die übrigen Konsumenten
-description: Nach dem Bump auf nx 24.1.1 (panary/panary-core#1531) hat minimatch 10.2.5 keinen Elternteil mehr. Die fünf osv-Ausnahmen für minimatch und glob gelten weiter bis 2027-01-08, weil mocha, test-exclude, jest und typescript-estree 8.71/8.72 noch minimatch 9.0.9 und 10.2.6 bzw. glob 10.5.0, 13.0.7 und 8.1.0 auflösen. Kein neuer Override nötig.
+description: Nach dem Bump auf nx 24.1.1 (panary/panary-core#1531) hat minimatch 10.2.5 keinen Elternteil mehr. Die fünf osv-Ausnahmen für minimatch und glob (neun Funde mit Aliasen) gelten weiter bis 2027-01-08, weil mocha, test-exclude, jest und typescript-estree 8.71/8.72 noch minimatch 9.0.9 und 10.2.6 bzw. glob 10.5.0, 13.0.7 und 8.1.0 auflösen. Kein neuer Override nötig.
 tags: [security, supply-chain, dependencies]
 status: stable
 stale_after: 2027-01-08

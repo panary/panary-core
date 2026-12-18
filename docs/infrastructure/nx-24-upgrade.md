@@ -59,14 +59,20 @@ Dateien).
 
 ## Vitest-Helfer und Helfer-Gate
 
-`nxViteTsPaths()` ist unter nx 24 entfernt. Der Helfer `panaryVitestPlugins()` (`tools/vitest/panary-vitest.ts`) schützt
-weiter: Seine Plugins sind `enforce: 'pre'` und laufen vor Vites eigener tsconfig-Auflösung. Gemessen: In
-`libs/domains/apikeys/domain` schlägt `nx run apikeys-domain:test` bei vorhandenem dist ohne den Helfer mit
-`Cannot read properties of undefined (reading 'DEVICE_POS')` fehl und läuft mit ihm grün.
+`nxViteTsPaths()` ist unter nx 24 entfernt; `resolve.tsconfigPaths: true` ersetzt es, löst die `paths` aber **je
+importierender Datei** nach deren nächster tsconfig auf. `nxViteTsPaths()` las immer `tsconfig.base.json`. Eine Spec
+einer Lib ohne eigenen `paths`-Override, die transitiv die Quelle einer Lib **mit** Override lädt (z. B.
+`business-day.service.ts` → `@panary/shared/data-access`), bekam darum die `.d.ts` aus dem dist: `Class extends value
+undefined`. Der gate-runner maß 9 rote `test`-Targets (8 Frontend-Libs, api-edge mit 87 von 174 Dateien), nachdem nur
+die 21 Libs mit eigenem Override den Helfer hatten. Der Helfer `panaryVitestPlugins()` (`tools/vitest/panary-vitest.ts`,
+`enforce: 'pre'`) biegt `@panary/*` vor dieser Auflösung auf die Quelle aus `tsconfig.base.json`, also genau das, was
+`nxViteTsPaths()` tat. Er steht deshalb jetzt in **jeder** Vitest-Config mit `tsconfigPaths: true` (83 Configs, 62
+neu). Gemessen danach: dieselben 9 Targets grün, api-edge 174 Dateien und 1892 Tests.
 
-`scripts/vitest-helper-gate.mjs` verlangte den Helfer **vor** `nxViteTsPaths()` und wäre damit an allen 21 Libs rot
-geworden. Es verlangt jetzt `...panaryVitestPlugins()` im `plugins`-Array und, falls noch ein `nxViteTsPaths()` darin
-steht, davor. Der Spec deckt beide Formen und den Kommentar-Fall ab.
+`scripts/vitest-helper-gate.mjs` verlangte den Helfer nur bei Libs mit Override und davor `nxViteTsPaths()`; es meldete
+den Fehler nicht (21 von 21 grün). Es prüft jetzt zwei Regeln: jede Lib mit dist-Override und jede getrackte
+`vitest.config.*` mit `tsconfigPaths: true` braucht `...panaryVitestPlugins()` im `plugins`-Array (vor einem
+eventuell noch vorhandenen `nxViteTsPaths()`). Ohne Helfer in `orders-feature-pos-dashboard` schlägt das Gate an.
 
 ## Was `nx migrate` mit anhob und zurückgenommen wurde
 
@@ -84,7 +90,7 @@ unter 23 so.
 
 ## Folgen für die Security-Ausnahmen
 
-Alle neun osv-Ausnahmen (GHSA-g3hv, GHSA-c859, GHSA-3g3m, GHSA-qxr8, GHSA-c6wh und Aliase) greifen weiter, kein
+Alle fünf osv-Ausnahmen (GHSA-g3hv, GHSA-c859, GHSA-3g3m, GHSA-qxr8, GHSA-c6wh; neun Funde mit Aliasen) greifen weiter, kein
 „unused ignore". Ihre `reason`-Texte nennen den neu gemessenen Stand; die Frist 2027-01-08 gilt unverändert für die
 übrigen Konsumenten (mocha, test-exclude, jest, typescript-estree 8.71/8.72). Befund:
 [OSV-Befund 2026-12-18](../security/osv-befund-2026-12-18-nx-24-minimatch.md).

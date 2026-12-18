@@ -5,11 +5,12 @@
  */
 
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { findViolations, hasDistOverride, usesHelperBeforeTsPaths } from './vitest-helper-gate.mjs'
+import { findViolations, hasDistOverride, usesHelperBeforeTsPaths, usesTsconfigPaths } from './vitest-helper-gate.mjs'
 
 let failures = 0
 const test = (name, fn) => {
@@ -52,6 +53,13 @@ test('usesHelperBeforeTsPaths: ohne nxViteTsPaths (nx 24) genuegt der Helfer im 
   assert.equal(usesHelperBeforeTsPaths(WITH_HELPER_NX24), true)
   assert.equal(usesHelperBeforeTsPaths(WITHOUT_HELPER_NX24), false)
   assert.equal(usesHelperBeforeTsPaths(`...panaryVitestPlugins()\nplugins: [],`), false)
+  assert.equal(usesHelperBeforeTsPaths('export default { x: [...panaryVitestPlugins()] }'), false)
+})
+
+test('usesTsconfigPaths: erkennt die Option, ignoriert Kommentare', () => {
+  assert.equal(usesTsconfigPaths('resolve: { tsconfigPaths: true }'), true)
+  assert.equal(usesTsconfigPaths('// tsconfigPaths: true\nresolve: {}'), false)
+  assert.equal(usesTsconfigPaths('resolve: { tsconfigPaths: false }'), false)
 })
 
 test('usesHelperBeforeTsPaths: ein Kommentar mit dem Namen genuegt nicht', () => {
@@ -75,6 +83,26 @@ test('findViolations: meldet nur Libs mit Override, Config und fehlendem Helfer'
       lib('ohne-config', OVERRIDE, null),
     ]
     const { checked, violations } = findViolations(root, files)
+    assert.equal(checked, 2)
+    assert.deepEqual(violations, ['schlecht/vitest.config.mts'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('findViolations: jede Config mit tsconfigPaths braucht den Helfer, auch ohne eigenen Override', () => {
+  const root = mkdtempSync(join(tmpdir(), 'vitest-helper-gate-'))
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root })
+    const config = (name, text) => {
+      mkdirSync(join(root, name), { recursive: true })
+      writeFileSync(join(root, name, 'vitest.config.mts'), text)
+    }
+    config('gut', 'resolve: { tsconfigPaths: true },\nplugins: [...panaryVitestPlugins()],')
+    config('schlecht', 'resolve: { tsconfigPaths: true },\n')
+    config('ohne-option', 'plugins: [],')
+    execFileSync('git', ['add', '.'], { cwd: root })
+    const { checked, violations } = findViolations(root)
     assert.equal(checked, 2)
     assert.deepEqual(violations, ['schlecht/vitest.config.mts'])
   } finally {

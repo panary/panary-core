@@ -62,14 +62,15 @@ export default defineConfig(() => ({
 > und einen **Wächter**, der den Lauf mit eindeutiger Meldung (Datei, Importeur, Verweis auf
 > CLAUDE.md §2.1) abbricht, sobald zur Laufzeit eine `.d.ts` geladen wird. Beide sind `enforce: 'pre'` und
 > laufen damit vor Vites tsconfig-Auflösung (`resolve.tsconfigPaths: true`; bis nx 23 war das `nxViteTsPaths()`,
-> das nx 24 entfernt hat, #1531). Grund: Hat die Lib einen `paths`-Override auf ein fremdes dist
+> das nx 24 entfernt hat, #1531). Die Auflösung folgt der tsconfig der **importierenden** Datei; deshalb braucht jede
+> Config den Helfer, auch die einer Lib ohne eigenen Override. Grund: Hat die Lib einen `paths`-Override auf ein fremdes dist
 > ([CLAUDE.md §2.1](../../CLAUDE.md)), liest die Auflösung ihn aus `tsconfig.lib.json` und
 > lädt, sobald das dist der Ziel-Lib liegt, die `.d.ts` statt Code. Ob ein Override vorliegt,
 > zeigt umbruchfest
 > `tr -d '\n' < <lib>/tsconfig.lib.json | grep -oE '"@panary/[^"]+": *\[ *"\.\./[^"]*/dist/'`
-> (leer = nicht betroffen). Der Helfer ist bei allen 20 Libs mit Override eingebaut. Der
+> (leer = nicht betroffen). Der Helfer ist in allen Vitest-Configs mit `tsconfigPaths` eingebaut. Der
 > `feathers-service`-Generator übernimmt die von `@nx/js` erzeugte `vitest.config.mts` unverändert;
-> statt ihn zu ändern, schlägt `pnpm vitest-helper:gate` (CI) an, sobald eine Lib mit Override den
+> statt ihn zu ändern, schlägt `pnpm vitest-helper:gate` (CI) an, sobald eine Config mit `tsconfigPaths` oder eine Lib mit Override den
 > Helfer nicht einhängt — auch bei Overrides, die erst nachträglich dazukommen (#486).
 >
 > ⚠️ **`tools/vitest/` muss überall liegen, wo nx läuft — auch dort, wo gar nicht getestet wird.**

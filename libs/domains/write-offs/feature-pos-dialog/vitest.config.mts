@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { panaryVitestPlugins } from '../../../../tools/vitest/panary-vitest'
 
 export default defineConfig(() => ({
   resolve: {
@@ -6,6 +7,8 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/domains/write-offs/feature-pos-dialog',
+  // Resolver + Waechter (enforce: 'pre') laufen vor Vites tsconfig-Aufloesung (tools/vitest/panary-vitest.ts).
+  plugins: [...panaryVitestPlugins()],
   test: {
     name: 'write-offs-feature-pos-dialog',
     watch: false,

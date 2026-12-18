@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { panaryVitestPlugins } from '../../vitest/panary-vitest'
 
 // Ohne tsconfig.spec.json — das Generator-Tool hat ueberhaupt keine tsconfig
 // und damit kein typecheck-Target. Specs gehoeren neben generator.ts und
@@ -12,7 +13,8 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/tools/generators/feathers-service',
-  plugins: [],
+  // Resolver + Waechter (enforce: 'pre') laufen vor Vites tsconfig-Aufloesung (tools/vitest/panary-vitest.ts).
+  plugins: [...panaryVitestPlugins()],
   test: {
     name: 'feathers-service-generator',
     watch: false,

@@ -14,7 +14,9 @@ const workspaceRoot = join(__dirname, '../..')
  *   import { panaryVitestPlugins } from '../../../../tools/vitest/panary-vitest'
  *   plugins: [...panaryVitestPlugins()],
  *
- * Seit nx 24 loest Vite die `paths` selbst auf (`resolve.tsconfigPaths: true`, ersetzt `nxViteTsPaths()`).
+ * Seit nx 24 loest Vite die `paths` selbst auf (`resolve.tsconfigPaths: true`, ersetzt `nxViteTsPaths()`), und zwar
+ * je IMPORTIERENDER Datei nach deren naechster tsconfig statt immer nach `tsconfig.base.json`. Deshalb braucht JEDE
+ * `vitest.config.*` mit dieser Option den Helfer, nicht nur Libs mit eigenem Override (#1531).
  * Die Plugins sind `enforce: 'pre'` und laufen damit vor dieser Aufloesung; stuende in einer Config noch ein
  * `nxViteTsPaths()`, muesste der Helfer davor stehen (Array-Reihenfolge).
  * 🚨 Der Einbau gehoert in `vitest.config.mts`, nicht in `vite.config.ts`: Vitest sucht
@@ -27,7 +29,8 @@ const workspaceRoot = join(__dirname, '../..')
  * `tsconfig.base.json` um.
  *
  * Die `paths`-Overrides in `tsconfig.lib.json` zeigen auf dist-`.d.ts` (Build-Typ-
- * Aufloesung, sonst TS6059). Die tsconfig-Aufloesung (frueher `nxViteTsPaths()`, jetzt `resolve.tsconfigPaths`) liest genau diese `paths`; sobald das dist
+ * Aufloesung, sonst TS6059). Die tsconfig-Aufloesung (frueher `nxViteTsPaths()`, jetzt
+ * `resolve.tsconfigPaths`) liest genau diese `paths`; sobald das dist
  * der Ziel-Lib liegt, laedt Vitest darueber eine reine TYPdatei ohne Code: der Export ist
  * `undefined` (#225 „Class extends value undefined", #334, #393). Ohne dist faellt das
  * Plugin auf `tsconfig.base.json` zurueck — ob ein dist liegt, entscheidet die

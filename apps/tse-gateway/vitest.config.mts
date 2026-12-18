@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { panaryVitestPlugins } from '../../tools/vitest/panary-vitest'
 
 // Ohne tsconfig.spec.json — anders als bei den Libs. tse-gateway hat keine
 // tsconfig.json, sondern nur eine tsconfig.app.json, und dadurch kein
@@ -11,7 +12,8 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/tse-gateway',
-  plugins: [],
+  // Resolver + Waechter (enforce: 'pre') laufen vor Vites tsconfig-Aufloesung (tools/vitest/panary-vitest.ts).
+  plugins: [...panaryVitestPlugins()],
   test: {
     name: 'tse-gateway',
     watch: false,

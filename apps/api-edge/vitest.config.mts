@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { panaryVitestPlugins } from '../../tools/vitest/panary-vitest'
 import { join } from 'path'
 
 export default defineConfig(() => ({
@@ -7,6 +8,8 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/api-edge',
+  // Resolver + Waechter (enforce: 'pre') laufen vor Vites tsconfig-Aufloesung (tools/vitest/panary-vitest.ts).
+  plugins: [...panaryVitestPlugins()],
   test: {
     name: 'api-edge',
     watch: false,

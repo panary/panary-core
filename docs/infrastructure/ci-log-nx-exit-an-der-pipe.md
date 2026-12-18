@@ -218,7 +218,7 @@ Die Regel dahinter gilt über die CI hinaus: **Die Ausgabe eines Node-CLIs, das 
 
 - [ADR 0022 — Format-Gate ohne `--base`](../adr/0022-format-gate-ohne-base.md) — derselbe
   Schnitt bei `format:check`
-- [Die vier Target-Gates](nx-target-gates.md) — dieselbe Fehlerklasse „grün, aber nicht
+- [Die fünf Target-Gates](nx-target-gates.md) — dieselbe Fehlerklasse „grün, aber nicht
   gemessen"
 - panary-cloud: `docs/infrastructure/api-cloud-test-target-in-ci.md` — Herleitung mit dem
   Seitenmodell der Linux-Pipe und den Nachstellungen mit echter Toolchain

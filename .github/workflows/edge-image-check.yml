@@ -27,6 +27,7 @@ on:
     paths:
       - 'tools/docker/**'
       - 'tools/vitest/**'
+      - 'tools/nx-typecheck/**'
       - '**/vitest.config.*'
       - 'nx.json'
       - 'pnpm-workspace.yaml'

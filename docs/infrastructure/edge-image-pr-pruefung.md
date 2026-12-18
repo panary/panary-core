@@ -93,7 +93,8 @@ ein PR ohne passende Pfade wartet also auf nichts. Wird der Check später zur Pf
 er einen Ersatzlauf für ungefilterte PRs, sonst bleibt er dort auf „erwartet“ stehen.
 
 Im Filter stehen die Dateien, die das Image anders auflöst als der Checkout: `tools/docker/**`,
-`tools/vitest/**`, jede `vitest.config.*`, die Root-Konfiguration, die das Dockerfile kopiert
+`tools/vitest/**`, `tools/nx-typecheck/**` (das lokale Nx-Plugin, das das Dockerfile kopiert; sein Fehlen brach den
+Build des PR panary/panary-core#1674), jede `vitest.config.*`, die Root-Konfiguration, die das Dockerfile kopiert
 (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `nx.json`, `tsconfig*.json`,
 `postcss.config.json`, `.gitignore`), `package.json`/`project.json` der Libs und der drei
 gebauten Apps, `packages/**/package.json` sowie die beiden Workflows selbst.

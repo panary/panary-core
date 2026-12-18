@@ -313,6 +313,16 @@ jobs:
           node scripts/tailwind-source-gate.spec.mjs
           pnpm tailwind:gate
 
+      # `@nx/js/typescript` leitet den Typecheck ab nx 24 nur noch im TS-Solution-Setup im Build-Modus
+      # ab; core hat keines. Ohne das lokale Plugin tools/nx-typecheck/ prueften Projekte die Specs
+      # nicht mehr, und Projekte mit typecheckendem Build haetten gar kein Target (panary/panary-core#1673).
+      # Das Gate liest den ABGELEITETEN Graphen: Das typecheck-Gate unten sieht nur, was Nx plant, und
+      # merkt nicht, wenn ein Projekt kein Target mehr hat.
+      - name: typecheck-Target-Gate (Build-Modus, Lib + Spec)
+        run: |
+          node scripts/typecheck-target-gate.spec.mjs
+          pnpm typecheck:targets:gate
+
       # security-scan.mjs laeuft in keiner Pipeline — die CI scannt ueber
       # google/osv-scanner-action, das Skript nur lokal im pre-push-Hook. Es ist
       # trotzdem zweimal still gebrochen, beide Male mit einer Entwarnung ohne

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Helfer liegt unter tools/, ausserhalb jeder Lib (CLAUDE.md §2.1)
 import { panaryVitestPlugins } from '../../../../tools/vitest/panary-vitest'
 
 export default defineConfig(() => ({

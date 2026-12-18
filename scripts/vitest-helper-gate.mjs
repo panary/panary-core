@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Vitest-Helfer-Gate: jede Lib, deren `tsconfig.lib.json` per `paths`-Override auf ein
 // FREMDES dist zeigt, MUSS in ihrer `vitest.config.mts` `panaryVitestPlugins()` aus
-// `tools/vitest/panary-vitest.ts` VOR `nxViteTsPaths()` einhaengen (CLAUDE.md §2.1, #404).
+// `tools/vitest/panary-vitest.ts` in `plugins` einhaengen (CLAUDE.md §2.1, #404). Seit nx 24 loest Vite die
+// `paths` nativ auf (`resolve.tsconfigPaths: true`, #1531); der Resolver des Helfers (`enforce: 'pre'`) laeuft vor
+// dieser Aufloesung. Steht in einer Config noch ein `nxViteTsPaths()`, muss der Helfer davor stehen.
 //
 // WARUM ES DIESES GATE GIBT
 // Der Helfer schuetzt nur, wo er eingebaut ist. Eine neue Lib mit Override faellt sonst
@@ -28,12 +30,13 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const hasDistOverride = tsconfigText =>
   /"@panary\/[^"]+": *\[ *"\.\.\/[^"]*\/dist\//.test(tsconfigText.replace(/\n/g, ''))
 
-/** Steht `panaryVitestPlugins(` im `plugins`-Array vor `nxViteTsPaths(`? */
+/** Steht `...panaryVitestPlugins()` im `plugins`-Array — und, falls noch vorhanden, vor `nxViteTsPaths()`? */
 export const usesHelperBeforeTsPaths = rawConfigText => {
   const configText = rawConfigText.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   const helper = configText.indexOf('...panaryVitestPlugins()')
+  if (helper === -1 || helper < configText.indexOf('plugins:')) return false
   const tsPaths = configText.indexOf('nxViteTsPaths()', configText.indexOf('plugins:'))
-  return helper !== -1 && tsPaths !== -1 && helper < tsPaths
+  return tsPaths === -1 || helper < tsPaths
 }
 
 export function findViolations(root = ROOT, trackedFiles) {
@@ -69,7 +72,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   for (const v of violations) console.error(`  - ${v}`)
   console.error(
     "\nEinbau: import { panaryVitestPlugins } from '<relativ>/tools/vitest/panary-vitest' und\n" +
-      '`plugins: [...panaryVitestPlugins(), nxViteTsPaths(), …]` — Regel: CLAUDE.md §2.1.',
+      '`plugins: [...panaryVitestPlugins()]` — Regel: CLAUDE.md §2.1.',
   )
   process.exit(1)
 }

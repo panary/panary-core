@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 import { panaryVitestPlugins } from '../../../tools/vitest/panary-vitest'
 
 export default defineConfig(() => ({
@@ -8,8 +7,8 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/libs/shared/ui-notifications',
-  // Reihenfolge traegt: Resolver + Waechter MUESSEN vor `nxViteTsPaths()` stehen (tools/vitest/panary-vitest.ts).
-  plugins: [...panaryVitestPlugins(), nxCopyAssetsPlugin(['*.md'])],
+  // Resolver + Waechter (enforce: 'pre') laufen vor Vites tsconfig-Aufloesung (tools/vitest/panary-vitest.ts).
+  plugins: [...panaryVitestPlugins()],
   test: {
     name: 'shared-ui-notifications',
     watch: false,

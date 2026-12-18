@@ -1,12 +1,10 @@
 /// <reference types='vitest' />
 import { join } from 'node:path'
 import { defineConfig } from 'vitest/config'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/domains/orders/data-access',
-  plugins: [nxCopyAssetsPlugin(['*.md'])],
   resolve: {
     tsconfigPaths: true,
     // Die ng-packagr-`paths` in tsconfig.lib.json zeigen auf dist-`.d.ts`

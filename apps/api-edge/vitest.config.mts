@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 import { join } from 'path'
 
 export default defineConfig(() => ({
@@ -8,7 +7,6 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/api-edge',
-  plugins: [nxCopyAssetsPlugin(['*.md'])],
   test: {
     name: 'api-edge',
     watch: false,

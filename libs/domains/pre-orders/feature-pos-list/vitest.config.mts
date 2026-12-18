@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 
 export default defineConfig(() => ({
   resolve: {
@@ -7,7 +6,6 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/domains/pre-orders/feature-pos-list',
-  plugins: [nxCopyAssetsPlugin(['*.md'])],
   test: {
     name: 'pre-orders-feature-pos-list',
     watch: false,

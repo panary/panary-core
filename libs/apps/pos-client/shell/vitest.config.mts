@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 
 export default defineConfig(() => ({
   resolve: {
@@ -7,7 +6,6 @@ export default defineConfig(() => ({
   },
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/apps/pos-client/shell',
-  plugins: [nxCopyAssetsPlugin(['*.md'])],
   test: {
     name: 'shell',
     watch: false,

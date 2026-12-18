@@ -29,6 +29,8 @@ const SOURCE_PATH =
 const OUT_DIR = '{ "compilerOptions": { "outDir": "../../../dist/out-tsc" } }'
 const WITH_HELPER = "plugins: [...panaryVitestPlugins(), nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],"
 const WITHOUT_HELPER = "plugins: [nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],"
+const WITH_HELPER_NX24 = 'plugins: [...panaryVitestPlugins()],'
+const WITHOUT_HELPER_NX24 = 'plugins: [],'
 const WRONG_ORDER = 'plugins: [nxViteTsPaths(), ...panaryVitestPlugins()],'
 
 test('hasDistOverride erkennt den Override auch bei Zeilenumbruechen', () => {
@@ -44,6 +46,12 @@ test('usesHelperBeforeTsPaths: mit Helfer davor ok, ohne und in falscher Reihenf
   assert.equal(usesHelperBeforeTsPaths(WITH_HELPER), true)
   assert.equal(usesHelperBeforeTsPaths(WITHOUT_HELPER), false)
   assert.equal(usesHelperBeforeTsPaths(WRONG_ORDER), false)
+})
+
+test('usesHelperBeforeTsPaths: ohne nxViteTsPaths (nx 24) genuegt der Helfer im plugins-Array', () => {
+  assert.equal(usesHelperBeforeTsPaths(WITH_HELPER_NX24), true)
+  assert.equal(usesHelperBeforeTsPaths(WITHOUT_HELPER_NX24), false)
+  assert.equal(usesHelperBeforeTsPaths(`...panaryVitestPlugins()\nplugins: [],`), false)
 })
 
 test('usesHelperBeforeTsPaths: ein Kommentar mit dem Namen genuegt nicht', () => {

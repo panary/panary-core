@@ -1,12 +1,14 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vitest/config'
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
 import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/domains/tse/domain',
-  plugins: [nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
+  plugins: [nxCopyAssetsPlugin(['*.md'])],
   test: {
     name: 'tse-domain',
     watch: false,

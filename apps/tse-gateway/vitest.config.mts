@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
 
 // Ohne tsconfig.spec.json — anders als bei den Libs. tse-gateway hat keine
 // tsconfig.json, sondern nur eine tsconfig.app.json, und dadurch kein
@@ -7,9 +6,12 @@ import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
 // Die tsconfig.app.json schliesst `src/**/*.spec.ts` bereits aus, Specs landen
 // also nicht im Build.
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../node_modules/.vite/apps/tse-gateway',
-  plugins: [nxViteTsPaths()],
+  plugins: [],
   test: {
     name: 'tse-gateway',
     watch: false,

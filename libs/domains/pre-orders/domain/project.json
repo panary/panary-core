@@ -7,25 +7,16 @@
   "implicitDependencies": ["orders-domain"],
   "targets": {
     "build": {
-      "executor": "@nx/rollup:rollup",
       "outputs": ["{workspaceRoot}/libs/domains/pre-orders/domain/dist"],
       "dependsOn": ["^build"],
-      "options": {
-        "outputPath": "libs/domains/pre-orders/domain/dist",
-        "project": "libs/domains/pre-orders/package.json",
-        "tsConfig": "libs/domains/pre-orders/domain/tsconfig.lib.json",
-        "main": "libs/domains/pre-orders/domain/src/index.ts",
-        "format": ["cjs"],
-        "external": [
-          "@feathersjs/feathers",
-          "@feathersjs/typebox",
-          "@sinclair/typebox",
-          "@panary/shared-common",
-          "@panary/orders/domain"
-        ],
-        "generatePackageJson": false,
-        "compiler": "tsc"
-      }
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "externalDependencies": ["rollup"]
+        }
+      ]
     }
   }
 }

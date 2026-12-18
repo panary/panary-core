@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
 
 // Ohne tsconfig.spec.json — das Generator-Tool hat ueberhaupt keine tsconfig
 // und damit kein typecheck-Target. Specs gehoeren neben generator.ts und
@@ -8,9 +7,12 @@ import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
 // `files/` bleibt aussen vor: Das sind EJS-Templates mit `__tmpl__`-Endung,
 // kein kompilierbarer Code.
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/tools/generators/feathers-service',
-  plugins: [nxViteTsPaths()],
+  plugins: [],
   test: {
     name: 'feathers-service-generator',
     watch: false,

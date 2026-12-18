@@ -7,25 +7,16 @@
   "implicitDependencies": ["allergens-domain"],
   "targets": {
     "build": {
-      "executor": "@nx/rollup:rollup",
       "outputs": ["{workspaceRoot}/libs/domains/products/domain/dist"],
       "dependsOn": ["^build"],
-      "options": {
-        "outputPath": "libs/domains/products/domain/dist",
-        "project": "libs/domains/products/package.json",
-        "tsConfig": "libs/domains/products/domain/tsconfig.lib.json",
-        "main": "libs/domains/products/domain/src/index.ts",
-        "format": ["cjs"],
-        "external": [
-          "@feathersjs/feathers",
-          "@feathersjs/typebox",
-          "@sinclair/typebox",
-          "@panary/shared-common",
-          "@panary/allergens/domain"
-        ],
-        "generatePackageJson": false,
-        "compiler": "tsc"
-      }
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "externalDependencies": ["rollup"]
+        }
+      ]
     }
   }
 }

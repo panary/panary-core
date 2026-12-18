@@ -1,11 +1,15 @@
 import { defineConfig } from 'vitest/config'
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Helfer liegt unter tools/, ausserhalb jeder Lib (CLAUDE.md §2.1)
+import { panaryVitestPlugins } from '../../../../tools/vitest/panary-vitest'
 
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/domains/businessdays/aggregator',
-  plugins: [nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
+  // Resolver + Waechter (enforce: 'pre') laufen vor Vites tsconfig-Aufloesung (tools/vitest/panary-vitest.ts).
+  plugins: [...panaryVitestPlugins()],
   test: {
     name: 'aggregator',
     watch: false,

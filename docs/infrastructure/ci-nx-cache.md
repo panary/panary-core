@@ -74,7 +74,7 @@ im eigenen Bereich, der Pnpm-Cache von `setup-node` nutzt es bei geändertem Loc
 ## Die Task-DB und die Maschinen-ID
 
 Nx beantwortet einen Treffer aus seiner SQLite-Task-DB. Die Dateien unter `.nx/cache/<hash>/`
-allein genügen nicht. Die DB heißt `<Maschinen-ID>-v4.db` (Nx 23.3.1). Die ID liest Nx unter Linux
+allein genügen nicht. Die DB heißt `<Maschinen-ID>-v6.db` (Nx 24.1.1; unter Nx 23.3.1 `-v4`, der Suffix steht in der CI nirgends fest). Die ID liest Nx unter Linux
 aus `/var/lib/dbus/machine-id` bzw. `/etc/machine-id`, notfalls aus dem Hostnamen. Ein anderer
 Runner sucht also womöglich eine andere Datei.
 
@@ -118,7 +118,7 @@ genutzten Rust-Caches.
 
 ### Wonach der Deckel rechnet
 
-Nx 23.3.1 verdrängt am Ende jedes Laufs (`removeOldCacheRecords`) in zwei Schritten, beide in der
+Nx 24.1.1 (unter 23.3.1 gemessen und unter 24.1.1 nachgemessen: Tabelle `cache_outputs` und `accessed_at` bestehen, mit `NX_CACHE_DIRECTORY=.nx/cache` liegt die DB in `.nx/workspace-data`) verdrängt am Ende jedes Laufs (`removeOldCacheRecords`) in zwei Schritten, beide in der
 Task-DB:
 
 1. Zeilen, deren `accessed_at` älter als sieben Tage ist, fallen weg.

@@ -32,15 +32,14 @@ Vitest-Konfiguration** ab. Es genügt also eine Datei:
 
 ```ts
 import { defineConfig } from 'vitest/config'
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 import { panaryVitestPlugins } from '../../../../tools/vitest/panary-vitest'
 
 export default defineConfig(() => ({
+  resolve: { tsconfigPaths: true },
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/domains/<domain>/<lib>',
-  // Reihenfolge traegt: Resolver + Waechter MUESSEN vor `nxViteTsPaths()` stehen.
-  plugins: [...panaryVitestPlugins(), nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
+  // Resolver + Waechter (enforce: 'pre') laufen vor Vites tsconfig-Aufloesung.
+  plugins: [...panaryVitestPlugins()],
   test: {
     name: '<projektname>',
     watch: false,
@@ -61,15 +60,17 @@ export default defineConfig(() => ({
 > seit [#404](https://github.com/panary/panary-core/issues/404)). Der Helfer enthält zwei Plugins:
 > einen **Resolver**, der jeden `@panary/*`-Import auf die Quelle aus `tsconfig.base.json` biegt,
 > und einen **Wächter**, der den Lauf mit eindeutiger Meldung (Datei, Importeur, Verweis auf
-> CLAUDE.md §2.1) abbricht, sobald zur Laufzeit eine `.d.ts` geladen wird. Beides MUSS **vor**
-> `nxViteTsPaths()` stehen. Grund: Hat die Lib einen `paths`-Override auf ein fremdes dist
-> ([CLAUDE.md §2.1](../../CLAUDE.md)), liest `nxViteTsPaths()` ihn aus `tsconfig.lib.json` und
+> CLAUDE.md §2.1) abbricht, sobald zur Laufzeit eine `.d.ts` geladen wird. Beide sind `enforce: 'pre'` und
+> laufen damit vor Vites tsconfig-Auflösung (`resolve.tsconfigPaths: true`; bis nx 23 war das `nxViteTsPaths()`,
+> das nx 24 entfernt hat, #1531). Die Auflösung folgt der tsconfig der **importierenden** Datei; deshalb braucht jede
+> Config den Helfer, auch die einer Lib ohne eigenen Override. Grund: Hat die Lib einen `paths`-Override auf ein fremdes dist
+> ([CLAUDE.md §2.1](../../CLAUDE.md)), liest die Auflösung ihn aus `tsconfig.lib.json` und
 > lädt, sobald das dist der Ziel-Lib liegt, die `.d.ts` statt Code. Ob ein Override vorliegt,
 > zeigt umbruchfest
 > `tr -d '\n' < <lib>/tsconfig.lib.json | grep -oE '"@panary/[^"]+": *\[ *"\.\./[^"]*/dist/'`
-> (leer = nicht betroffen). Der Helfer ist bei allen 20 Libs mit Override eingebaut. Der
+> (leer = nicht betroffen). Der Helfer ist in allen Vitest-Configs mit `tsconfigPaths` eingebaut. Der
 > `feathers-service`-Generator übernimmt die von `@nx/js` erzeugte `vitest.config.mts` unverändert;
-> statt ihn zu ändern, schlägt `pnpm vitest-helper:gate` (CI) an, sobald eine Lib mit Override den
+> statt ihn zu ändern, schlägt `pnpm vitest-helper:gate` (CI) an, sobald eine Config mit `tsconfigPaths` oder eine Lib mit Override den
 > Helfer nicht einhängt — auch bei Overrides, die erst nachträglich dazukommen (#486).
 >
 > ⚠️ **`tools/vitest/` muss überall liegen, wo nx läuft — auch dort, wo gar nicht getestet wird.**

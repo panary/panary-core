@@ -14,30 +14,16 @@
   ],
   "targets": {
     "build": {
-      "executor": "@nx/rollup:rollup",
       "outputs": ["{workspaceRoot}/libs/domains/businessdays/aggregator/dist"],
       "dependsOn": ["^build"],
-      "options": {
-        "outputPath": "libs/domains/businessdays/aggregator/dist",
-        "project": "libs/domains/businessdays/package.json",
-        "tsConfig": "libs/domains/businessdays/aggregator/tsconfig.lib.json",
-        "main": "libs/domains/businessdays/aggregator/src/index.ts",
-        "format": ["cjs"],
-        "external": [
-          "@feathersjs/feathers",
-          "@feathersjs/typebox",
-          "@sinclair/typebox",
-          "@panary/shared-common",
-          "@panary/orders",
-          "@panary/write-offs",
-          "@panary/working-times",
-          "@panary/ingredients",
-          "@panary/recipes",
-          "@panary/products"
-        ],
-        "generatePackageJson": false,
-        "compiler": "tsc"
-      }
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "externalDependencies": ["rollup"]
+        }
+      ]
     }
   }
 }

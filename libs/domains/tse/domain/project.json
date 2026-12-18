@@ -6,19 +6,16 @@
   "tags": ["type:domain", "domain:tse"],
   "targets": {
     "build": {
-      "executor": "@nx/rollup:rollup",
       "outputs": ["{workspaceRoot}/libs/domains/tse/domain/dist"],
       "dependsOn": ["^build"],
-      "options": {
-        "outputPath": "libs/domains/tse/domain/dist",
-        "project": "libs/domains/tse/package.json",
-        "tsConfig": "libs/domains/tse/domain/tsconfig.lib.json",
-        "main": "libs/domains/tse/domain/src/index.ts",
-        "format": ["cjs"],
-        "external": ["@feathersjs/feathers", "@feathersjs/typebox", "@sinclair/typebox"],
-        "generatePackageJson": false,
-        "compiler": "tsc"
-      }
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "externalDependencies": ["rollup"]
+        }
+      ]
     }
   }
 }

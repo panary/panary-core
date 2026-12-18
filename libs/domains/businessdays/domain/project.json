@@ -6,19 +6,16 @@
   "tags": ["type:domain", "domain:businessdays"],
   "targets": {
     "build": {
-      "executor": "@nx/rollup:rollup",
       "outputs": ["{workspaceRoot}/libs/domains/businessdays/domain/dist"],
       "dependsOn": ["^build"],
-      "options": {
-        "outputPath": "libs/domains/businessdays/domain/dist",
-        "project": "libs/domains/businessdays/package.json",
-        "tsConfig": "libs/domains/businessdays/domain/tsconfig.lib.json",
-        "main": "libs/domains/businessdays/domain/src/index.ts",
-        "format": ["cjs"],
-        "external": ["@feathersjs/feathers", "@feathersjs/typebox", "@sinclair/typebox", "@panary/shared-common"],
-        "generatePackageJson": false,
-        "compiler": "tsc"
-      }
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "externalDependencies": ["rollup"]
+        }
+      ]
     }
   }
 }

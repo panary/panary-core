@@ -17,7 +17,7 @@ sources:
 | Paket | vorher | jetzt | Anmerkung |
 | --- | --- | --- | --- |
 | `@angular/*` | 21.2.25 | 22.2.3 | 22.2.4 lag am 2026-10-27 noch in der Karenz (`minimumReleaseAge` 7 Tage) |
-| `nx`, `@nx/*` | 22.7.12 | 23.3.0 | 23.3.1 erst ab 2026-10-30 reif; Nx 24 bringt für Angular nichts über 23 hinaus |
+| `nx`, `@nx/*` | 22.7.12 | 23.3.0 | 23.3.1 erst ab 2026-10-30 reif; Nx 24 bringt für Angular nichts über 23 hinaus (der Sprung folgte als [Nx 24](nx-24-upgrade.md)) |
 | `vite` | 7.3.7 | 8.3.4 | `@angular/build@22` braucht Vite 8 |
 | `ng-packagr` | 21.2.7 | 22.2.4 | |
 | `angular-eslint` | 21.4.0 | 22.6.0 | |

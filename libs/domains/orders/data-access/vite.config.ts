@@ -1,14 +1,12 @@
 /// <reference types='vitest' />
 import { join } from 'node:path'
 import { defineConfig } from 'vitest/config'
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin'
 
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: '../../../../node_modules/.vite/libs/domains/orders/data-access',
-  plugins: [nxViteTsPaths(), nxCopyAssetsPlugin(['*.md'])],
   resolve: {
+    tsconfigPaths: true,
     // Die ng-packagr-`paths` in tsconfig.lib.json zeigen auf dist-`.d.ts`
     // (Build-Typ-Auflösung) — für die Vitest-LAUFZEIT auf die TS-Quellen umbiegen.
     alias: {
@@ -18,7 +16,7 @@ export default defineConfig(() => ({
   },
   // Uncomment this if you are using workers.
   // worker: {
-  //   plugins: () => [ nxViteTsPaths() ],
+  //  plugins: [],
   // },
   test: {
     name: 'orders-data-access',

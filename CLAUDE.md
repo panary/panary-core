@@ -46,7 +46,7 @@ Vor dem Arbeiten die relevanten Rules lesen:
 Jede publishable Domain hat zwei Schichten:
 
 - **Eltern-`package.json`** in `libs/domains/[name]/` — der Workspace-Eintrag, `name: "@panary/[name]"`, mit `exports`-Map (`./domain` → `./domain/dist/index.cjs.js`) und `peerDependencies`. Wird via `pnpm nx release publish` veröffentlicht.
-- **Subpackage-`package.json`** in `libs/domains/[name]/domain/` — Build-Hint für `@nx/rollup:rollup`, **niemals** Workspace-Paket. `name: "[name]-domain-internal"` (Suffix `-internal`, kein Slash, npm-spec-konform). `private: true`.
+- **Subpackage-`package.json`** in `libs/domains/[name]/domain/` — Build-Hint für den Rollup-Build (`@nx/rollup/plugin` leitet das `build`-Target aus der `rollup.config.cjs` ab), **niemals** Workspace-Paket. `name: "[name]-domain-internal"` (Suffix `-internal`, kein Slash, npm-spec-konform). `private: true`.
 
 Dasselbe Pattern gilt für `libs/shared/[name]` ohne Eltern: `name: "shared-[name]-internal"`.
 
@@ -54,7 +54,7 @@ Dasselbe Pattern gilt für `libs/shared/[name]` ohne Eltern: `name: "shared-[nam
 
 **Cross-Lib-Imports zwischen Domain-Libs** (z. B. `apikeys/domain` importiert `@panary/users/domain`):
 
-- `external` in `project.json` rollup-Options aufnehmen.
+- `external` in der `rollup.config.cjs` (`withNx`-Optionen) aufnehmen.
 - `peerDependencies` in der Eltern-`package.json` deklarieren (Format: `"@panary/users": "^26.4.20"`).
 - `paths`-Override in der eigenen `tsconfig.lib.json` zur compiled `dist/index.d.ts` setzen (sonst TS6059 wegen rootDir-Verletzung):
   ```json
@@ -62,8 +62,8 @@ Dasselbe Pattern gilt für `libs/shared/[name]` ohne Eltern: `name: "shared-[nam
     "@panary/users/domain": ["../../users/domain/dist/index.d.ts"]
   }
   ```
-- `dependsOn: ["^build"]` im rollup-Build-Target sichert die Build-Reihenfolge.
-- **Sobald die Lib Specs hat oder bekommt** (besser: von Anfang an): `vitest.config.mts` bindet `panaryVitestPlugins()` aus `tools/vitest/panary-vitest.ts` per **relativem** Pfad **vor** `nxViteTsPaths()` im `plugins`-Array ein (`plugins: [...panaryVitestPlugins(), nxViteTsPaths(), …]`). Der Helfer biegt jeden `@panary/*`-Import für die Vitest-**Laufzeit** auf die TS-Quelle aus `tsconfig.base.json` um und bricht den Lauf hart ab, wenn trotzdem eine `.d.ts` geladen wird (Meldung: Datei, Importeur, Verweis hierher). `pnpm vitest-helper:gate` (CI) schlägt an, wenn eine Lib mit Override den Helfer nicht einhängt. Grund: `nxViteTsPaths()` liest den `paths`-Override aus `tsconfig.lib.json`; liegt das dist der Ziel-Lib, lädt Vitest die `.d.ts` statt Code (ohne dist fällt das Plugin auf `tsconfig.base.json` und damit auf die Quelle zurück — lokal fehlt das dist oft). Der gesuchte Export ist dann `undefined`: Wird er beim Laden benutzt, stirbt das Modul („Class extends value undefined", „Cannot read properties of undefined"); wird er nur weitergereicht, bleibt es **still** (`Type.Array(undefined)` nahm jeden Code an, nur die Ablehnungs-Tests wurden rot). Mechanismus: `docs/guides/lib-vitest-test-target.md` §1.
+- `dependsOn: ["^build"]` im `build`-Target der `project.json` sichert die Build-Reihenfolge.
+- **Jede `vitest.config.mts` mit `resolve.tsconfigPaths: true` — also jede Lib mit Specs, auch ohne eigenen Override** (besser: von Anfang an): sie bindet `panaryVitestPlugins()` aus `tools/vitest/panary-vitest.ts` per **relativem** Pfad im `plugins`-Array ein (`plugins: [...panaryVitestPlugins()]`; die `paths`-Auflösung macht seit nx 24 Vite selbst (`resolve.tsconfigPaths: true`), der Resolver des Helfers läuft als `enforce: 'pre'` davor). Der Helfer biegt jeden `@panary/*`-Import für die Vitest-**Laufzeit** auf die TS-Quelle aus `tsconfig.base.json` um und bricht den Lauf hart ab, wenn trotzdem eine `.d.ts` geladen wird (Meldung: Datei, Importeur, Verweis hierher). `pnpm vitest-helper:gate` (CI) schlägt an, wenn eine solche Config den Helfer nicht einhängt. Grund: Vites tsconfig-Auflösung liest den `paths`-Override aus der `tsconfig.lib.json` der **importierenden** Datei (unter nx 23 las `nxViteTsPaths()` immer `tsconfig.base.json`), also auch bei Specs einer Lib ohne Override, die transitiv eine Lib mit Override laden (nx-24-Bump: 8 Frontend-Libs und api-edge rot); liegt das dist der Ziel-Lib, lädt Vitest die `.d.ts` statt Code (ohne dist fällt sie auf `tsconfig.base.json` und damit auf die Quelle zurück — lokal fehlt das dist oft). Der gesuchte Export ist dann `undefined`: Wird er beim Laden benutzt, stirbt das Modul („Class extends value undefined", „Cannot read properties of undefined"); wird er nur weitergereicht, bleibt es **still** (`Type.Array(undefined)` nahm jeden Code an, nur die Ablehnungs-Tests wurden rot). Mechanismus: `docs/guides/lib-vitest-test-target.md` §1.
   - ⚠️ **`vitest.config.mts`, nicht `vite.config.ts`.** Vitest sucht `vitest.config.*` zuerst; liegen beide in der Lib (Normalfall), wirkt ein Fix in `vite.config.ts` nicht — und nichts meldet es.
   - **Vollständig** ist der Resolver von selbst: Er kennt jeden `@panary/*`-Schlüssel aus `tsconfig.base.json`, auch die, die Specs nur **transitiv** laden (der Override gilt für alle Module im Testlauf). Keine gepflegte Liste.
   - `resolve.alias` wirkt ebenso (Vites Alias-Plugin läuft vor allen `enforce: 'pre'`-Plugins), trifft aber auch **Unterpfade**: `@panary/shared/data-access` fängt `@panary/shared/data-access/server` ab (ENOTDIR). Der Resolver vergleicht exakt — deshalb ist er die Vorlage.

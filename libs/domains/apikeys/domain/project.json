@@ -7,25 +7,16 @@
   "implicitDependencies": ["users-domain"],
   "targets": {
     "build": {
-      "executor": "@nx/rollup:rollup",
       "outputs": ["{workspaceRoot}/libs/domains/apikeys/domain/dist"],
       "dependsOn": ["^build"],
-      "options": {
-        "outputPath": "libs/domains/apikeys/domain/dist",
-        "project": "libs/domains/apikeys/package.json",
-        "tsConfig": "libs/domains/apikeys/domain/tsconfig.lib.json",
-        "main": "libs/domains/apikeys/domain/src/index.ts",
-        "format": ["cjs"],
-        "external": [
-          "@feathersjs/feathers",
-          "@feathersjs/typebox",
-          "@sinclair/typebox",
-          "@panary/shared-common",
-          "@panary/users/domain"
-        ],
-        "generatePackageJson": false,
-        "compiler": "tsc"
-      }
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "externalDependencies": ["rollup"]
+        }
+      ]
     }
   }
 }

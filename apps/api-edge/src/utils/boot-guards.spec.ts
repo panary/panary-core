@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { TOKEN_KEY_MIN_LENGTH, TOKEN_KEY_RECOMMENDED_LENGTH } from './cloud-token-cipher'
 import {
   assertFeathersSecret,
+  assertTokenEncryptionKey,
   CONFIG_ENV_ALLOWLIST,
   CONFIG_ENV_DENYLIST,
   FEATHERS_SECRET_MIN_LENGTH,
@@ -103,5 +105,53 @@ describe('assertFeathersSecret', () => {
   it('akzeptiert ein Secret mit umgebenden Leerzeichen anhand seines getrimmten Werts', () => {
     expect(() => assertFeathersSecret(`  ${VALID_SECRET}  `)).not.toThrow()
     expect(() => assertFeathersSecret(`  ${FEATHERS_SECRET_PLACEHOLDER}  `)).toThrow(/Platzhalter/)
+  })
+})
+
+describe('assertTokenEncryptionKey', () => {
+  it('laesst einen ausreichend langen Schluessel durch', () => {
+    expect(() => assertTokenEncryptionKey('x'.repeat(TOKEN_KEY_RECOMMENDED_LENGTH))).not.toThrow()
+  })
+
+  // Entscheidung vom 2026-11-19 (#1499): Bestandsschluessel bleiben gueltig, ein neuer machte den
+  // verschluesselten Token unlesbar. Die Grenze ist die des Ciphers, nicht eine zweite.
+  it.each([TOKEN_KEY_MIN_LENGTH, TOKEN_KEY_RECOMMENDED_LENGTH - 1])(
+    'laesst einen Bestandsschluessel mit %i Zeichen durch',
+    length => {
+      expect(() => assertTokenEncryptionKey('x'.repeat(length))).not.toThrow()
+    },
+  )
+
+  it.each([undefined, null, '', 42])('wirft, wenn der Schluessel fehlt (%s)', value => {
+    expect(() => assertTokenEncryptionKey(value)).toThrow(/ist nicht gesetzt/)
+  })
+
+  it('wirft unter der Mindestlaenge und nennt Laenge und Grenze, nie den Wert', () => {
+    const short = 'geheim7'
+    expect(short.length).toBe(TOKEN_KEY_MIN_LENGTH - 1)
+
+    let message = ''
+    try {
+      assertTokenEncryptionKey(short)
+    } catch (err) {
+      message = (err as Error).message
+    }
+
+    expect(message).toMatch(/zu kurz \(7 Zeichen, mindestens 8 noetig\)/)
+    expect(message).not.toContain(short)
+  })
+
+  // Die Meldung landet im Container-Log eines Geraets, vor dem niemand sitzt.
+  it('nennt in jeder Fehlermeldung beide Behebungswege', () => {
+    for (const value of [undefined, 'kurz']) {
+      expect(() => assertTokenEncryptionKey(value)).toThrow(/get\.panary\.cloud/)
+      expect(() => assertTokenEncryptionKey(value)).toThrow(/openssl rand -base64 32/)
+      expect(() => assertTokenEncryptionKey(value)).toThrow(/URSPRUENGLICHEN/)
+    }
+  })
+
+  // Anders als beim FEATHERS_SECRET wird nicht getrimmt: Der Cipher leitet aus dem rohen Wert ab.
+  it('misst die rohe Laenge wie der Cipher, ohne zu trimmen', () => {
+    expect(() => assertTokenEncryptionKey(`   ${'x'.repeat(5)}`)).not.toThrow()
   })
 })

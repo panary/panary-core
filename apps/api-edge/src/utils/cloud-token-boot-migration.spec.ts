@@ -56,7 +56,7 @@ describe('runCloudTokenBootMigration', () => {
 
     const result = await runCloudTokenBootMigration(app)
 
-    expect(result).toMatchObject({ keyStatus: 'ok', rows: 1, encrypted: 1, plaintext: 0, unreadable: 0 })
+    expect(result).toMatchObject({ keyStatus: 'ok', rows: 1, encrypted: 1, unreadable: 0 })
     expect(patch).toHaveBeenCalledTimes(1)
     expect(rows[0].cloudToken?.startsWith('enc:v1:')).toBe(true)
     expect(decryptCloudToken(rows[0].cloudToken)).toBe('plain-jwt')
@@ -105,42 +105,24 @@ describe('runCloudTokenBootMigration', () => {
     expect(JSON.stringify(error.mock.calls)).not.toContain(OTHER_KEY)
   })
 
-  it('meldet einen verschluesselten Token bei fehlendem Schluessel als Fehler', async () => {
+  // Der Guard in main.ts (#1499) verhindert diesen Zustand im Betrieb; der Lauf ist nur das Netz dahinter.
+  it('fasst ohne Schluessel nichts an und meldet es als Fehler', async () => {
     const stored = encryptCloudToken('plain-jwt')
     setKey(undefined)
-    const { app, patch } = makeApp([{ _id: 'c1', cloudToken: stored }])
+    const rows = [
+      { _id: 'c1', cloudToken: 'plain-jwt' },
+      { _id: 'c2', cloudToken: stored },
+    ]
+    const { app, patch, find } = makeApp(rows)
 
     const result = await runCloudTokenBootMigration(app)
 
-    expect(result).toMatchObject({ keyStatus: 'missing', unreadable: 1 })
-    expect(patch).not.toHaveBeenCalled()
-    expect(events(error)).toEqual(['bootstrap.token_key_mismatch'])
-    expect((error.mock.calls[0][0] as { message: string }).message).toMatch(/EDGE_TOKEN_ENCRYPTION_KEY fehlt/)
-  })
-
-  it('laesst Klartext ohne Schluessel stehen und warnt mit Behebungsweg', async () => {
-    setKey(undefined)
-    const rows = [{ _id: 'c1', cloudToken: 'plain-jwt' }]
-    const { app, patch } = makeApp(rows)
-
-    const result = await runCloudTokenBootMigration(app)
-
-    expect(result).toMatchObject({ keyStatus: 'missing', plaintext: 1, encrypted: 0 })
+    expect(result).toBeNull()
+    expect(find).not.toHaveBeenCalled()
     expect(patch).not.toHaveBeenCalled()
     expect(rows[0].cloudToken).toBe('plain-jwt')
-    expect(events(warn)).toEqual(['bootstrap.token_key_missing'])
-    expect((warn.mock.calls[0][0] as { message: string }).message).toMatch(/Installer erneut ausfuehren/)
-    expect(error).not.toHaveBeenCalled()
-  })
-
-  it('warnt auch ohne Schluessel und ohne Token (Edge noch nicht gekoppelt)', async () => {
-    setKey(undefined)
-    const { app } = makeApp([])
-
-    const result = await runCloudTokenBootMigration(app)
-
-    expect(result).toMatchObject({ keyStatus: 'missing', rows: 0 })
-    expect(events(warn)).toEqual(['bootstrap.token_key_missing'])
+    expect(rows[1].cloudToken).toBe(stored)
+    expect(events(error)).toEqual(['bootstrap.token_key_missing'])
   })
 
   it('benennt einen Bestandsschluessel mit 8-31 Zeichen, ersetzt ihn aber nicht', async () => {

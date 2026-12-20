@@ -11,9 +11,14 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
  *
  * Master-Key kommt aus `EDGE_TOKEN_ENCRYPTION_KEY` (env). Mindestens
  * 32 Zeichen empfohlen — wird via SHA-256 auf 32 Bytes (AES-256) abgeleitet.
- * Fehlt der Key, gibt der Cipher einen No-Op zurueck und loggt eine
- * Warnung, damit Dev-Setups nicht hart brechen. Der Boot meldet den Zustand
- * zusaetzlich laut (`cloud-token-boot-migration.ts`, panary/panary-core#1498).
+ *
+ * Seit panary/panary-core#1499 ist der Schluessel Pflicht: `assertTokenEncryptionKey`
+ * (`boot-guards.ts`) laesst den Edge ohne ihn gar nicht erst starten. Der Cipher
+ * schreibt deshalb nie mehr Klartext zurueck — `encryptCloudToken` wirft, wenn der
+ * Schluessel fehlt, statt den Token still unverschluesselt zu speichern. Lesen
+ * bleibt tolerant: Ein Klartext-Token ohne `enc:`-Prefix wird unveraendert
+ * zurueckgegeben, weil Bestands-Datenbanken ihn bis zur Nachverschluesselung
+ * beim Boot noch tragen.
  */
 
 const ENCRYPTION_PREFIX = 'enc:v1:'
@@ -26,35 +31,32 @@ export const TOKEN_KEY_MIN_LENGTH = 8
 export const TOKEN_KEY_RECOMMENDED_LENGTH = 32
 
 let cachedKey: Buffer | null = null
-let warnedMissingKey = false
 
 export type TokenKeyStatus = 'missing' | 'weak' | 'ok'
+
+/**
+ * Bewertet einen Schluessel-Rohwert nach seiner Laenge — die einzige Stelle, die die Schwellen kennt.
+ * Cipher, Boot-Guard und Heartbeat messen damit dieselbe rohe, ungetrimmte Laenge und koennen sich an
+ * Grenzfaellen nicht widersprechen. Der Wert wird nie zurueckgegeben.
+ */
+export const classifyTokenKey = (raw: unknown): { status: TokenKeyStatus; length: number } => {
+  const length = typeof raw === 'string' ? raw.length : 0
+  if (length < TOKEN_KEY_MIN_LENGTH) return { status: 'missing', length }
+  return { status: length < TOKEN_KEY_RECOMMENDED_LENGTH ? 'weak' : 'ok', length }
+}
 
 /**
  * Zustand des Schluessels in der Umgebung, ohne Cache und ohne Warnung — der
  * Boot braucht die Unterscheidung `weak` (8–31 Zeichen) von `ok`, der Cipher
  * selbst nicht. Der Wert wird nie zurueckgegeben, nur seine Laenge bewertet.
  */
-export const getTokenKeyStatus = (): { status: TokenKeyStatus; length: number } => {
-  const raw = process.env['EDGE_TOKEN_ENCRYPTION_KEY']
-  const length = typeof raw === 'string' ? raw.length : 0
-  if (length < TOKEN_KEY_MIN_LENGTH) return { status: 'missing', length }
-  return { status: length < TOKEN_KEY_RECOMMENDED_LENGTH ? 'weak' : 'ok', length }
-}
+export const getTokenKeyStatus = (): { status: TokenKeyStatus; length: number } =>
+  classifyTokenKey(process.env['EDGE_TOKEN_ENCRYPTION_KEY'])
 
 const deriveKey = (): Buffer | null => {
   if (cachedKey) return cachedKey
   const raw = process.env['EDGE_TOKEN_ENCRYPTION_KEY']
-  if (typeof raw !== 'string' || raw.length < TOKEN_KEY_MIN_LENGTH) {
-    if (!warnedMissingKey) {
-      // eslint-disable-next-line no-console
-      console.warn(
-        '[cloud-token-cipher] EDGE_TOKEN_ENCRYPTION_KEY nicht gesetzt — cloudToken wird im Klartext gespeichert (nicht fuer Produktion!).',
-      )
-      warnedMissingKey = true
-    }
-    return null
-  }
+  if (typeof raw !== 'string' || classifyTokenKey(raw).status === 'missing') return null
   cachedKey = createHash('sha256').update(raw, 'utf8').digest()
   return cachedKey
 }
@@ -62,7 +64,6 @@ const deriveKey = (): Buffer | null => {
 /** NUR fuer Tests — entfernt den gecachten Key. */
 export const __resetCloudTokenCipherCache = () => {
   cachedKey = null
-  warnedMissingKey = false
 }
 
 export const isEncryptedToken = (value: string | null | undefined): boolean =>
@@ -72,7 +73,11 @@ export const encryptCloudToken = (plaintext: string): string => {
   if (!plaintext) return plaintext
   if (isEncryptedToken(plaintext)) return plaintext
   const key = deriveKey()
-  if (!key) return plaintext
+  if (!key) {
+    // Kein stiller Klartext-Fallback mehr (#1499): Der Boot-Guard verhindert diesen Zustand im Betrieb,
+    // wer ihn trotzdem erreicht, soll es laut erfahren, statt einen unverschluesselten Token zu speichern.
+    throw new Error('cloudToken kann nicht verschluesselt werden: EDGE_TOKEN_ENCRYPTION_KEY fehlt.')
+  }
 
   const iv = randomBytes(IV_BYTES)
   const cipher = createCipheriv(ALGORITHM, key, iv)

@@ -46,6 +46,11 @@ export default defineConfig(() => ({
       // unterscheiden. Kein `randomBytes` — die Worker muessen alle denselben
       // Schluessel benutzen, sonst gilt ein in Worker A signiertes JWT in B nicht.
       FEATHERS_SECRET: 'vitest-api-edge-jwt-signing-key-not-a-secret',
+      // Seit #1499 ist der Schluessel fuer den cloudToken Pflicht: Der Cipher schreibt ohne ihn keinen Token
+      // mehr (kein Klartext-Fallback), und main.ts bricht den Boot ab. Wie beim Secret ein lesbarer Satz
+      // (>= 32 Zeichen, fuer gitleaks nicht von einem echten Schluessel zu trennen waere Zufall), fest, damit
+      // alle Worker denselben Wert benutzen. Specs, die den Fall "fehlt" pruefen, loeschen ihn selbst.
+      EDGE_TOKEN_ENCRYPTION_KEY: 'vitest-api-edge-token-encryption-key-not-a-secret',
     },
     reporters: ['default'],
     coverage: {

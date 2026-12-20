@@ -68,17 +68,21 @@ Mehrere sensible Felder wurden im Klartext in SQLite gespeichert. Vor der geplan
 > läuft — die Token verschlüsseln sich beim nächsten Rotationszyklus selbst nach.
 >
 > ⚠️ **Mit einer Bedingung, die zur Aussage gehört:** Der Master-Key kommt aus
-> `EDGE_TOKEN_ENCRYPTION_KEY`. **Fehlt er, ist der Cipher ein No-op** — er loggt eine Warnung
-> und speichert weiter Klartext, damit Dev-Setups nicht hart brechen. „Verschlüsselt" gilt
-> also genau für Installationen, in denen diese Variable gesetzt ist; ob sie es auf einem
-> konkreten Edge ist, beweist dieses Dokument nicht.
+> `EDGE_TOKEN_ENCRYPTION_KEY`. **Bis [#1499](https://github.com/panary/panary-core/issues/1499) war der Cipher ohne ihn ein No-op** — er
+> loggte eine Warnung und speicherte weiter Klartext. „Verschlüsselt" galt also genau für Installationen, in
+> denen diese Variable gesetzt war. Seit #1499 startet der Edge ohne Schlüssel nicht mehr (siehe Nachtrag
+> unten); das gilt aber erst für Edges, die ein ausgeliefertes Release mit dem Guard laufen haben.
 >
 > **Nachtrag 2026-11-19 ([#1498](https://github.com/panary/panary-core/issues/1498)):** Über
 > `get.panary.cloud` installierte Edges hatten den Schlüssel bis dahin **nie** — weder `.env` noch
 > Compose kannten ihn. Seitdem erzeugt der Installer ihn (und ersetzt einen vorhandenen nie), reicht ihn an
 > den Container durch, und der Edge verschlüsselt einen vorhandenen Klartext-Token beim Boot nach
-> (`cloud-token-boot-migration.ts`). Fehlt der Schlüssel weiterhin, **startet der Edge** und warnt laut
-> (`bootstrap.token_key_missing`); das Erzwingen ist [#1499](https://github.com/panary/panary-core/issues/1499).
+> (`cloud-token-boot-migration.ts`). Fehlte der Schlüssel, **startete der Edge** und warnte laut
+> (`bootstrap.token_key_missing`).
+>
+> **Nachtrag 2026-12-20 ([#1499](https://github.com/panary/panary-core/issues/1499)):** Der Edge **verweigert** jetzt den Start ohne
+> Schlüssel (mindestens 8 Zeichen; Bestandsschlüssel mit 8 bis 31 Zeichen bleiben gültig), der Cipher schreibt nie
+> mehr Klartext. Der Guard ist gemergt, aber erst mit einem freigegebenen `v*`-Release auf den Edges.
 > Ob ein konkreter Edge verschlüsselt, zeigt `docker logs panary-edge | grep token_key` bzw. ein Token mit
 > `enc:v1:`-Prefix in `cloud-connection`. Siehe
 > [Edge ohne Token-Schlüssel](../infrastructure/edge-token-schluessel.md).

@@ -122,6 +122,6 @@ stehen, statt sich anzubieten.
 (ADR 0109 in panary/panary-cloud). Das Muster des `FEATHERS_SECRET` trägt dort nicht: Den Secret hat der
 Installer immer erzeugt, der Schlüssel fehlt auf **jeder** installierten Edge, und ein neuer Schlüssel zerstört
 Daten statt Sitzungen zu entwerten. Deshalb gilt für ihn ein Zweischritt — erst Verteilen und Warnen (Teil A),
-dann Erzwingen (Teil B, [#1499](https://github.com/panary/panary-core/issues/1499), seit 2026-12-20 gemergt, Auslieferung
+dann Erzwingen (Teil B, [#1499](https://github.com/panary/panary-core/issues/1499), mit dem Merge von #1499 scharf im Code, Auslieferung
 mit einem freigegebenen Release) —, und der Installer ersetzt einen vorhandenen Wert nie. `EDGE_TOKEN_ENCRYPTION_KEY` bleibt auf der Denyliste der Config-Allowlist.
 Siehe [Edge ohne Token-Schlüssel](../infrastructure/edge-token-schluessel.md).

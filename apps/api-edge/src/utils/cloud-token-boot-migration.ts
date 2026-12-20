@@ -2,16 +2,13 @@
 //
 // Was der Lauf tut, je Zeile der Tabelle `cloud-connection`:
 //
-//   - Klartext-Token + Schluessel gesetzt  → verschluesseln und zurueckschreiben.
-//   - Verschluesselter Token + Schluessel  → Probe-Entschluesselung. Scheitert sie, ist der Schluessel
-//     falsch (oder der Token beschaedigt): laute Meldung, KEIN Klartext-Fallback, nichts wird veraendert.
-//   - Klartext-Token ohne Schluessel       → bleibt Klartext, die Meldung nennt den Behebungsweg.
-//   - Verschluesselter Token ohne Schluessel → Fehlermeldung: Der Edge kann sich nicht mehr bei der Cloud
-//     melden, bis der urspruengliche Schluessel wieder gesetzt ist.
+//   - Klartext-Token                 → verschluesseln und zurueckschreiben.
+//   - Verschluesselter Token         → Probe-Entschluesselung. Scheitert sie, ist der Schluessel falsch (oder
+//     der Token beschaedigt): laute Meldung, KEIN Klartext-Fallback, nichts wird veraendert.
 //
-// Bewusst eine MELDUNG und kein Boot-Abbruch: Das Erzwingen ist Teil B (panary/panary-core#1499). Ein Edge,
-// der per Watchtower ein neues Image bekommt, aber nie einen Installer-Lauf hatte, hat keinen Schluessel —
-// ein Abbruch waere dort ein Kassenausfall.
+// Den Schluessel selbst erzwingt `assertTokenEncryptionKey` (boot-guards.ts, panary/panary-core#1499) vorab in
+// main.ts: Ein Edge ohne Schluessel kommt gar nicht bis hierher. Dieser Lauf bleibt eine MELDUNG und bricht den
+// Boot nie ab; der `missing`-Zweig ist nur ein Netz fuer den Fall, dass er ohne den Guard aufgerufen wird.
 //
 // Laeuft VOR dem Sync-Scheduler (main.ts): Sonst koennte die Token-Rotation des Heartbeats zwischen Lesen und
 // Zurueckschreiben einen frischen Token mit dem alten ueberschreiben.
@@ -31,19 +28,12 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Feathers Application hat generischen Typ Application<any, any>
 type FeathersApp = any
 
-const KEY_HINT =
-  'Behebung: Installer erneut ausfuehren (`curl -fsSL https://get.panary.cloud | sudo bash`) — er erzeugt ' +
-  'EDGE_TOKEN_ENCRYPTION_KEY, traegt ihn in die .env ein und startet den Container neu. Ein vorhandener ' +
-  'Schluessel wird dabei nie ersetzt.'
-
 export interface CloudTokenBootMigrationResult {
   keyStatus: 'missing' | 'weak' | 'ok'
   /** Zeilen mit Token (leere Tokens zaehlen nicht). */
   rows: number
   /** Klartext-Token, die in diesem Lauf verschluesselt wurden. */
   encrypted: number
-  /** Klartext-Token, die ohne Schluessel Klartext bleiben. */
-  plaintext: number
   /** Verschluesselte Token, die sich mit dem vorhandenen Schluessel nicht lesen lassen. */
   unreadable: number
   /** Verschluesselte Token, die sich lesen lassen — ohne Aenderung. */
@@ -62,10 +52,21 @@ export const runCloudTokenBootMigration = async (app: FeathersApp): Promise<Clou
     keyStatus,
     rows: 0,
     encrypted: 0,
-    plaintext: 0,
     unreadable: 0,
     verified: 0,
     failed: 0,
+  }
+
+  if (keyStatus === 'missing') {
+    // Unerreichbar im Betrieb (assertTokenEncryptionKey bricht den Boot vorher ab). Nichts anfassen: Ohne
+    // Schluessel liesse sich weder verschluesseln noch pruefen.
+    logger.error({
+      message:
+        'EDGE_TOKEN_ENCRYPTION_KEY fehlt — cloudToken-Boot-Lauf uebersprungen. Der Boot-Guard haette den Start ' +
+        'verhindern muessen.',
+      event: 'bootstrap.token_key_missing',
+    })
+    return null
   }
 
   if (keyStatus === 'weak') {
@@ -106,13 +107,9 @@ export const runCloudTokenBootMigration = async (app: FeathersApp): Promise<Clou
         result.unreadable++
         logger.error({
           message:
-            keyStatus === 'missing'
-              ? 'cloudToken ist verschluesselt gespeichert, aber EDGE_TOKEN_ENCRYPTION_KEY fehlt — der Edge ' +
-                'erreicht die Cloud nicht. Den urspruenglichen Schluessel wieder in die .env eintragen ' +
-                '(ein neuer Schluessel hilft nicht, dann ist ein Re-Pairing noetig).'
-              : 'cloudToken ist verschluesselt gespeichert, laesst sich mit EDGE_TOKEN_ENCRYPTION_KEY aber nicht ' +
-                'entschluesseln — falscher Schluessel oder beschaedigter Token. Kein Klartext-Fallback; ' +
-                'den urspruenglichen Schluessel wieder eintragen, sonst ist ein Re-Pairing noetig.',
+            'cloudToken ist verschluesselt gespeichert, laesst sich mit EDGE_TOKEN_ENCRYPTION_KEY aber nicht ' +
+            'entschluesseln — falscher Schluessel oder beschaedigter Token. Kein Klartext-Fallback; ' +
+            'den urspruenglichen Schluessel wieder eintragen, sonst ist ein Re-Pairing noetig.',
           event: 'bootstrap.token_key_mismatch',
           connectionId: row._id,
           keyStatus,
@@ -123,11 +120,6 @@ export const runCloudTokenBootMigration = async (app: FeathersApp): Promise<Clou
     }
 
     // Klartext
-    if (keyStatus === 'missing') {
-      result.plaintext++
-      continue
-    }
-
     try {
       await app.service('cloud-connection')._patch(row._id, { cloudToken: encryptCloudToken(token) })
       result.encrypted++
@@ -141,24 +133,6 @@ export const runCloudTokenBootMigration = async (app: FeathersApp): Promise<Clou
         errorMessage: err instanceof Error ? err.message : String(err),
       })
     }
-  }
-
-  if (result.plaintext > 0) {
-    logger.warn({
-      message:
-        `EDGE_TOKEN_ENCRYPTION_KEY ist nicht gesetzt — ${result.plaintext} cloudToken liegt im Klartext in der ` +
-        `Datenbank. Mit einem kuenftigen Release startet der Edge ohne Schluessel nicht mehr. ${KEY_HINT}`,
-      event: 'bootstrap.token_key_missing',
-      plaintextTokens: result.plaintext,
-    })
-  } else if (keyStatus === 'missing') {
-    logger.warn({
-      message:
-        'EDGE_TOKEN_ENCRYPTION_KEY ist nicht gesetzt — ein spaeter gekoppelter Cloud-Token wuerde im Klartext ' +
-        `gespeichert. Mit einem kuenftigen Release startet der Edge ohne Schluessel nicht mehr. ${KEY_HINT}`,
-      event: 'bootstrap.token_key_missing',
-      plaintextTokens: 0,
-    })
   }
 
   if (result.encrypted > 0) {

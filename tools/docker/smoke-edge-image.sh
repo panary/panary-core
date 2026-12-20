@@ -3,10 +3,12 @@
 # Smoke-Test des gebauten Edge-Images (panary/panary-core#505).
 #
 # Ein gruener Build belegt nur, dass das Image entsteht — nicht, dass der
-# Container bootet. Dieses Skript startet das Image zweimal:
+# Container bootet. Dieses Skript startet das Image dreimal:
 #   1. mit minimaler panary.config.json → PRODUCTION MODE: Migrationen,
 #      Service-Registrierung, /health und die Admin-SPA unter /admin/
 #   2. ohne Config → SETUP MODE: /api/system-info meldet "unconfigured"
+#   3. ohne EDGE_TOKEN_ENCRYPTION_KEY → der Boot-Guard (#1499) beendet den
+#      Container mit der Behebungsmeldung, ohne je /health zu beantworten
 # Jede verfehlte Erwartung wird als ::error:: gemeldet, beide Laeufe laufen
 # trotzdem durch, am Ende Exit 1. Bei Fehlschlag stehen die Container-Logs im
 # Ausgabe-Log.
@@ -31,11 +33,13 @@ BOOT_TIMEOUT_S="${BOOT_TIMEOUT_S:-90}"
 SETTLE_S="${SETTLE_S:-8}"
 
 PREFIX="edge-smoke-$$"
+# Je Skriptlauf neu, in allen Laeufen gleich (assertTokenEncryptionKey: >= 8 Zeichen).
+TOKEN_KEY="$(openssl rand -base64 32)"
 DATA_DIR="$(mktemp -d)"
 FAILED=0
 
 cleanup() {
-  for c in "$PREFIX-prod" "$PREFIX-setup"; do
+  for c in "$PREFIX-prod" "$PREFIX-setup" "$PREFIX-nokey"; do
     docker rm -f "$c" >/dev/null 2>&1 || true
   done
   # Der Container schreibt als root (u. a. logs/ mit 755) — auf einem Runner
@@ -79,9 +83,11 @@ PORT=""
 start() {
   local name="$1" data="$2" mapping
   # Secret je Lauf neu: assertFeathersSecret verlangt >= 32 Zeichen und lehnt
-  # den Platzhalter aus dem Repo ab.
+  # den Platzhalter aus dem Repo ab. Der Token-Schluessel ist seit #1499 ebenso Pflicht
+  # (assertTokenEncryptionKey) und je Skriptlauf gleich, nicht je Container.
   docker run -d --name "$name" \
     -e FEATHERS_SECRET="$(openssl rand -base64 32)" \
+    -e EDGE_TOKEN_ENCRYPTION_KEY="$TOKEN_KEY" \
     -v "$data:/app/data" \
     -p 127.0.0.1::3030 \
     "$IMAGE" >/dev/null || return 1
@@ -165,8 +171,35 @@ else
 fi
 [ "$FAILED" = "$before" ] || show_logs "$PREFIX-setup"
 
+# --- 3. Ohne Token-Schluessel ------------------------------------------------
+# Der Guard sitzt vor jeder Modus-Entscheidung (main.ts): Weder Produktions- noch
+# Setup-Modus startet. Erwartet wird ein beendeter Container mit Exit != 0 und
+# der Meldung samt Behebungsweg im Log. Ein dauerhaft laufender Container waere
+# der Rueckfall in den Klartext-Token.
+before="$FAILED"
+if ! docker run -d --name "$PREFIX-nokey" -e FEATHERS_SECRET="$(openssl rand -base64 32)" "$IMAGE" >/dev/null; then
+  fail "Container $PREFIX-nokey startet nicht (Image '$IMAGE' geladen?)"
+else
+  waited=0
+  while [ "$(docker inspect -f '{{.State.Running}}' "$PREFIX-nokey" 2>/dev/null)" = "true" ] && [ "$waited" -lt "$BOOT_TIMEOUT_S" ]; do
+    sleep 1
+    waited=$((waited + 1))
+  done
+  if [ "$(docker inspect -f '{{.State.Running}}' "$PREFIX-nokey" 2>/dev/null)" = "true" ]; then
+    fail "Ohne EDGE_TOKEN_ENCRYPTION_KEY laeuft $PREFIX-nokey nach ${BOOT_TIMEOUT_S} s weiter — der Boot-Guard greift nicht"
+  else
+    code="$(docker inspect -f '{{.State.ExitCode}}' "$PREFIX-nokey")"
+    [ "$code" != 0 ] || fail "Ohne EDGE_TOKEN_ENCRYPTION_KEY endet $PREFIX-nokey mit Exit 0, erwartet != 0"
+    nokey_log="$(docker logs "$PREFIX-nokey" 2>&1 || true)"
+    grep -q 'EDGE_TOKEN_ENCRYPTION_KEY ist nicht gesetzt' <<<"$nokey_log" || fail "Die Guard-Meldung fehlt im Log von $PREFIX-nokey"
+    grep -q 'get.panary.cloud' <<<"$nokey_log" || fail "Die Guard-Meldung nennt den Behebungsweg (Installer) nicht"
+    echo "Ohne Token-Schluessel: Exit $code nach ${waited} s, Guard-Meldung im Log"
+  fi
+fi
+[ "$FAILED" = "$before" ] || show_logs "$PREFIX-nokey"
+
 if [ "$FAILED" != 0 ]; then
   echo "Smoke-Test fehlgeschlagen."
   exit 1
 fi
-echo "Smoke-Test bestanden: Produktions- und Setup-Modus booten, Version $EXPECTED_VERSION."
+echo "Smoke-Test bestanden: Produktions- und Setup-Modus booten, Version $EXPECTED_VERSION, ohne Token-Schluessel startet der Edge nicht."

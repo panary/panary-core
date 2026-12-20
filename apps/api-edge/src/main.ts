@@ -8,7 +8,7 @@ import { APP_VERSION } from './version'
 import { constants } from 'fs'
 import { UserSystemRole } from '@panary/users/domain'
 import { uuidv7 } from 'uuidv7'
-import { assertFeathersSecret, filterConfigEnv } from './utils/boot-guards'
+import { assertFeathersSecret, assertTokenEncryptionKey, filterConfigEnv } from './utils/boot-guards'
 import { decideLocalLocationBootstrap } from './utils/local-location-bootstrap'
 
 const CONFIG_PATH = process.env['PANARY_CONFIG_PATH'] || path.join(process.cwd(), 'data', 'panary.config.json')
@@ -79,6 +79,11 @@ async function main() {
   // Secret hat genau eine Quelle (.env des Containers), damit nicht eine
   // Config-Datei still eine zweite aufmacht.
   assertFeathersSecret(process.env['FEATHERS_SECRET'])
+
+  // Gleiches fuer den Schluessel des cloudToken (#1499): Ohne ihn lage der Cloud-Token im Klartext in
+  // SQLite. Bewusst hier und nicht im Boot-Lauf weiter unten — der steht in einem try/catch, der nur
+  // loggt und weiterbootet; ein Wurf dort hielte den Edge nicht an.
+  assertTokenEncryptionKey(process.env['EDGE_TOKEN_ENCRYPTION_KEY'])
 
   // Nur eine FEHLENDE Konfiguration fuehrt in den Setup-Modus (#323). Frueher
   // war der Setup-Modus der catch-Zweig des gesamten Boots: Jeder Fehler bei
@@ -342,7 +347,7 @@ async function main() {
     // --- cloudToken at-rest: Klartext nachverschluesseln, Schluessel pruefen (#1498) ---
     // Muss VOR Bootstrap-Resume und Sync-Scheduler laufen: Beide lesen den Token, und die
     // Heartbeat-Rotation darf keinen frischen Token mit dem hier gelesenen alten ueberschreiben.
-    // Meldet nur, bricht nie ab — das Erzwingen des Schluessels ist panary/panary-core#1499.
+    // Meldet nur, bricht nie ab — erzwungen wird der Schluessel vorab von assertTokenEncryptionKey (#1499).
     try {
       const { runCloudTokenBootMigration } = await import('./utils/cloud-token-boot-migration.js')
       await runCloudTokenBootMigration(app)

@@ -15,7 +15,6 @@ describe('cloud-token-cipher', () => {
   const original = process.env['EDGE_TOKEN_ENCRYPTION_KEY']
 
   beforeEach(() => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     __resetCloudTokenCipherCache()
   })
 
@@ -70,9 +69,22 @@ describe('cloud-token-cipher', () => {
       delete process.env['EDGE_TOKEN_ENCRYPTION_KEY']
     })
 
-    it('laesst den Klartext stehen (No-op) und warnt', () => {
-      expect(encryptCloudToken('jwt-token')).toBe('jwt-token')
-      expect(console.warn).toHaveBeenCalledTimes(1)
+    // #1499: kein stiller Klartext-Fallback mehr — wer ohne Schluessel schreiben will, erfaehrt es laut.
+    it('verweigert das Verschluesseln, statt Klartext zurueckzugeben', () => {
+      expect(() => encryptCloudToken('jwt-token')).toThrow(/EDGE_TOKEN_ENCRYPTION_KEY fehlt/)
+    })
+
+    it('verweigert auch einen zu kurzen Schluessel', () => {
+      process.env['EDGE_TOKEN_ENCRYPTION_KEY'] = '1234567'
+      expect(() => encryptCloudToken('jwt-token')).toThrow(/EDGE_TOKEN_ENCRYPTION_KEY fehlt/)
+    })
+
+    it('reicht einen Klartext-Token beim Lesen weiter und verlangt dafuer keinen Schluessel', () => {
+      expect(decryptCloudToken('plain-token')).toBe('plain-token')
+    })
+
+    it('laesst einen leeren Token unveraendert', () => {
+      expect(encryptCloudToken('')).toBe('')
     })
 
     it('wirft beim Lesen eines verschluesselten Tokens', () => {

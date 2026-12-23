@@ -682,8 +682,11 @@ export const cloudConnection = (app: Application) => {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new BadRequest('cloudConnectionId fehlt.')
     const id = data.cloudConnectionId
     if (!id) throw new BadRequest('cloudConnectionId fehlt.')
-    // `get` statt `_get`: Nur der Hook-Pfad parst `bootstrapFailure` und `preflightSnapshot` aus dem JSON-Text.
-    const connection = await baseService.get(id, { provider: undefined })
+    // Ueber den registrierten Service statt `baseService`: Nur dessen Hook-Kette parst `bootstrapFailure` und
+    // `preflightSnapshot` aus dem JSON-Text; `baseService.get` und `_get` liefern ihn als String.
+    const connection = (await (app.service(cloudConnectionPath) as any).get(id, {
+      provider: undefined,
+    })) as CloudConnection
     if (connection.pairingStatus !== PairingStatus.CONNECTED) {
       throw new BadRequest('Edge ist nicht verbunden — der Bootstrap kann nicht fortgesetzt werden. Bitte neu pairen.')
     }
@@ -702,7 +705,9 @@ export const cloudConnection = (app: Application) => {
       )
     }
     if (!connection.cloudToken || !connection.preflightSnapshot || !connection.initialDirection) {
-      throw new BadRequest('Der Pairing-Stand ist unvollstaendig — der Bootstrap kann nicht fortgesetzt werden. Bitte neu pairen.')
+      throw new BadRequest(
+        'Der Pairing-Stand ist unvollstaendig — der Bootstrap kann nicht fortgesetzt werden. Bitte neu pairen.',
+      )
     }
     if (connection.bootstrapStatus === BootstrapStatus.FAILED) {
       await baseService._patch(id, {
@@ -817,7 +822,12 @@ export const cloudConnection = (app: Application) => {
   // Object — `connection.preflightSnapshot.cloudTenantId` ergibt dann
   // `undefined`, der `requiresIdentityRestamp`-Trigger feuert nicht, und das
   // Bootstrap-Report-Schema schlaegt mit "missing cloudTenantId" fehl.
-  const jsonHooks = getJsonFieldHooks(app, ['bootstrapUserAllowlist', 'preflightSnapshot', 'syncSchedule', 'bootstrapFailure'])
+  const jsonHooks = getJsonFieldHooks(app, [
+    'bootstrapUserAllowlist',
+    'preflightSnapshot',
+    'syncSchedule',
+    'bootstrapFailure',
+  ])
 
   app.service(cloudConnectionPath).hooks({
     around: {

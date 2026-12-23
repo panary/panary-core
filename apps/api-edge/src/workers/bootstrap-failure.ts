@@ -5,6 +5,7 @@ import {
   BootstrapFailureKind,
   type BootstrapFailure,
   type BootstrapReject,
+  type CloudConnection,
 } from '@panary/cloud-connection/domain'
 import type { SyncRejection } from '@panary/sync/domain'
 import { CloudHttpError, CloudRateLimitedError } from './sync-apply'
@@ -17,7 +18,9 @@ export class BootstrapRejectedError extends Error {
     public readonly rejectedTotal: number,
     public readonly rejects: BootstrapReject[],
   ) {
-    super(`Bootstrap-Push fuer ${service} hat ${rejectedTotal} abgelehnte Records: ${rejects[0]?.reason ?? 'unbekannt'}`)
+    super(
+      `Bootstrap-Push fuer ${service} hat ${rejectedTotal} abgelehnte Records: ${rejects[0]?.reason ?? 'unbekannt'}`,
+    )
   }
 }
 
@@ -105,9 +108,7 @@ export const toBootstrapRejects = (
       ...(r.code ? { code: r.code } : {}),
       reason: truncate(r.reason, MAX_REASON_LENGTH),
       ...(r.classification ? { classification: r.classification } : {}),
-      ...((entityIdByOpId.get(r._id) ?? paramEntityId)
-        ? { entityId: entityIdByOpId.get(r._id) ?? paramEntityId }
-        : {}),
+      ...((entityIdByOpId.get(r._id) ?? paramEntityId) ? { entityId: entityIdByOpId.get(r._id) ?? paramEntityId } : {}),
       ...(params ? { params } : {}),
     }
   })
@@ -145,7 +146,12 @@ export const classifyBootstrapError = (err: unknown, now: Date = new Date()): Bo
     }
   }
   if (cause instanceof CloudRateLimitedError) {
-    return { kind: BootstrapFailureKind.TRANSIENT, httpStatus: 429, reason: truncate(cause.message, MAX_REASON_LENGTH), ...base }
+    return {
+      kind: BootstrapFailureKind.TRANSIENT,
+      httpStatus: 429,
+      reason: truncate(cause.message, MAX_REASON_LENGTH),
+      ...base,
+    }
   }
   if (cause instanceof CloudHttpError) {
     const reason = truncate(cause.message, MAX_REASON_LENGTH)
@@ -170,3 +176,17 @@ export const nextRetryDelayMs = (attempt: number, err: unknown): number => {
   const { cause } = unwrapBootstrapError(err)
   return cause instanceof CloudRateLimitedError ? Math.max(scheduled, cause.retryAfterMs) : scheduled
 }
+
+/**
+ * Hat der Restamp dieser Verbindung schon stattgefunden? Dann traegt sie die Cloud-IDs und der Wiederholungsversuch
+ * (core#1687) ueberspringt ihn: Ein zweiter Lauf aendert keine Zeile, legte aber ein weiteres DB-Backup an und
+ * ueberschriebe den Pfad des Vor-Restamp-Backups. Beide IDs muessen stimmen — ein Absturz zwischen Restamp und
+ * Verbindungs-Patch laesst `tenantIdRestampedAt` gesetzt und die ID alt, dann laeuft der (idempotente) Restamp erneut.
+ */
+export const isRestampAlreadyDone = (
+  connection: Pick<CloudConnection, 'tenantIdRestampedAt' | 'tenantId' | 'locationId' | 'preflightSnapshot'>,
+): boolean =>
+  Boolean(connection.tenantIdRestampedAt) &&
+  Boolean(connection.preflightSnapshot) &&
+  connection.tenantId === connection.preflightSnapshot?.cloudTenantId &&
+  (connection.locationId ?? null) === (connection.preflightSnapshot?.cloudLocationId ?? null)

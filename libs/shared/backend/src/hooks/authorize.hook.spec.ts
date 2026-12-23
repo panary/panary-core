@@ -337,6 +337,21 @@ describe('authorize() — Edge-Custom-Method-Tabelle (Rolle × Methode)', () => 
   })
 })
 
+// core#1687: ungemappt fiele `retryBootstrap` auf den Methodennamen zurueck, und nur Owner/Technician kaemen
+// ueber MANAGE durch; ein Grant `update` griffe nicht.
+it('cloud-connection.retryBootstrap (UPDATE): Owner/Technician ja, Manager/Staff/POS nein, Grant update ja', async () => {
+  await expectAllowed({ path: 'cloud-connection', method: 'retryBootstrap', user: owner })
+  await expectAllowed({ path: 'cloud-connection', method: 'retryBootstrap', user: technician })
+  await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: manager })
+  await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: staff })
+  await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: devicePos })
+  await expectAllowed({
+    path: 'cloud-connection',
+    method: 'retryBootstrap',
+    user: { ...staff, permissions: ['grant:cloud-connection:update'] },
+  })
+})
+
 describe('authorize() — Stempeln per Personalnummer (#1197)', () => {
   it.each(['lookupByEmployeeNumber', 'stampByEmployeeNumber'])(
     'DEVICE_POS/TABLET dürfen users.%s über CAN_CLOCK_IN, KIOSK/KDS nicht',

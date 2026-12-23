@@ -47,6 +47,7 @@ import {
   BootstrapRejectedError,
   BootstrapStepError,
   classifyBootstrapError,
+  isRestampAlreadyDone,
   nextRetryDelayMs,
   toBootstrapRejects,
 } from './bootstrap-failure'
@@ -772,7 +773,16 @@ const activeRuns = new Map<string, ActiveBootstrapRun>()
 /** Laeuft fuer diese Verbindung gerade ein Bootstrap in diesem Prozess (auch einer, der auf einen Versuch wartet)? */
 export const isBootstrapRunning = (cloudConnectionId: string): boolean => activeRuns.has(cloudConnectionId)
 
-export const runBootstrap = async (app: Application, cloudConnectionId: string): Promise<void> => {
+export interface RunBootstrapOptions {
+  /** Wartezeit bis zum naechsten automatischen Versuch; nur fuer Tests (Standard: `nextRetryDelayMs`). */
+  retryDelayMs?: (attempt: number, err: unknown) => number
+}
+
+export const runBootstrap = async (
+  app: Application,
+  cloudConnectionId: string,
+  options: RunBootstrapOptions = {},
+): Promise<void> => {
   const existing = activeRuns.get(cloudConnectionId)
   if (existing) {
     if (!existing.waiting) {
@@ -790,7 +800,7 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
   const run: ActiveBootstrapRun = { waiting: false, wake: null, superseded: false }
   activeRuns.set(cloudConnectionId, run)
   try {
-    await runBootstrapAttempt(app, cloudConnectionId, run)
+    await runBootstrapAttempt(app, cloudConnectionId, run, options)
   } finally {
     if (activeRuns.get(cloudConnectionId) === run) activeRuns.delete(cloudConnectionId)
   }
@@ -824,9 +834,9 @@ const waitForNextAttempt = async (
     .catch(() => null)) as CloudConnection | null
   return Boolean(
     current &&
-      current.pairingStatus === PairingStatus.CONNECTED &&
-      current.bootstrapStatus === BootstrapStatus.IN_PROGRESS &&
-      current.cloudEdgeId === startEdgeId,
+    current.pairingStatus === PairingStatus.CONNECTED &&
+    current.bootstrapStatus === BootstrapStatus.IN_PROGRESS &&
+    current.cloudEdgeId === startEdgeId,
   )
 }
 
@@ -834,6 +844,7 @@ const runBootstrapAttempt = async (
   app: Application,
   cloudConnectionId: string,
   run: ActiveBootstrapRun,
+  options: RunBootstrapOptions,
 ): Promise<void> => {
   const service = app.service(cloudConnectionPath) as any
   // WICHTIG: `service.get(...)` statt `_get` — die Adapter-Method `_get` umgeht
@@ -914,10 +925,7 @@ const runBootstrapAttempt = async (
     // Wiederholungsversuch (core#1687): Der Restamp lief schon, die Verbindung traegt die Cloud-IDs. Ein zweiter
     // Lauf aendert keine Zeile mehr, legt aber je Aufruf ein weiteres DB-Backup an und ueberschriebe den Pfad des
     // echten Vor-Restamp-Backups in `preTenantIdRestampBackupPath` — die einzige Spur zum Altbestand.
-    const alreadyRestamped =
-      Boolean(connection.tenantIdRestampedAt) &&
-      connection.tenantId === connection.preflightSnapshot.cloudTenantId &&
-      (connection.locationId ?? null) === (connection.preflightSnapshot.cloudLocationId ?? null)
+    const alreadyRestamped = isRestampAlreadyDone(connection)
     if (requiresIdentityRestamp && !alreadyRestamped) {
       // WICHTIG: oldTenantId/oldLocationId aus dem preflightSnapshot lesen,
       // NICHT aus `connection.tenantId/locationId`. `connection.locationId`
@@ -1026,7 +1034,7 @@ const runBootstrapAttempt = async (
       } catch (err) {
         const failure = classifyBootstrapError(err)
         if (failure.kind !== BootstrapFailureKind.TRANSIENT || attempt >= BOOTSTRAP_MAX_AUTO_ATTEMPTS) throw err
-        const delayMs = nextRetryDelayMs(attempt, err)
+        const delayMs = (options.retryDelayMs ?? nextRetryDelayMs)(attempt, err)
         const nextRetryAt = new Date(Date.now() + delayMs).toISOString()
         await persistStatus(app, cloudConnectionId, {
           bootstrapError: errorColumn(err),

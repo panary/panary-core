@@ -9,6 +9,7 @@ import {
   untracked,
   OnInit,
 } from '@angular/core'
+import { NgTemplateOutlet } from '@angular/common'
 import { applyWhen, form, FormField, max, maxLength, min, pattern, required } from '@angular/forms/signals'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { TranslateModule } from '@ngx-translate/core'
@@ -16,6 +17,8 @@ import { ConnectionService } from '@panary/shared/data-access'
 import { ApiService } from '../../core/api.service'
 import { formatApiError } from '../../core/error-helper'
 import { ConfirmDialogComponent } from '../../core/confirm-dialog'
+import type { BootstrapFailure } from '@panary/cloud-connection/domain'
+import { explainBootstrapFailure } from './bootstrap-failure-guidance'
 import { SyncHistoryComponent } from './sync-history'
 import { AdminIconComponent } from '../../shared/icon/icon'
 import { BootstrapReportsComponent } from './bootstrap-reports'
@@ -93,6 +96,7 @@ interface CloudConnectionInfo {
   initialDirection?: InitialDirection
   bootstrapStatus?: BootstrapStatus
   bootstrapError?: string
+  bootstrapFailure?: BootstrapFailure | null
   preflightSnapshot?: PreflightSnapshot
   syncMode?: SyncMode
   syncIntervalSec?: number
@@ -165,6 +169,7 @@ const directionLabel = (dir: InitialDirection): string => {
   standalone: true,
   imports: [
     FormField,
+    NgTemplateOutlet,
     RouterLink,
     ConfirmDialogComponent,
     TranslateModule,
@@ -687,30 +692,100 @@ const directionLabel = (dir: InitialDirection): string => {
               </div>
 
               @if (activeTab() === 'connection') {
+                <!-- Anleitung zur Ursache (core#1687): je Code der Cloud ein Text mit den konkreten Werten. -->
+                <ng-template #guidanceBody>
+                  @for (item of bootstrapGuidance().items; track $index) {
+                    <div class="pl-6 space-y-1" data-testid="bootstrap-guidance-item">
+                      <p class="text-sm text-ink">{{ item.title }}</p>
+                      <p class="text-xs text-ink-muted">{{ item.steps }}</p>
+                      @if (item.code) {
+                        <p class="text-[11px] font-mono text-ink-faint">Code: {{ item.code }}</p>
+                      }
+                    </div>
+                  }
+                  @if (bootstrapGuidance().hiddenCount > 0) {
+                    <p class="pl-6 text-xs text-ink-muted">
+                      … und {{ bootstrapGuidance().hiddenCount }} weitere Datensätze. Sie erscheinen nach dem nächsten
+                      Versuch.
+                    </p>
+                  }
+                  @if (bootstrapGuidance().rawText; as raw) {
+                    <p class="pl-6 text-xs font-mono text-red-600 dark:text-red-400">{{ raw }}</p>
+                    @if (bootstrapGuidance().action !== 'wait') {
+                      <p class="pl-6 text-xs text-ink-muted">
+                        Reicht das nicht aus, exportieren Sie die Support-Logs und melden Sie sich beim Support.
+                      </p>
+                    }
+                  }
+                  @if (bootstrapGuidance().action === 'wait') {
+                    <p class="pl-6 text-xs text-ink-muted">
+                      Der Edge versucht es selbst noch einmal{{
+                        nextRetryLabel() ? ' (nächster Versuch ' + nextRetryLabel() + ')' : ''
+                      }}. Sie müssen nichts tun.
+                    </p>
+                  }
+                </ng-template>
                 @if (connectionInfo()?.bootstrapStatus === 'failed') {
                   <div
                     class="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 rounded-xl p-4 space-y-3"
+                    data-testid="bootstrap-failed"
                   >
                     <div class="flex items-center gap-3">
                       <div class="w-3 h-3 rounded-full bg-red-500"></div>
                       <span class="text-sm text-red-700 dark:text-red-400 font-medium">
-                        Bootstrap fehlgeschlagen — Verbindung in inkonsistentem Zustand
+                        Bootstrap fehlgeschlagen: {{ bootstrapGuidance().headline }}
                       </span>
                     </div>
-                    @if (connectionInfo()?.bootstrapError) {
-                      <p class="text-xs text-red-600 dark:text-red-400 font-mono pl-6">
-                        {{ connectionInfo()?.bootstrapError }}
-                      </p>
-                    }
-                    <p class="text-xs text-red-600/80 dark:text-red-400/80 pl-6">
-                      Empfohlene Aktion: Verbindung zuruecksetzen, neuen Pairing-Code generieren und neu pairen.
-                    </p>
-                    <div class="pl-6">
+                    <ng-container [ngTemplateOutlet]="guidanceBody" />
+                    <div class="pl-6 flex flex-wrap items-center gap-3">
+                      @if (bootstrapGuidance().action !== 'repair') {
+                        <button
+                          (click)="onRetryBootstrap()"
+                          [disabled]="retryingBootstrap()"
+                          class="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg"
+                          data-testid="bootstrap-retry"
+                        >
+                          {{ retryingBootstrap() ? 'Wird gestartet …' : 'Erneut versuchen' }}
+                        </button>
+                      }
                       <button
                         (click)="onForceReset()"
-                        class="bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2 rounded-lg"
+                        [class]="
+                          bootstrapGuidance().action === 'repair'
+                            ? 'bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-4 py-2 rounded-lg'
+                            : 'text-sm text-red-700 dark:text-red-400 underline'
+                        "
                       >
-                        Verbindung zuruecksetzen
+                        Verbindung zurücksetzen und neu koppeln
+                      </button>
+                    </div>
+                  </div>
+                } @else if (
+                  connectionInfo()?.bootstrapStatus === 'in-progress' && connectionInfo()?.bootstrapFailure?.nextRetryAt
+                ) {
+                  <div
+                    class="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl p-4 space-y-3"
+                    data-testid="bootstrap-waiting"
+                  >
+                    <div class="flex items-center gap-3">
+                      <span
+                        class="w-4 h-4 border-2 border-amber-300 border-t-amber-600 rounded-full animate-spin"
+                      ></span>
+                      <span class="text-sm text-amber-800 dark:text-amber-300 font-medium">
+                        Bootstrap wartet: {{ bootstrapGuidance().headline }}
+                      </span>
+                    </div>
+                    <ng-container [ngTemplateOutlet]="guidanceBody" />
+                    <div class="pl-6 flex flex-wrap items-center gap-3">
+                      <button
+                        (click)="onRetryBootstrap()"
+                        [disabled]="retryingBootstrap()"
+                        class="bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg"
+                      >
+                        Jetzt versuchen
+                      </button>
+                      <button (click)="onForceReset()" class="text-sm text-amber-800 dark:text-amber-300 underline">
+                        Verbindung zurücksetzen
                       </button>
                     </div>
                   </div>
@@ -1238,6 +1313,19 @@ export class CloudConnectionComponent implements OnInit {
   loading = signal(true)
   connectionState = signal<PairingStatus>('disconnected')
   connectionInfo = signal<CloudConnectionInfo | null>(null)
+  retryingBootstrap = signal(false)
+  /** Anleitung zur Ursache; ohne strukturierte Ursache (ältere Verbindungen) der Rohtext. */
+  bootstrapGuidance = computed(() =>
+    explainBootstrapFailure(this.connectionInfo()?.bootstrapFailure, this.connectionInfo()?.bootstrapError),
+  )
+  /** Uhrzeit des nächsten automatischen Versuchs, z. B. „16:45“. */
+  nextRetryLabel = computed(() => {
+    const at = this.connectionInfo()?.bootstrapFailure?.nextRetryAt
+    const date = at ? new Date(at) : null
+    return date && !Number.isNaN(date.getTime())
+      ? date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+      : ''
+  })
   preflighting = signal(false)
   bootstrapping = signal(false)
   syncing = signal(false)
@@ -1584,8 +1672,23 @@ export class CloudConnectionComponent implements OnInit {
     this.cdr.markForCheck()
   }
 
+  /** Ein einziger Poll-Lauf: `loadConnection` startet bei jedem Aufruf einen, auch nach „Erneut versuchen“. */
+  private pollingBootstrap = false
+
   private async pollBootstrapProgress(id: string) {
-    for (let i = 0; i < 600; i++) {
+    if (this.pollingBootstrap) return
+    this.pollingBootstrap = true
+    try {
+      await this.pollBootstrapUntilSettled(id)
+    } finally {
+      this.pollingBootstrap = false
+    }
+  }
+
+  private async pollBootstrapUntilSettled(id: string) {
+    // Zeitgrenze statt Zählergrenze: Die automatischen Versuche des Edge laufen bis zu drei Stunden.
+    const deadline = Date.now() + 3 * 60 * 60 * 1000
+    while (Date.now() < deadline) {
       try {
         const conn = await this.api.get<CloudConnectionInfo>('cloud-connection', id)
         this.connectionInfo.set(conn)
@@ -1599,18 +1702,44 @@ export class CloudConnectionComponent implements OnInit {
           return
         }
         if (conn.bootstrapStatus === 'failed') {
-          this.connectionState.set('error')
-          this.errors.set([conn.bootstrapError ?? 'Bootstrap fehlgeschlagen.'])
+          // Die Verbindung bleibt gekoppelt: Die Ansicht „Verbunden“ trägt die Anleitung zur Ursache und
+          // „Erneut versuchen“. Die frühere Ansicht „Verbindungsfehler“ bot nur das Zurücksetzen an.
+          this.connectionState.set('connected')
+          this.errors.set([])
           this.wizardStep.set('input')
           this.cdr.markForCheck()
           return
         }
-        this.progressMessage.set(`Status: ${conn.bootstrapStatus} — Direction: ${conn.initialDirection}`)
+        this.progressMessage.set(
+          conn.bootstrapFailure?.nextRetryAt
+            ? 'Die Cloud antwortet gerade nicht. Der Edge versucht es selbst noch einmal.'
+            : `Status: ${conn.bootstrapStatus} — Direction: ${conn.initialDirection}`,
+        )
       } catch {
         // ignore
       }
-      await new Promise(r => setTimeout(r, 2000))
+      // Wartet der Edge auf einen automatischen Versuch, ändert sich der Zustand nur alle paar Minuten.
+      await new Promise(r => setTimeout(r, this.connectionInfo()?.bootstrapFailure?.nextRetryAt ? 10_000 : 2000))
     }
+  }
+
+  /**
+   * „Erneut versuchen“ nach einem fehlgeschlagenen Bootstrap, ohne neuen Pairing-Code (core#1687). Bei einem
+   * wartenden Bootstrap holt der Aufruf den nächsten automatischen Versuch vor.
+   */
+  async onRetryBootstrap() {
+    const conn = this.connectionInfo()
+    if (!conn || this.retryingBootstrap()) return
+    this.retryingBootstrap.set(true)
+    this.errors.set([])
+    try {
+      await this.api.customMethod('cloud-connection', 'retryBootstrap', { cloudConnectionId: conn._id })
+      await this.loadConnection()
+    } catch (e: any) {
+      this.errors.set(formatApiError(e).split('\n'))
+    }
+    this.retryingBootstrap.set(false)
+    this.cdr.markForCheck()
   }
 
   onAbortWizard() {

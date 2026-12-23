@@ -171,11 +171,11 @@ const SERVICE_LABEL: Record<string, string> = {
                   <td class="text-ink">
                     <span class="font-medium">{{ phaseLabel(row.phase) }}</span>
                   </td>
-                  <td class="text-ink">
+                  <td class="text-ink whitespace-nowrap">
                     {{ serviceSummary(row) }}
                   </td>
-                  <td class="text-ink-muted">{{ triggerLabel(row.triggeredBy) }}</td>
-                  <td class="font-mono text-ink-muted">
+                  <td class="text-ink-muted whitespace-nowrap">{{ triggerLabel(row.triggeredBy) }}</td>
+                  <td class="font-mono text-ink-muted whitespace-nowrap">
                     {{ directionLabel(row.direction) }}
                   </td>
                   <td class="text-right tabular-nums text-ink">
@@ -195,8 +195,8 @@ const SERVICE_LABEL: Record<string, string> = {
                       <span class="text-amber-600 dark:text-amber-400 ml-1">({{ row.rejected }} nicht übern.)</span>
                     }
                   </td>
-                  <td class="text-right tabular-nums text-ink-muted">{{ row.durationMs }}ms</td>
-                  <td>
+                  <td class="text-right tabular-nums text-ink-muted whitespace-nowrap">{{ row.durationMs }}ms</td>
+                  <td class="whitespace-nowrap">
                     @switch (row.outcome) {
                       @case ('success') {
                         <span

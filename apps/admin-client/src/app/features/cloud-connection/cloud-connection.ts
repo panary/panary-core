@@ -177,7 +177,13 @@ const directionLabel = (dir: InitialDirection): string => {
   // (Muster shared/language-picker.ts). Am Element gebunden griff es nur mit Fokus im Menue.
   host: { '(document:keydown.escape)': 'syncMenuOpen.set(false)' },
   template: `
-    <div class="p-6 max-w-3xl space-y-4 h-full overflow-y-auto">
+    <!-- Lesebreite nur fuer den Verbindungs-Tab; die Tabellen-Tabs (Historie, Reports)
+         brauchen die Seitenbreite, sonst wird die Status-Spalte abgeschnitten. -->
+    <div
+      class="p-6 space-y-4 h-full overflow-y-auto"
+      [class.max-w-3xl]="activeTab() === 'connection'"
+      [class.max-w-7xl]="activeTab() !== 'connection'"
+    >
       <div>
         <h1 class="text-xl font-bold tracking-tight">{{ 'CLOUD.TITLE' | translate }}</h1>
         <p class="text-ink-muted text-sm mt-1.5 leading-relaxed">

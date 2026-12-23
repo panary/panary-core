@@ -192,7 +192,7 @@ describe('CloudConnectionComponent — Sync-Intervall', () => {
 // core#1173: Kopplungs-Assistent und Sync-Einstellungen hängen per `[formField]` am Modell. Geprüft wird
 // über das gerenderte Template, denn genau diese Bindungen gehen beim Umbau still verloren.
 describe('CloudConnectionComponent — Eingabefelder im Template', () => {
-  async function render(stored: Record<string, unknown> | null) {
+  async function render(stored: Record<string, unknown> | null, tab?: string) {
     const api = {
       find: vi.fn((service: string) =>
         Promise.resolve(
@@ -222,7 +222,10 @@ describe('CloudConnectionComponent — Eingabefelder im Template', () => {
         { provide: ApiService, useValue: api },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: new Map() }, queryParamMap: signal(new Map()) },
+          useValue: {
+            snapshot: { queryParamMap: new Map(tab ? [['tab', tab]] : []) },
+            queryParamMap: signal(new Map()),
+          },
         },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: ConnectionService, useValue: connection },
@@ -296,6 +299,21 @@ describe('CloudConnectionComponent — Eingabefelder im Template', () => {
     await settle()
 
     expect(api.patch).toHaveBeenCalledWith('cloud-connection', 'conn-1', { syncMode: 'auto', syncIntervalSec: 600 })
+  })
+
+  // #1688: Die Lesebreite (max-w-3xl) schnitt die Status-Spalte der Sync-Historie ab.
+  it('gibt den Tabellen-Tabs mehr Breite als dem Verbindungs-Tab', async () => {
+    const wide = await render({}, 'history')
+    const wideBox = wide.el.querySelector<HTMLElement>('div.overflow-y-auto')!
+    expect(wideBox.classList.contains('max-w-7xl')).toBe(true)
+    expect(wideBox.classList.contains('max-w-3xl')).toBe(false)
+    wide.fixture.destroy()
+    TestBed.resetTestingModule()
+
+    const narrow = await render({})
+    const narrowBox = narrow.el.querySelector<HTMLElement>('div.overflow-y-auto')!
+    expect(narrowBox.classList.contains('max-w-3xl')).toBe(true)
+    expect(narrowBox.classList.contains('max-w-7xl')).toBe(false)
   })
 })
 

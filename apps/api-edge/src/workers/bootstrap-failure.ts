@@ -119,7 +119,8 @@ const withoutTenantId = (value: unknown): unknown => {
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
-        .filter(([key]) => key !== 'tenantId')
+        // `cloudPayload` ist der Cloud-Stand des Datensatzes: fuer die Anleitung unnoetig, und nicht in der Edge-DB zu halten.
+        .filter(([key]) => key !== 'tenantId' && key !== 'cloudPayload')
         .map(([key, inner]) => [key, withoutTenantId(inner)]),
     )
   }

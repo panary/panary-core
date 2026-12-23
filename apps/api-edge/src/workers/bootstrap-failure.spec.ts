@@ -107,7 +107,13 @@ describe('toBootstrapRejects', () => {
     expect(rejects[1].params).toBeUndefined()
     // auch verschachtelt
     const nested = toBootstrapRejects(
-      [{ _id: 'op-4', reason: 'x', params: { fields: [{ path: '/a', tenantId: 'geheim' }] } }] as never,
+      [
+        {
+          _id: 'op-4',
+          reason: 'x',
+          params: { fields: [{ path: '/a', tenantId: 'geheim' }], cloudPayload: { name: 'x' } },
+        },
+      ] as never,
       new Map(),
     )
     expect(nested[0].params).toEqual({ fields: [{ path: '/a' }] })

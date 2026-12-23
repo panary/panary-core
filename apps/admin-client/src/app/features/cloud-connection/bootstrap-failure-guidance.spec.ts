@@ -47,6 +47,17 @@ describe('explainReject', () => {
     expect(item.title).toContain('/price: muss >= 0 sein')
   })
 
+  it('Personen-Datensatz ohne name: die Anleitung nennt die ID statt eines Namens', () => {
+    const item = explainReject({
+      code: 'VALIDATION_FAILED',
+      reason: 'x',
+      entityId: '0192a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b',
+      params: { service: 'users', fields: [{ path: '/email', message: 'ungültig' }] },
+    })
+    expect(item.title).toContain('Datensatz …3e4f5a6b')
+    expect(item.title).not.toContain('„')
+  })
+
   it('Konto gesperrt und archiviert haben je eigenen Text', () => {
     expect(explainReject({ code: 'TENANT_SUSPENDED', reason: 'x' }).title).toContain('gesperrt')
     expect(explainReject({ code: 'TENANT_ARCHIVED', reason: 'x' }).title).toContain('archiviert')

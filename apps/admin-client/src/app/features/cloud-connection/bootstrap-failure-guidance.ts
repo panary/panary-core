@@ -59,7 +59,14 @@ const germanDate = (value: string | undefined): string | undefined => {
   return match ? `${match[3]}.${match[2]}.${match[1]}` : value
 }
 
-const quoted = (value: string | undefined): string => (value ? `„${value}“` : 'dieser Datensatz')
+/**
+ * Bezeichnung eines abgelehnten Datensatzes. `name` kommt nur aus `name` oder `title` des Payloads (cloud#2679):
+ * Personen-Datensaetze tragen keinen. Dann bleibt die ID, die jede Ablehnung hat, gekuerzt auf das lesbare Ende.
+ */
+const subject = (name: string | undefined, entityId: string | undefined): string => {
+  if (name) return `„${name}“`
+  return entityId ? `Datensatz …${entityId.slice(-8)}` : 'dieser Datensatz'
+}
 
 const fieldList = (params: Record<string, unknown> | undefined): string => {
   const fields = params?.['fields']
@@ -88,6 +95,7 @@ const validationLines = (params: Record<string, unknown> | undefined): string =>
 export const explainReject = (reject: BootstrapReject, service?: string): BootstrapGuidanceItem => {
   const p = reject.params
   const name = text(p, 'name')
+  const entityId = reject.entityId ?? text(p, 'entityId')
   const what = serviceLabel(text(p, 'service') ?? service)
   const code = reject.code
 
@@ -124,7 +132,7 @@ export const explainReject = (reject: BootstrapReject, service?: string): Bootst
       const externalId = text(p, 'externalId')
       return {
         code,
-        title: `${what}: Die externe ID${externalId ? ` „${externalId}“` : ''} von ${quoted(name)} gibt es in der Cloud schon.`,
+        title: `${what}: Die externe ID${externalId ? ` „${externalId}“` : ''} von ${subject(name, entityId)} gibt es in der Cloud schon.`,
         steps:
           'Auch ein gelöschter Datensatz in der Cloud belegt die ID. Vergeben Sie am Edge eine andere externe ID ' +
           'oder lassen Sie den Datensatz in der Cloud entfernen bzw. zusammenführen. Danach „Erneut versuchen“.',
@@ -134,7 +142,7 @@ export const explainReject = (reject: BootstrapReject, service?: string): Bootst
       const fields = fieldList(p)
       return {
         code,
-        title: `${what}: ${quoted(name)} kollidiert in der Cloud${fields ? ` im Feld ${fields}` : ''} mit einem vorhandenen Datensatz.`,
+        title: `${what}: ${subject(name, entityId)} kollidiert in der Cloud${fields ? ` im Feld ${fields}` : ''} mit einem vorhandenen Datensatz.`,
         steps:
           'Ändern Sie den Wert am Edge, damit er eindeutig ist, oder entfernen Sie den Datensatz in der Cloud. Danach „Erneut versuchen“.',
       }
@@ -143,7 +151,7 @@ export const explainReject = (reject: BootstrapReject, service?: string): Bootst
       const handle = text(p, 'handle')
       return {
         code,
-        title: `Die Adresskennung${handle ? ` „${handle}“` : ''} der Filiale${name ? ` ${quoted(name)}` : ''} ist in der Cloud schon vergeben.`,
+        title: `Die Adresskennung${handle ? ` „${handle}“` : ''} der Filiale${name ? ` ${subject(name, entityId)}` : ''} ist in der Cloud schon vergeben.`,
         steps: 'Ändern Sie die Kennung der Filiale am Edge auf einen freien Wert. Danach „Erneut versuchen“.',
       }
     }
@@ -152,7 +160,7 @@ export const explainReject = (reject: BootstrapReject, service?: string): Bootst
       const violation = text(p, 'violation')
       return {
         code,
-        title: `Die Adresskennung${handle ? ` „${handle}“` : ''} der Filiale${name ? ` ${quoted(name)}` : ''} ist ungültig${violation ? ` (${violation})` : ''}.`,
+        title: `Die Adresskennung${handle ? ` „${handle}“` : ''} der Filiale${name ? ` ${subject(name, entityId)}` : ''} ist ungültig${violation ? ` (${violation})` : ''}.`,
         steps: 'Ändern Sie die Kennung der Filiale am Edge auf einen gültigen Wert. Danach „Erneut versuchen“.',
       }
     }
@@ -160,7 +168,7 @@ export const explainReject = (reject: BootstrapReject, service?: string): Bootst
       const lines = validationLines(p)
       return {
         code,
-        title: `${what}: Die Cloud akzeptiert ${quoted(name)} nicht${lines ? `. Beanstandet: ${lines}` : ''}.`,
+        title: `${what}: Die Cloud akzeptiert ${subject(name, entityId)} nicht${lines ? `. Beanstandet: ${lines}` : ''}.`,
         steps: 'Korrigieren Sie die genannten Felder am Edge. Danach „Erneut versuchen“.',
       }
     }

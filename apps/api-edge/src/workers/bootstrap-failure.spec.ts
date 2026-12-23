@@ -46,7 +46,7 @@ describe('classifyBootstrapError', () => {
   })
 
   it('429 und Netzfehler sind vorlaeufig, ein Programmfehler nicht', () => {
-    expect(classifyBootstrapError(new CloudRateLimitedError('drosselung', 5000), NOW)).toMatchObject({
+    expect(classifyBootstrapError(new CloudRateLimitedError('drosselung', 5000, null), NOW)).toMatchObject({
       kind: BootstrapFailureKind.TRANSIENT,
       httpStatus: 429,
     })
@@ -76,8 +76,8 @@ describe('nextRetryDelayMs', () => {
   })
 
   it('ein laengeres Retry-After der Cloud gewinnt, ein kuerzeres nicht', () => {
-    expect(nextRetryDelayMs(1, new CloudRateLimitedError('x', 120_000))).toBe(120_000)
-    expect(nextRetryDelayMs(1, new CloudRateLimitedError('x', 1000))).toBe(BOOTSTRAP_RETRY_DELAYS_MS[0])
+    expect(nextRetryDelayMs(1, new CloudRateLimitedError('x', 120_000, null))).toBe(120_000)
+    expect(nextRetryDelayMs(1, new CloudRateLimitedError('x', 1000, null))).toBe(BOOTSTRAP_RETRY_DELAYS_MS[0])
   })
 })
 

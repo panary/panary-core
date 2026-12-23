@@ -185,7 +185,13 @@ describe('cloud-bootstrap-runner — Fehler, Wiederholung, Erneut versuchen (#16
       at: new Date().toISOString(),
     })
     await knex().table('cloud-connection').where({ _id: id }).update({ bootstrapError: 'alter Fehlertext' })
-    const calls = stubCloud(body => accepted(body))
+    // Die Cloud antwortet erst, wenn der Test den Zustand direkt nach dem Aufruf gelesen hat.
+    let release!: () => void
+    const gate = new Promise<void>(resolve => (release = resolve))
+    const calls = stubCloud(async body => {
+      await gate
+      return accepted(body)
+    })
 
     const result = await (connections() as RetryService).retryBootstrap(
       { cloudConnectionId: id },
@@ -193,10 +199,14 @@ describe('cloud-bootstrap-runner — Fehler, Wiederholung, Erneut versuchen (#16
     )
 
     assert.strictEqual(result._id, id)
+    const running = await readConnection(id)
+    assert.strictEqual(running.bootstrapStatus, BootstrapStatus.IN_PROGRESS)
+    assert.ok(!running.bootstrapFailure, 'der rote Kasten ist sofort weg, nicht erst nach dem Lauf')
+    assert.ok(!running.bootstrapError)
+    release()
     await waitFor(async () => (await readConnection(id)).bootstrapStatus === BootstrapStatus.DONE)
     const connection = await readConnection(id)
-    assert.ok(!connection.bootstrapFailure, 'der rote Kasten verschwindet nach Erfolg')
-    assert.ok(!connection.bootstrapError)
+    assert.ok(!connection.bootstrapFailure)
     assert.strictEqual(connection.pairingStatus, PairingStatus.CONNECTED)
     assert.ok(calls.length >= 1)
   })

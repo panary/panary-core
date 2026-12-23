@@ -1,7 +1,10 @@
 import { uuidv7 } from 'uuidv7'
 
 import {
+  BootstrapFailureKind,
   BootstrapStatus,
+  type BootstrapFailure,
+  type BootstrapReject,
   type CloudConnection,
   InitialSyncDirection,
   PairingStatus,
@@ -27,6 +30,7 @@ import {
 import { type BootstrapReportDirection, BootstrapReportStatus } from '@panary/cloud-connection/domain'
 import {
   applyPulledRecords,
+  CloudHttpError,
   cloudFetch,
   pullMasterDataPage,
   throwIfRateLimited,
@@ -37,6 +41,16 @@ import { truncateMasterTables } from './truncate-master-tables'
 import { assertOwnLocationPulled } from './assert-own-location-pulled'
 import { stripNonNullableNulls } from './strip-non-nullable-nulls'
 import { SyncRunDirection, SyncRunOutcome, SyncRunPhase, SyncRunTrigger } from '@panary/sync/domain'
+import {
+  appendRejects,
+  BOOTSTRAP_MAX_AUTO_ATTEMPTS,
+  BootstrapRejectedError,
+  BootstrapStepError,
+  classifyBootstrapError,
+  isRestampAlreadyDone,
+  nextRetryDelayMs,
+  toBootstrapRejects,
+} from './bootstrap-failure'
 
 const requireDecryptedToken = (connection: CloudConnection): string => {
   const token = decryptCloudToken(connection.cloudToken)
@@ -97,6 +111,19 @@ const persistStatus = async (app: Application, id: string, patch: Partial<CloudC
   await (app.service(cloudConnectionPath) as any)._patch(id, patch)
 }
 
+/**
+ * `bootstrapFailure` ist eine JSON-Spalte. `_patch` umgeht die Stringify-Hooks des Services (siehe `persistStatus`),
+ * deshalb serialisiert der Aufrufer selbst — ein Objekt schriebe better-sqlite3 als '[object Object]'.
+ */
+const failureColumn = (failure: BootstrapFailure | null): BootstrapFailure | null =>
+  (failure === null ? null : JSON.stringify(failure)) as unknown as BootstrapFailure | null
+
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+
+/** `bootstrapError` ist auf 2000 Zeichen begrenzt; die Ursache steht ausfuehrlicher in `bootstrapFailure`. */
+const BOOTSTRAP_ERROR_MAX_LENGTH = 2000
+const errorColumn = (err: unknown): string => errorText(err).slice(0, BOOTSTRAP_ERROR_MAX_LENGTH)
+
 const collectAllRecords = async (app: Application, service: string, tenantId: string): Promise<unknown[]> => {
   const result = await app.service(service as any).find({
     provider: undefined,
@@ -131,6 +158,10 @@ const pushBootstrapChunks = async (
   service: string,
   ops: SyncOpEntry[],
 ): Promise<void> => {
+  // Die `_id` einer Ablehnung ist die ID der gesendeten Op, nicht die des Datensatzes.
+  const entityIdByOpId = new Map(ops.map(op => [op._id, op.entityId]))
+  const rejects: BootstrapReject[] = []
+  let rejectedTotal = 0
   for (let offset = 0; offset < ops.length; offset += BOOTSTRAP_CHUNK_SIZE) {
     const chunk = ops.slice(offset, offset + BOOTSTRAP_CHUNK_SIZE)
     const finalChunk = offset + chunk.length >= ops.length
@@ -143,23 +174,28 @@ const pushBootstrapChunks = async (
       }),
       timeoutMs: BOOTSTRAP_TIMEOUT_MS,
     })
-    // Bewusst KEIN Auto-Retry: der Bootstrap ist ein operator-getriebener
-    // Einmalvorgang mit eigener Statusmaschine — er soll mit klarer Ursache
-    // scheitern und neu angestossen werden, statt in einem Worker-Loop stumm
-    // gegen ein Kontingent zu laufen. Gewonnen ist die eindeutige Diagnose:
-    // `sync.rate_limited` im Log statt „429" in einer generischen Fehlerzeile.
+    // Kein Retry pro Chunk: Die Wiederholung gehoert um die ganze Richtung (`runBootstrap`), dort mit Wartezeit,
+    // sichtbarem Zustand und Abbruch bei getrennter Verbindung. Ein 429 wirft hier als `CloudRateLimitedError`
+    // (`sync.rate_limited` im Log), 5xx und Netzfehler als `CloudHttpError`/Transportfehler; `runBootstrap`
+    // unterscheidet daran vorlaeufig von dauerhaft (core#1687).
     throwIfRateLimited(response, 'bootstrap-push')
     if (!response.ok) {
       const text = await response.text().catch(() => 'Unbekannter Fehler')
-      throw new Error(`Bootstrap-Push fuer ${service} fehlgeschlagen: ${response.status} ${text}`)
-    }
-    const body = (await response.json()) as SyncBootstrapResponse
-    if (body.rejected.length > 0) {
-      throw new Error(
-        `Bootstrap-Push fuer ${service} hat ${body.rejected.length} abgelehnte Records: ${body.rejected[0].reason}`,
+      throw new CloudHttpError(
+        `Bootstrap-Push fuer ${service} fehlgeschlagen: ${response.status} ${text}`,
+        response.status,
+        text,
       )
     }
+    const body = (await response.json()) as SyncBootstrapResponse
+    // Alle Chunks senden und die Ablehnungen sammeln: Der Anwender soll jede Ursache auf einmal sehen, nicht eine
+    // je Versuch. Die uebrigen Datensaetze sind angenommen, ein erneuter Push ist ein Upsert (cloud `upsertRecord`).
+    if (body.rejected.length > 0) {
+      rejectedTotal += body.rejected.length
+      appendRejects(rejects, toBootstrapRejects(body.rejected, entityIdByOpId))
+    }
   }
+  if (rejectedTotal > 0) throw new BootstrapRejectedError(service, rejectedTotal, rejects)
 }
 
 /**
@@ -397,8 +433,9 @@ const runBootstrapEdgeToCloud = async (
         ...(bootstrapReportId ? { bootstrapReportId } : {}),
       })
       // Service-Info in den Error packen, damit der aussere Catch im
-      // runBootstrap-Wrapper sie im sync.bootstrap.failed-Event sieht.
-      throw new Error(`[service=${service}] ${baseMessage}`)
+      // runBootstrap-Wrapper sie im sync.bootstrap.failed-Event sieht. Die Huelle behaelt den Fehler als `cause`,
+      // sonst ginge die Unterscheidung vorlaeufig/dauerhaft verloren (core#1687).
+      throw new BootstrapStepError(`[service=${service}] ${baseMessage}`, service, err)
     }
   }
   for (const service of TRANSACTION_SERVICES) {
@@ -417,7 +454,7 @@ const runBootstrapEdgeToCloud = async (
       })
     } catch (err) {
       const baseMessage = err instanceof Error ? err.message : String(err)
-      throw new Error(`[backfill service=${service}] ${baseMessage}`)
+      throw new BootstrapStepError(`[backfill service=${service}] ${baseMessage}`, service, err)
     }
   }
 }
@@ -517,10 +554,20 @@ const runPullCloudToEdge = async (
   connection: CloudConnection,
   bootstrapReportId: string | null,
 ): Promise<void> => {
+  const cloudToken = requireDecryptedToken(connection)
+  // Erreichbarkeit und Token VOR dem Leeren pruefen: Ein Wiederholungsversuch (core#1687) darf die lokalen
+  // Stammdaten nicht loeschen, wenn die Cloud gerade gar nicht antwortet — sonst steht der Edge leer da.
+  await pullMasterDataPage(
+    connection.cloudUrl,
+    cloudToken,
+    SyncableMasterDataService.TENANTS,
+    undefined,
+    undefined,
+    BOOTSTRAP_TIMEOUT_MS,
+  )
   // Wirft, wenn eine Tabelle nicht leer wird — dann bricht der Bootstrap ab und
   // landet in `failed`, statt einen gemischten Bestand als Erfolg zu melden.
   await truncateMasterTables(app, connection.tenantId!, MASTER_DATA_SERVICES)
-  const cloudToken = requireDecryptedToken(connection)
   // PULL_ONLY_MASTER_SERVICES zuerst: tenants ist die Wurzel-Entitaet (kein
   // FK auf andere Tabellen, aber semantisch vor allem anderen).
   for (const service of [...PULL_ONLY_MASTER_SERVICES, ...MASTER_DATA_SERVICES]) {
@@ -563,7 +610,7 @@ const runPullCloudToEdge = async (
         startedAt,
         ...(bootstrapReportId ? { bootstrapReportId } : {}),
       })
-      throw err
+      throw new BootstrapStepError(`[service=${service}] ${errorText(err)}`, service, err)
     }
   }
   await assertOwnLocationPulled(app, connection)
@@ -649,7 +696,18 @@ const runMergeByExternalId = async (
       }
     }
 
+    // Jeder Wiederholungsversuch (core#1687) lief sonst erneut ueber dieselben Datensaetze und legte denselben
+    // Konflikt noch einmal an. Ein offener Konflikt je Datensatz genuegt.
+    const openConflicts = await app.service('sync-conflicts' as any).find({
+      provider: undefined,
+      paginate: false,
+      query: { tenantId: connection.tenantId!, service, reason: 'external-id-missing', status: 'open' },
+    } as any)
+    const alreadyOpen = new Set(
+      (Array.isArray(openConflicts) ? openConflicts : []).map((c: { edgeRecordId?: string }) => c.edgeRecordId),
+    )
     for (const conflict of conflicts) {
+      if (alreadyOpen.has(conflict.edgeRecordId)) continue
       await app.service('sync-conflicts' as any).create(conflict, { provider: undefined } as any)
     }
   }
@@ -698,7 +756,98 @@ export const resumePendingBootstraps = async (app: Application): Promise<void> =
   }
 }
 
-export const runBootstrap = async (app: Application, cloudConnectionId: string): Promise<void> => {
+/**
+ * Zustand eines laufenden `runBootstrap` im Prozess. Button „Erneut versuchen", Boot-Resume und der Wiederholungs-
+ * Timer duerfen nicht zwei Laeufe fuer dieselbe Verbindung gleichzeitig fahren: Beide pushen zwar idempotent,
+ * aber der Pull-Modus leert dabei die Tabellen unter dem anderen weg.
+ */
+interface ActiveBootstrapRun {
+  /** true, solange der Lauf auf den naechsten Versuch wartet — nur dann darf ihn ein neuer Aufruf verdraengen. */
+  waiting: boolean
+  wake: (() => void) | null
+  superseded: boolean
+}
+
+const activeRuns = new Map<string, ActiveBootstrapRun>()
+
+/** Laeuft fuer diese Verbindung gerade ein Bootstrap in diesem Prozess (auch einer, der auf einen Versuch wartet)? */
+export const isBootstrapRunning = (cloudConnectionId: string): boolean => activeRuns.has(cloudConnectionId)
+
+export interface RunBootstrapOptions {
+  /** Wartezeit bis zum naechsten automatischen Versuch; nur fuer Tests (Standard: `nextRetryDelayMs`). */
+  retryDelayMs?: (attempt: number, err: unknown) => number
+  /** Obergrenze automatischer Versuche; nur fuer Tests (Standard: `BOOTSTRAP_MAX_AUTO_ATTEMPTS`). */
+  maxAutoAttempts?: number
+}
+
+export const runBootstrap = async (
+  app: Application,
+  cloudConnectionId: string,
+  options: RunBootstrapOptions = {},
+): Promise<void> => {
+  const existing = activeRuns.get(cloudConnectionId)
+  if (existing) {
+    if (!existing.waiting) {
+      logger.warn({
+        message: 'Bootstrap laeuft bereits — zweiter Start uebersprungen',
+        event: 'sync.bootstrap.already_running',
+        cloudConnectionId,
+      })
+      return
+    }
+    // Der wartende Lauf gibt seinen Platz ab: Der neue Aufruf (Button, Neustart nach Pairing) hat frische Daten.
+    existing.superseded = true
+    existing.wake?.()
+  }
+  const run: ActiveBootstrapRun = { waiting: false, wake: null, superseded: false }
+  activeRuns.set(cloudConnectionId, run)
+  try {
+    await runBootstrapAttempt(app, cloudConnectionId, run, options)
+  } finally {
+    if (activeRuns.get(cloudConnectionId) === run) activeRuns.delete(cloudConnectionId)
+  }
+}
+
+/**
+ * Wartet bis zum naechsten Versuch. Gibt false zurueck, wenn der Lauf nicht weitermachen soll: verdraengt, Verbindung
+ * entfernt oder getrennt, neu gepairt (andere Cloud-Edge-ID) oder der Bootstrap nicht mehr `in-progress`.
+ */
+const waitForNextAttempt = async (
+  app: Application,
+  cloudConnectionId: string,
+  run: ActiveBootstrapRun,
+  delayMs: number,
+  startEdgeId: string | undefined,
+): Promise<boolean> => {
+  run.waiting = true
+  await new Promise<void>(resolve => {
+    const timer = setTimeout(resolve, delayMs)
+    timer.unref?.()
+    run.wake = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+  })
+  run.waiting = false
+  run.wake = null
+  if (run.superseded) return false
+  const current = (await (app.service(cloudConnectionPath) as any)
+    .get(cloudConnectionId, { provider: undefined })
+    .catch(() => null)) as CloudConnection | null
+  return Boolean(
+    current &&
+    current.pairingStatus === PairingStatus.CONNECTED &&
+    current.bootstrapStatus === BootstrapStatus.IN_PROGRESS &&
+    current.cloudEdgeId === startEdgeId,
+  )
+}
+
+const runBootstrapAttempt = async (
+  app: Application,
+  cloudConnectionId: string,
+  run: ActiveBootstrapRun,
+  options: RunBootstrapOptions,
+): Promise<void> => {
   const service = app.service(cloudConnectionPath) as any
   // WICHTIG: `service.get(...)` statt `_get` — die Adapter-Method `_get` umgeht
   // alle Hooks, inkl. dem JSON-Parse-Hook fuer `preflightSnapshot`. Ohne diesen
@@ -710,6 +859,11 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
     await persistStatus(app, cloudConnectionId, {
       bootstrapStatus: BootstrapStatus.FAILED,
       bootstrapError: 'Preflight-Snapshot fehlt.',
+      bootstrapFailure: failureColumn({
+        kind: BootstrapFailureKind.PREFLIGHT_MISSING,
+        reason: 'Preflight-Snapshot fehlt.',
+        at: new Date().toISOString(),
+      }),
     })
     return
   }
@@ -717,6 +871,11 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
     await persistStatus(app, cloudConnectionId, {
       bootstrapStatus: BootstrapStatus.FAILED,
       bootstrapError: 'initialDirection fehlt.',
+      bootstrapFailure: failureColumn({
+        kind: BootstrapFailureKind.PREFLIGHT_MISSING,
+        reason: 'initialDirection fehlt.',
+        at: new Date().toISOString(),
+      }),
     })
     return
   }
@@ -725,6 +884,8 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
     bootstrapStatus: BootstrapStatus.IN_PROGRESS,
     bootstrapStartedAt: connection.bootstrapStartedAt ?? new Date().toISOString(),
     bootstrapError: null as any,
+    // Ein neuer Lauf (Neustart des Edge, „Erneut versuchen“) wartet nicht mehr auf den alten Zeitpunkt.
+    bootstrapFailure: null,
   })
 
   // Bootstrap-Report anlegen (Phase 0). Pre-State wird hier erfasst — vor
@@ -765,7 +926,11 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
     // zugewiesen hat.
     const requiresIdentityRestamp =
       connection.preflightSnapshot.requiresTenantIdRestamp || connection.preflightSnapshot.requiresLocationIdRestamp
-    if (requiresIdentityRestamp) {
+    // Wiederholungsversuch (core#1687): Der Restamp lief schon, die Verbindung traegt die Cloud-IDs. Ein zweiter
+    // Lauf aendert keine Zeile mehr, legt aber je Aufruf ein weiteres DB-Backup an und ueberschriebe den Pfad des
+    // echten Vor-Restamp-Backups in `preTenantIdRestampBackupPath` — die einzige Spur zum Altbestand.
+    const alreadyRestamped = isRestampAlreadyDone(connection)
+    if (requiresIdentityRestamp && !alreadyRestamped) {
       // WICHTIG: oldTenantId/oldLocationId aus dem preflightSnapshot lesen,
       // NICHT aus `connection.tenantId/locationId`. `connection.locationId`
       // wird im initialen upsertData nicht gesetzt (bleibt leer), und
@@ -811,7 +976,9 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
       await updateReport(app, reportId, {
         restamp: {
           skipped: true,
-          reason: 'no-restamp-required (edge IDs == cloud IDs)',
+          reason: requiresIdentityRestamp
+            ? 'already-restamped (Wiederholungsversuch)'
+            : 'no-restamp-required (edge IDs == cloud IDs)',
           locationsTableUpdated: false,
           affectedTables: [],
           updatedRowsTotal: 0,
@@ -827,7 +994,9 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
     const isDestructive =
       connection.initialDirection === InitialSyncDirection.PULL_CLOUD_TO_EDGE ||
       connection.initialDirection === InitialSyncDirection.MERGE_BY_EXTERNAL_ID
-    if (isDestructive && !alreadyBackedUp) {
+    // Wiederholungsversuch: Der Pfad eines frueheren Backups steht in der Verbindung. Ein zweites vom schon
+    // veraenderten Bestand waere kein Schutz vor dem Altbestand mehr, und es ueberschriebe den Pfad.
+    if (isDestructive && !alreadyBackedUp && !connection.preTenantIdRestampBackupPath) {
       const backupPath = await createPrePairingBackup(app)
       if (backupPath) {
         await persistStatus(app, cloudConnectionId, {
@@ -843,20 +1012,77 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
       }
     }
 
-    // Auch hier .get() statt ._get() — siehe Hinweis oben (JSON-Hooks).
-    const refreshed: CloudConnection = await service.get(cloudConnectionId, { provider: undefined })
-
-    switch (connection.initialDirection) {
-      case InitialSyncDirection.BOOTSTRAP_EDGE_TO_CLOUD:
-        await runBootstrapEdgeToCloud(app, refreshed, reportId)
+    // Nur die Richtung wird wiederholt, nicht Restamp, Backup und Report: Die sind einmalig und oben erledigt.
+    // Vorlaeufige Fehler (429, 5xx, Netz, Timeout) setzen den Bootstrap nicht auf `failed`, sondern lassen ihn
+    // `in-progress` und tragen den naechsten Versuch in `bootstrapFailure.nextRetryAt` ein. Ablehnungen der Cloud
+    // (Datensatz-Konflikte, Validierung) wiederholt der Edge NICHT: Eine Cloud ohne cloud#2679 meldet sie teils als
+    // `transient`, ein Wiederholen liefe endlos gegen denselben Datensatz.
+    let lastFailure: BootstrapFailure | null = null
+    for (let attempt = 1; ; attempt++) {
+      // Der Versuch laeuft: Die Wartezeit des letzten ist abgelaufen. Ohne diese Zeile zeigte der Admin-Client
+      // weiter „naechster Versuch um ...“, obwohl der Edge gerade pusht.
+      if (lastFailure) {
+        await persistStatus(app, cloudConnectionId, {
+          bootstrapFailure: failureColumn({ ...lastFailure, nextRetryAt: undefined }),
+        })
+      }
+      // Auch hier .get() statt ._get() — siehe Hinweis oben (JSON-Hooks). Je Versuch frisch: Der Heartbeat kann
+      // den Cloud-Token waehrend der Wartezeit rotiert haben.
+      const refreshed: CloudConnection = await service.get(cloudConnectionId, { provider: undefined })
+      try {
+        switch (connection.initialDirection) {
+          case InitialSyncDirection.BOOTSTRAP_EDGE_TO_CLOUD:
+            await runBootstrapEdgeToCloud(app, refreshed, reportId)
+            break
+          case InitialSyncDirection.PULL_CLOUD_TO_EDGE:
+            await runPullCloudToEdge(app, refreshed, reportId)
+            break
+          case InitialSyncDirection.MERGE_BY_EXTERNAL_ID:
+            await runMergeByExternalId(app, refreshed, reportId)
+            await runBootstrapEdgeToCloud(app, refreshed, reportId)
+            break
+        }
         break
-      case InitialSyncDirection.PULL_CLOUD_TO_EDGE:
-        await runPullCloudToEdge(app, refreshed, reportId)
-        break
-      case InitialSyncDirection.MERGE_BY_EXTERNAL_ID:
-        await runMergeByExternalId(app, refreshed, reportId)
-        await runBootstrapEdgeToCloud(app, refreshed, reportId)
-        break
+      } catch (err) {
+        const failure = classifyBootstrapError(err)
+        if (
+          failure.kind !== BootstrapFailureKind.TRANSIENT ||
+          attempt >= (options.maxAutoAttempts ?? BOOTSTRAP_MAX_AUTO_ATTEMPTS)
+        )
+          throw err
+        const delayMs = (options.retryDelayMs ?? nextRetryDelayMs)(attempt, err)
+        const nextRetryAt = new Date(Date.now() + delayMs).toISOString()
+        lastFailure = { ...failure, attempt }
+        await persistStatus(app, cloudConnectionId, {
+          bootstrapError: errorColumn(err),
+          bootstrapFailure: failureColumn({ ...failure, attempt, nextRetryAt }),
+        })
+        // Nur Art, Service und Zaehler: `params` und Meldungen koennen Kundennamen tragen.
+        logger.warn({
+          message: `Bootstrap: vorlaeufiger Fehler, naechster Versuch in ${Math.round(delayMs / 1000)}s`,
+          event: 'sync.bootstrap.retry_scheduled',
+          cloudConnectionId,
+          kind: failure.kind,
+          service: failure.service,
+          httpStatus: failure.httpStatus,
+          attempt,
+          maxAttempts: BOOTSTRAP_MAX_AUTO_ATTEMPTS,
+          delayMs,
+        })
+        if (!(await waitForNextAttempt(app, cloudConnectionId, run, delayMs, connection.cloudEdgeId))) {
+          logger.info({
+            message: 'Bootstrap-Wiederholung beendet: Verbindung getrennt, neu gepairt oder neu gestartet',
+            event: 'sync.bootstrap.retry_abandoned',
+            cloudConnectionId,
+          })
+          await finalizeReport(app, reportId, {
+            status: BootstrapReportStatus.FAILED,
+            errorMessage: 'Abgebrochen: Verbindung getrennt, neu gepairt oder neu gestartet.',
+            syncRunIds: await collectSyncRunIds(app, reportId),
+          }).catch(() => undefined)
+          return
+        }
+      }
     }
 
     // `lastSyncAt` gehoert hier mit hinein: der Bootstrap IST der erste
@@ -868,6 +1094,8 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
     // komplette Datenbestand uebertragen wurde.
     await persistStatus(app, cloudConnectionId, {
       bootstrapStatus: BootstrapStatus.DONE,
+      bootstrapError: null as any,
+      bootstrapFailure: null,
       bootstrapCompletedAt: new Date().toISOString(),
       lastSyncAt: new Date().toISOString(),
       pairingStatus: PairingStatus.CONNECTED,
@@ -901,11 +1129,17 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
       isHealthy: consistencyCheck?.isHealthy,
     })
   } catch (err) {
+    const failure = classifyBootstrapError(err)
     logger.error({
       message: 'Bootstrap fehlgeschlagen',
       event: 'sync.bootstrap.failed',
       cloudConnectionId,
       errorMessage: err instanceof Error ? err.message : String(err),
+      kind: failure.kind,
+      service: failure.service,
+      httpStatus: failure.httpStatus,
+      rejectedTotal: failure.rejectedTotal,
+      rejectCodes: failure.rejects?.map(r => r.code ?? null),
     })
     // Report finalisieren und Datei dumpen — auch im Fehlerfall, gerade dann
     // ist die persistente Diagnose wichtig.
@@ -928,7 +1162,8 @@ export const runBootstrap = async (app: Application, cloudConnectionId: string):
     await dumpToFile(app, reportId)
     await persistStatus(app, cloudConnectionId, {
       bootstrapStatus: BootstrapStatus.FAILED,
-      bootstrapError: err instanceof Error ? err.message : String(err),
+      bootstrapError: errorColumn(err),
+      bootstrapFailure: failureColumn(failure),
     })
   }
 }

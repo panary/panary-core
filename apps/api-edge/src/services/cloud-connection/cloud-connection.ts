@@ -25,6 +25,7 @@ import { authorize, getJsonFieldHooks, logger, multiTenancy } from '@panary/shar
 import { createServiceAdapter } from '@panary/shared/data-access/server'
 import { DatabaseType } from '@panary/shared-common'
 import {
+  BootstrapFailureKind,
   BootstrapStatus,
   cloudConnectionDataSchema,
   cloudConnectionPatchSchema,
@@ -54,6 +55,9 @@ import type { CloudConnection } from './cloud-connection.class'
 /** Ergebnis von `reloadUsers`: das Sync-Ergebnis plus die Verbindung als Entity fuer den Audit-Eintrag. */
 export type CloudConnectionReloadUsersResult = CloudConnectionSyncNowResult & { _id: string }
 
+/** Ergebnis von `retryBootstrap`: `_id` traegt die Verbindung fuer den Audit-Eintrag. */
+export type CloudConnectionRetryBootstrapResult = { _id: string; bootstrapStatus: BootstrapStatus }
+
 export const cloudConnectionPath = 'cloud-connection'
 export const cloudConnectionMethods = [
   'find',
@@ -66,6 +70,7 @@ export const cloudConnectionMethods = [
   'syncNow',
   'setEmergencyOverride',
   'reloadUsers',
+  'retryBootstrap',
 ] as const
 
 export * from './cloud-connection.schema'
@@ -332,6 +337,7 @@ export const cloudConnection = (app: Application) => {
     startBootstrap: (data: CloudConnectionStartBootstrapData, params?: any) => Promise<CloudConnection>
     syncNow: (data: { cloudConnectionId: string }, params?: any) => Promise<CloudConnectionSyncNowResult>
     reloadUsers: (data: { cloudConnectionId: string }, params?: any) => Promise<CloudConnectionReloadUsersResult>
+    retryBootstrap: (data: { cloudConnectionId: string }, params?: any) => Promise<CloudConnectionRetryBootstrapResult>
     setEmergencyOverride: (
       data: CloudConnectionSetEmergencyOverrideData,
       params?: any,
@@ -532,6 +538,14 @@ export const cloudConnection = (app: Application) => {
     try {
       if (existingRecord) {
         connection = await hookedService.patch(existingRecord._id, upsertData, hookParams)
+        // Reste des vorherigen Pairings leeren, sonst hielte der Bootstrap-Worker (Restamp-Guard, Backup-Pfad,
+        // Fehleranzeige) einen alten Stand fuer den jetzigen Lauf. `_patch`, weil das Patch-Schema `null` fuer diese
+        // Felder nicht kennt und sie extern ohnehin nie gesetzt werden duerfen.
+        await baseService._patch(existingRecord._id, {
+          tenantIdRestampedAt: null,
+          preTenantIdRestampBackupPath: null,
+          bootstrapFailure: null,
+        } as any)
       } else {
         connection = await hookedService.create(upsertData, hookParams)
       }
@@ -652,6 +666,67 @@ export const cloudConnection = (app: Application) => {
     return { _id: id, ...result }
   }
 
+  // Custom-Method: retryBootstrap (core#1687)
+  //
+  // „Erneut versuchen" nach einem fehlgeschlagenen Bootstrap, ohne neuen Pairing-Code. Vorher half nach jedem
+  // `failed` nur Verbindung zuruecksetzen und neu pairen — auch wenn der Grund an einem Geschaeftstag in der Cloud
+  // lag, den der Anwender dort in Ruhe schliessen konnte. Der Edge-Token und der Preflight-Snapshot bleiben
+  // erhalten, Restamp und Backup laufen nicht noch einmal (siehe `runBootstrap`).
+  //
+  // Nicht fortsetzbar sind nur zwei Faelle, und beide nennen den Weg: der Token ist ungueltig oder widerrufen
+  // (`auth`), oder der Edge hat gar keinen Preflight-Snapshot (`preflight-missing`) — dann hilft nur neues Pairing.
+  //
+  // Steht der Bootstrap auf `in-progress`, wartet er gerade auf einen automatischen Versuch: Der Aufruf holt den
+  // Versuch vor, statt abzulehnen.
+  baseService.retryBootstrap = async data => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new BadRequest('cloudConnectionId fehlt.')
+    const id = data.cloudConnectionId
+    if (!id) throw new BadRequest('cloudConnectionId fehlt.')
+    // Ueber den registrierten Service statt `baseService`: Nur dessen Hook-Kette parst `bootstrapFailure` und
+    // `preflightSnapshot` aus dem JSON-Text; `baseService.get` und `_get` liefern ihn als String.
+    const connection = (await (app.service(cloudConnectionPath) as any).get(id, {
+      provider: undefined,
+    })) as CloudConnection
+    if (connection.pairingStatus !== PairingStatus.CONNECTED) {
+      throw new BadRequest('Edge ist nicht verbunden — der Bootstrap kann nicht fortgesetzt werden. Bitte neu pairen.')
+    }
+    if (
+      connection.bootstrapStatus !== BootstrapStatus.FAILED &&
+      connection.bootstrapStatus !== BootstrapStatus.IN_PROGRESS
+    ) {
+      throw new BadRequest('Es gibt keinen fehlgeschlagenen Bootstrap, der fortgesetzt werden koennte.')
+    }
+    const kind = connection.bootstrapFailure?.kind
+    if (kind === BootstrapFailureKind.AUTH || kind === BootstrapFailureKind.PREFLIGHT_MISSING) {
+      throw new BadRequest(
+        kind === BootstrapFailureKind.AUTH
+          ? 'Der Cloud-Token ist ungueltig oder widerrufen — der Bootstrap kann nicht fortgesetzt werden. Bitte neu pairen.'
+          : 'Der Pairing-Stand ist unvollstaendig — der Bootstrap kann nicht fortgesetzt werden. Bitte neu pairen.',
+      )
+    }
+    if (!connection.cloudToken || !connection.preflightSnapshot || !connection.initialDirection) {
+      throw new BadRequest(
+        'Der Pairing-Stand ist unvollstaendig — der Bootstrap kann nicht fortgesetzt werden. Bitte neu pairen.',
+      )
+    }
+    if (connection.bootstrapStatus === BootstrapStatus.FAILED) {
+      await baseService._patch(id, {
+        bootstrapStatus: BootstrapStatus.IN_PROGRESS,
+        bootstrapError: null,
+        bootstrapFailure: null,
+      } as any)
+    }
+    logger.info({
+      message: 'Bootstrap wird erneut versucht',
+      event: 'sync.bootstrap.retry_requested',
+      cloudConnectionId: id,
+      previousStatus: connection.bootstrapStatus,
+      previousKind: kind,
+    })
+    void triggerBootstrapWorker(app, id)
+    return { _id: id, bootstrapStatus: BootstrapStatus.IN_PROGRESS }
+  }
+
   // Custom-Method: setEmergencyOverride (ADR 0001, Kontroll-Switch im Edge-Admin)
   //
   // Bewusst KEIN normaler PATCH: das Umschalten ist eine Mehrfeld-Transaktion
@@ -747,7 +822,12 @@ export const cloudConnection = (app: Application) => {
   // Object — `connection.preflightSnapshot.cloudTenantId` ergibt dann
   // `undefined`, der `requiresIdentityRestamp`-Trigger feuert nicht, und das
   // Bootstrap-Report-Schema schlaegt mit "missing cloudTenantId" fehl.
-  const jsonHooks = getJsonFieldHooks(app, ['bootstrapUserAllowlist', 'preflightSnapshot', 'syncSchedule'])
+  const jsonHooks = getJsonFieldHooks(app, [
+    'bootstrapUserAllowlist',
+    'preflightSnapshot',
+    'syncSchedule',
+    'bootstrapFailure',
+  ])
 
   app.service(cloudConnectionPath).hooks({
     around: {

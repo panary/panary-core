@@ -40,6 +40,24 @@ export const DEFAULT_CLOUD_FETCH_TIMEOUT_MS = 10_000
 /** Default-Timeout fuer `/sync-pull`-Seiten (grosse Pages brauchen laenger als Heartbeats). */
 export const PULL_TIMEOUT_MS = 30_000
 
+/**
+ * Die Cloud hat mit einem Fehlerstatus geantwortet (nicht 429, das ist `CloudRateLimitedError`).
+ *
+ * Eigener Typ statt `Error`-Text, damit der Bootstrap (core#1687) 5xx und 408 als vorlaeufig erkennt und 401 als
+ * ungueltigen Token, ohne die Meldung zu parsen. `message` bleibt wie bisher der Klartext fuer Logs und
+ * `bootstrapError`.
+ */
+export class CloudHttpError extends Error {
+  override readonly name = 'CloudHttpError'
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly body: string,
+  ) {
+    super(message)
+  }
+}
+
 export const cloudFetch = async (
   cloudUrl: string,
   cloudToken: string,
@@ -160,7 +178,7 @@ export const pullMasterDataPage = async (
   throwIfRateLimited(response, `pull:${service}`)
   if (!response.ok) {
     const text = await response.text().catch(() => 'Unbekannter Fehler')
-    throw new Error(`Pull fuer ${service} fehlgeschlagen: ${response.status} ${text}`)
+    throw new CloudHttpError(`Pull fuer ${service} fehlgeschlagen: ${response.status} ${text}`, response.status, text)
   }
   return response.json() as Promise<SyncPullResponse>
 }

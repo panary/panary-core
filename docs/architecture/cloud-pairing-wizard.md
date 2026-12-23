@@ -55,7 +55,7 @@ Der alte `create`-Pfad (cloudUrl + pairingCode) bleibt fuer Rueckwaertskompatibi
 
 - `initialDirection?: 'bootstrap-edge-to-cloud' | 'pull-cloud-to-edge' | 'merge-by-external-id'`
 - `bootstrapStatus?: 'idle' | 'in-progress' | 'done' | 'failed'`
-- `bootstrapStartedAt`, `bootstrapCompletedAt`, `bootstrapResumeToken`, `bootstrapError`
+- `bootstrapStartedAt`, `bootstrapCompletedAt`, `bootstrapResumeToken`, `bootstrapError`, `bootstrapFailure` (strukturierte Ursache, siehe unten)
 - `preflightSnapshot?: { cloudInventory, edgeInventory, suggestedDirection, requiresTenantIdRestamp, ... }`
 - `tenantIdRestampedAt`, `preTenantIdRestampBackupPath`
 - ADR §7 Sync-Modi: `syncMode`, `syncIntervalSec`, `syncSchedule`, `lastManualSyncAt`, `lastScheduledSyncAt`, `lastClockSkewMs`, `outboxBacklog`
@@ -71,7 +71,18 @@ Migration: [`20260502000001_cloud_connection_v2.ts`](../../apps/api-edge/migrati
 3. Direction-spezifischer Lauf (siehe ADR §10).
 4. Status auf `done` oder `failed` setzen, `bootstrapCompletedAt` schreiben.
 
-Bei Fehlern bleibt `bootstrapStatus = failed` mit `bootstrapError`-Text. Wiederholung: aktuell nur durch erneuten `startBootstrap`-Aufruf moeglich (`bootstrapResumeToken` ist vorbereitet, aber Resume-Logik fuer Edge-Initiative noch offen).
+Bei Fehlern bleibt `bootstrapStatus = failed` mit `bootstrapError`-Text und der strukturierten Ursache `bootstrapFailure`. Wiederholung ohne neues Pairing: siehe „Fehlerursache und Wiederholung“.
+
+### Fehlerursache und Wiederholung (core#1687)
+
+Vorher stand nach jedem `failed` derselbe Text im Admin-Client: „Verbindung zuruecksetzen, neuen Pairing-Code generieren und neu pairen.“ Auch wenn der Grund ein Geschaeftstag war, den der Anwender in der Cloud in Ruhe schliessen konnte. Jetzt gilt:
+
+- **`bootstrapFailure`** (JSON-Spalte, [Migration](../../apps/api-edge/migrations/20261223120000_cloud_connection_add_bootstrap_failure.ts)) haelt `kind` (`rejected`, `transient`, `auth`, `cloud-error`, `preflight-missing`, `internal`), den Service, den HTTP-Status und bei `rejected` bis zu zehn Ablehnungen mit `code`, `reason`, `classification`, Datensatz-ID und `params` (Werte wie Geschaeftstag-Daten, Filialname; nie die `tenantId`). Die Klassifikation steht in [`bootstrap-failure.ts`](../../apps/api-edge/src/workers/bootstrap-failure.ts).
+- **Vorlaeufige Gruende** (`transient`: HTTP 408, 429, 5xx, Netzfehler) setzen den Bootstrap **nicht** auf `failed`. Er bleibt `in-progress`, `bootstrapFailure` traegt `attempt` und `nextRetryAt`, und der Runner wartet 30 s, 1, 2, 5, 10, dann 15 min (bei 429 gewinnt ein laengeres `Retry-After`). Nach zwoelf Versuchen wird er `failed`. Eine Ablehnung einzelner Datensaetze wird **nie** automatisch wiederholt, auch wenn die Cloud sie als `transient` klassifiziert: aeltere Clouds ohne `code` tun das fuer Konflikte, und der Edge liefe endlos gegen denselben Datensatz.
+- **`retryBootstrap({ cloudConnectionId })`** setzt aus `failed` fort: Token, Preflight-Snapshot und Richtung bleiben, der Fehler wird geleert, der Runner startet neu. Bei `in-progress` holt der Aufruf den naechsten automatischen Versuch vor. Abgelehnt wird bei `auth` und `preflight-missing`: dort hilft nur neues Pairing. Die Wiederholung ist idempotent, denn die Cloud nimmt `create` auf eine vorhandene `_id` als Upsert an.
+- **Restamp und Backup laufen nur einmal.** Traegt die Verbindung schon die Cloud-IDs aus dem Snapshot (`isRestampAlreadyDone`), ueberspringt der Runner beides; das Backup vor dem Restamp bleibt das einzige.
+- **Ein Lauf je Verbindung.** `runBootstrap` fuehrt eine Registry: Startet waehrend des Wartens ein zweiter Lauf, loest er den wartenden ab; laeuft einer aktiv, wird der zweite uebersprungen. Nach jeder Wartezeit prueft der Runner, dass die Verbindung noch `connected`, der Bootstrap `in-progress` und die Edge-ID dieselbe ist.
+- **Admin-Client:** [`bootstrap-failure-guidance.ts`](../../apps/admin-client/src/app/features/cloud-connection/bootstrap-failure-guidance.ts) macht aus Code und Werten die Anleitung (Geschaeftstag in der Cloud schliessen, Konto gesperrt, doppelte externe ID, Validierungsfelder). Unbekannte Codes und Zeilen aus der Zeit vor core#1687 zeigen den Rohtext und „Erneut versuchen“. Der Cloud-Vertrag fuer `code`/`params` steht in cloud#2679; die Edge funktioniert auch mit Staenden ohne ihn.
 
 ### Destruktiver Modus `pull-cloud-to-edge`: Truncate ist Vorbedingung, kein Versuch
 

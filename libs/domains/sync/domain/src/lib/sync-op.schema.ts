@@ -63,6 +63,8 @@ export const syncRejectionSchema = Type.Object(
     _id: Type.String({ format: 'uuid' }),
     reason: Type.String({ maxLength: 1000 }),
     code: Type.Optional(Type.String({ maxLength: 120 })),
+    // Konkrete Werte zum `code` (cloud#2679), z.B. Tag-Daten oder Feldnamen — nie `tenantId`.
+    params: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
     // Optional-only fuer Backwards-Compat: aeltere Cloud-Versionen ohne
     // Klassifikation liefern das Feld nicht; der Edge-Worker faellt dann auf
     // `terminal` zurueck (kein automatisches Retry).

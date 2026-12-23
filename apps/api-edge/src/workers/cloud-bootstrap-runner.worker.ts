@@ -776,6 +776,8 @@ export const isBootstrapRunning = (cloudConnectionId: string): boolean => active
 export interface RunBootstrapOptions {
   /** Wartezeit bis zum naechsten automatischen Versuch; nur fuer Tests (Standard: `nextRetryDelayMs`). */
   retryDelayMs?: (attempt: number, err: unknown) => number
+  /** Obergrenze automatischer Versuche; nur fuer Tests (Standard: `BOOTSTRAP_MAX_AUTO_ATTEMPTS`). */
+  maxAutoAttempts?: number
 }
 
 export const runBootstrap = async (
@@ -882,6 +884,8 @@ const runBootstrapAttempt = async (
     bootstrapStatus: BootstrapStatus.IN_PROGRESS,
     bootstrapStartedAt: connection.bootstrapStartedAt ?? new Date().toISOString(),
     bootstrapError: null as any,
+    // Ein neuer Lauf (Neustart des Edge, „Erneut versuchen“) wartet nicht mehr auf den alten Zeitpunkt.
+    bootstrapFailure: null,
   })
 
   // Bootstrap-Report anlegen (Phase 0). Pre-State wird hier erfasst — vor
@@ -1013,7 +1017,15 @@ const runBootstrapAttempt = async (
     // `in-progress` und tragen den naechsten Versuch in `bootstrapFailure.nextRetryAt` ein. Ablehnungen der Cloud
     // (Datensatz-Konflikte, Validierung) wiederholt der Edge NICHT: Eine Cloud ohne cloud#2679 meldet sie teils als
     // `transient`, ein Wiederholen liefe endlos gegen denselben Datensatz.
+    let lastFailure: BootstrapFailure | null = null
     for (let attempt = 1; ; attempt++) {
+      // Der Versuch laeuft: Die Wartezeit des letzten ist abgelaufen. Ohne diese Zeile zeigte der Admin-Client
+      // weiter „naechster Versuch um ...“, obwohl der Edge gerade pusht.
+      if (lastFailure) {
+        await persistStatus(app, cloudConnectionId, {
+          bootstrapFailure: failureColumn({ ...lastFailure, nextRetryAt: undefined }),
+        })
+      }
       // Auch hier .get() statt ._get() — siehe Hinweis oben (JSON-Hooks). Je Versuch frisch: Der Heartbeat kann
       // den Cloud-Token waehrend der Wartezeit rotiert haben.
       const refreshed: CloudConnection = await service.get(cloudConnectionId, { provider: undefined })
@@ -1033,9 +1045,14 @@ const runBootstrapAttempt = async (
         break
       } catch (err) {
         const failure = classifyBootstrapError(err)
-        if (failure.kind !== BootstrapFailureKind.TRANSIENT || attempt >= BOOTSTRAP_MAX_AUTO_ATTEMPTS) throw err
+        if (
+          failure.kind !== BootstrapFailureKind.TRANSIENT ||
+          attempt >= (options.maxAutoAttempts ?? BOOTSTRAP_MAX_AUTO_ATTEMPTS)
+        )
+          throw err
         const delayMs = (options.retryDelayMs ?? nextRetryDelayMs)(attempt, err)
         const nextRetryAt = new Date(Date.now() + delayMs).toISOString()
+        lastFailure = { ...failure, attempt }
         await persistStatus(app, cloudConnectionId, {
           bootstrapError: errorColumn(err),
           bootstrapFailure: failureColumn({ ...failure, attempt, nextRetryAt }),

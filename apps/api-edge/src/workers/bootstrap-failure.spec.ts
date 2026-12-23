@@ -105,6 +105,12 @@ describe('toBootstrapRejects', () => {
       params: { cloudDayDate: '2026-12-22' },
     })
     expect(rejects[1].params).toBeUndefined()
+    // auch verschachtelt
+    const nested = toBootstrapRejects(
+      [{ _id: 'op-4', reason: 'x', params: { fields: [{ path: '/a', tenantId: 'geheim' }] } }] as never,
+      new Map(),
+    )
+    expect(nested[0].params).toEqual({ fields: [{ path: '/a' }] })
     expect(rejects[2].entityId).toBe('aus-params')
   })
 })

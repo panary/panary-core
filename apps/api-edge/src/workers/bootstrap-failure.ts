@@ -44,7 +44,7 @@ export const BOOTSTRAP_RETRY_DELAYS_MS: ReadonlyArray<number> = [30_000, 60_000,
 
 /**
  * Nach so vielen Versuchen gibt der Edge auf und meldet `failed` mit Grund `transient`. Bei dem Zeitplan oben sind
- * das gut zweieinhalb Stunden: lang genug fuer einen Cloud-Deploy oder eine kurze Stoerung, kurz genug, dass eine
+ * das knapp zwei Stunden (30 s bis 15 min Abstand, zusammen gut 1 h 48 min): lang genug fuer einen Cloud-Deploy oder eine kurze Stoerung, kurz genug, dass eine
  * dauerhaft tote Cloud nicht ewig als „laeuft" erscheint. „Erneut versuchen" beginnt von vorn.
  */
 export const BOOTSTRAP_MAX_AUTO_ATTEMPTS = 12
@@ -113,8 +113,21 @@ export const toBootstrapRejects = (
     }
   })
 
+/** Entfernt `tenantId` auf jeder Ebene: `params.fields[]` o. Ae. koennten sie tragen, auch wenn der Vertrag es verbietet. */
+const withoutTenantId = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(withoutTenantId)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => key !== 'tenantId')
+        .map(([key, inner]) => [key, withoutTenantId(inner)]),
+    )
+  }
+  return value
+}
+
 const scrubParams = (params: Record<string, unknown>): Record<string, unknown> | undefined => {
-  const { tenantId: _tenantId, ...rest } = params
+  const rest = withoutTenantId(params) as Record<string, unknown>
   if (Object.keys(rest).length === 0) return undefined
   // Ein ueberlanger Wert (z.B. ein ganzer Datensatz) sprengt den Datensatz in der Datenbank und bringt dem
   // Anwender nichts: Er braucht Namen und IDs, keine Payloads.

@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   signal,
@@ -1196,6 +1197,7 @@ const directionLabel = (dir: InitialDirection): string => {
 })
 export class CloudConnectionComponent implements OnInit {
   private api = inject(ApiService)
+  private destroyRef = inject(DestroyRef)
   private cdr = inject(ChangeDetectorRef)
   private route = inject(ActivatedRoute)
   private router = inject(Router)
@@ -1205,6 +1207,7 @@ export class CloudConnectionComponent implements OnInit {
   #conn = inject(ConnectionService)
 
   constructor() {
+    this.destroyRef.onDestroy(() => (this.pollingBootstrapId = null))
     // Trennt die Cloud die Kopplung serverseitig (Token widerrufen/abgelaufen),
     // den Seiten-State EINMALIG neu laden → aus 'connected' wird der Re-Pairing-
     // Wizard, statt veraltet "Mit Cloud verbunden" zu zeigen. Read getrackt,
@@ -1672,25 +1675,31 @@ export class CloudConnectionComponent implements OnInit {
     this.cdr.markForCheck()
   }
 
-  /** Ein einziger Poll-Lauf: `loadConnection` startet bei jedem Aufruf einen, auch nach „Erneut versuchen“. */
-  private pollingBootstrap = false
+  /**
+   * ID der Verbindung, deren Bootstrap gerade beobachtet wird. Ein einziger Poll-Lauf je Verbindung:
+   * `loadConnection` startet bei jedem Aufruf einen, auch nach „Erneut versuchen“. Eine andere ID (neues Pairing
+   * nach dem Zurücksetzen) löst den alten Lauf ab, `onReset` und das Zerstören der Komponente beenden ihn.
+   */
+  private pollingBootstrapId: string | null = null
 
   private async pollBootstrapProgress(id: string) {
-    if (this.pollingBootstrap) return
-    this.pollingBootstrap = true
+    if (this.pollingBootstrapId === id) return
+    this.pollingBootstrapId = id
     try {
       await this.pollBootstrapUntilSettled(id)
     } finally {
-      this.pollingBootstrap = false
+      if (this.pollingBootstrapId === id) this.pollingBootstrapId = null
     }
   }
 
   private async pollBootstrapUntilSettled(id: string) {
     // Zeitgrenze statt Zählergrenze: Die automatischen Versuche des Edge laufen bis zu drei Stunden.
     const deadline = Date.now() + 3 * 60 * 60 * 1000
-    while (Date.now() < deadline) {
+    while (Date.now() < deadline && this.pollingBootstrapId === id) {
       try {
         const conn = await this.api.get<CloudConnectionInfo>('cloud-connection', id)
+        // Während der Abfrage zurückgesetzt oder abgelöst: das Ergebnis gehört nicht mehr zur Ansicht.
+        if (this.pollingBootstrapId !== id) return
         this.connectionInfo.set(conn)
         if (conn.bootstrapStatus === 'done') {
           this.connectionState.set('connected')
@@ -1907,6 +1916,7 @@ export class CloudConnectionComponent implements OnInit {
   }
 
   async onReset() {
+    this.pollingBootstrapId = null
     const conn = this.connectionInfo()
     if (conn) {
       await this.api.remove('cloud-connection', conn._id).catch(() => undefined)

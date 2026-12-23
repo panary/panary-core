@@ -47,7 +47,7 @@ const waitFor = async (condition: () => Promise<boolean>, timeoutMs = 8000): Pro
 const readConnection = (id: string): Promise<CloudConnection> => connections().get(id, { provider: undefined })
 
 /** Eine Filiale mit Datensatz am Edge, eine Verbindung im Zustand `status`, die Cloud als Stub. */
-async function arrange(status: string, failure?: BootstrapFailure) {
+async function arrange(status: string, failure?: BootstrapFailure, overrides: Record<string, unknown> = {}) {
   const tenantId = uuidv7()
   const id = uuidv7()
   const location = (await app.service('locations').create(
@@ -86,6 +86,7 @@ async function arrange(status: string, failure?: BootstrapFailure) {
       }),
       createdAt: now,
       updatedAt: now,
+      ...overrides,
     })
   onTestFinished(async () => {
     await knex().table('cloud-connection').where({ _id: id }).del()
@@ -100,13 +101,13 @@ async function arrange(status: string, failure?: BootstrapFailure) {
 type CloudReply = (body: PushedBody, call: number) => Response | Promise<Response>
 
 /** Ersetzt `fetch`: Jeder Aufruf von `/sync-bootstrap` geht an `reply`; die Aufrufe stehen in `calls`. */
-function stubCloud(reply: CloudReply) {
+function stubCloud(reply: CloudReply, { onlyBootstrapPush = true } = {}) {
   const calls: PushedBody[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: { body?: string }) => {
-      assert.ok(String(url).endsWith('/sync-bootstrap'), `unerwarteter Cloud-Aufruf: ${url}`)
-      const body = JSON.parse(init.body ?? '{}') as PushedBody
+      if (onlyBootstrapPush) assert.ok(String(url).endsWith('/sync-bootstrap'), `unerwarteter Cloud-Aufruf: ${url}`)
+      const body = JSON.parse(init?.body ?? '{}') as PushedBody
       calls.push(body)
       return reply(body, calls.length)
     }),
@@ -222,17 +223,54 @@ describe('cloud-bootstrap-runner — Fehler, Wiederholung, Erneut versuchen (#16
       return accepted(body)
     })
 
-    await runBootstrap(app, id, { retryDelayMs: () => 20 })
+    const running = runBootstrap(app, id, { retryDelayMs: () => 400 })
+    await waitFor(async () => Boolean((await readConnection(id)).bootstrapFailure?.nextRetryAt))
+    const waiting = await readConnection(id)
+    assert.strictEqual(waiting.bootstrapStatus, BootstrapStatus.IN_PROGRESS, 'vorlaeufig, nicht failed')
+    assert.strictEqual(waiting.bootstrapFailure?.kind, BootstrapFailureKind.TRANSIENT)
+    assert.strictEqual(waiting.bootstrapFailure?.httpStatus, 503)
+    assert.strictEqual(waiting.bootstrapFailure?.attempt, 1)
+    await running
 
     assert.strictEqual(calls.length, 2)
-    assert.strictEqual(seenAtSecondAttempt.status, BootstrapStatus.IN_PROGRESS, 'vorlaeufig, nicht failed')
-    assert.strictEqual(seenAtSecondAttempt.failure?.kind, BootstrapFailureKind.TRANSIENT)
-    assert.strictEqual(seenAtSecondAttempt.failure?.httpStatus, 503)
+    assert.strictEqual(seenAtSecondAttempt.status, BootstrapStatus.IN_PROGRESS)
     assert.strictEqual(seenAtSecondAttempt.failure?.attempt, 1)
-    assert.ok(seenAtSecondAttempt.failure?.nextRetryAt, 'der naechste Versuch steht in der Verbindung')
+    assert.strictEqual(
+      seenAtSecondAttempt.failure?.nextRetryAt,
+      undefined,
+      'der Versuch laeuft: die abgelaufene Wartezeit steht nicht mehr da',
+    )
     const connection = await readConnection(id)
     assert.strictEqual(connection.bootstrapStatus, BootstrapStatus.DONE)
     assert.ok(!connection.bootstrapFailure)
+  })
+
+  it('gibt nach der Obergrenze automatischer Versuche auf: failed mit transient, ohne naechsten Versuch', async () => {
+    const { id } = await arrange(BootstrapStatus.IN_PROGRESS)
+    const calls = stubCloud(() => new Response('Service Unavailable', { status: 503 }))
+
+    await runBootstrap(app, id, { retryDelayMs: () => 5, maxAutoAttempts: 3 })
+
+    assert.strictEqual(calls.length, 3)
+    const connection = await readConnection(id)
+    assert.strictEqual(connection.bootstrapStatus, BootstrapStatus.FAILED)
+    assert.strictEqual(connection.bootstrapFailure?.kind, BootstrapFailureKind.TRANSIENT)
+    assert.strictEqual(connection.bootstrapFailure?.nextRetryAt, undefined)
+  })
+
+  it('verdraengt einen wartenden Lauf, wenn retryBootstrap den Versuch vorholt', async () => {
+    const { id } = await arrange(BootstrapStatus.IN_PROGRESS)
+    const calls = stubCloud((body, call) =>
+      call === 1 ? new Response('Service Unavailable', { status: 503 }) : accepted(body),
+    )
+
+    const waiting = runBootstrap(app, id, { retryDelayMs: () => 60_000 })
+    await waitFor(async () => Boolean((await readConnection(id)).bootstrapFailure?.nextRetryAt))
+    await (connections() as RetryService).retryBootstrap({ cloudConnectionId: id }, { provider: undefined })
+
+    await waitFor(async () => (await readConnection(id)).bootstrapStatus === BootstrapStatus.DONE)
+    await waiting // endet sofort, nicht erst nach den 60 s
+    assert.strictEqual(calls.length, 2, 'ein Fehlversuch und ein Erfolg: der verdraengte Lauf versucht nichts mehr')
   })
 
   it('wiederholt bei einem Netzfehler und bricht ab, wenn die Verbindung waehrend der Wartezeit getrennt wird', async () => {
@@ -264,6 +302,44 @@ describe('cloud-bootstrap-runner — Fehler, Wiederholung, Erneut versuchen (#16
       (connections() as RetryService).retryBootstrap({ cloudConnectionId: id }, { provider: undefined }),
       /neu pairen/,
     )
+  })
+
+  it('lehnt retryBootstrap bei preflight-missing und fehlendem Pairing-Stand ab', async () => {
+    const missing = await arrange(BootstrapStatus.FAILED, {
+      kind: BootstrapFailureKind.PREFLIGHT_MISSING,
+      at: new Date().toISOString(),
+    })
+    await assert.rejects(
+      (connections() as RetryService).retryBootstrap({ cloudConnectionId: missing.id }, { provider: undefined }),
+      /neu pairen/,
+    )
+
+    const noSnapshot = await arrange(BootstrapStatus.FAILED, undefined, { preflightSnapshot: null })
+    await assert.rejects(
+      (connections() as RetryService).retryBootstrap({ cloudConnectionId: noSnapshot.id }, { provider: undefined }),
+      /unvollstaendig/,
+    )
+    assert.strictEqual((await readConnection(noSnapshot.id)).bootstrapStatus, BootstrapStatus.FAILED)
+  })
+
+  it('Pull-Modus: ist die Cloud nicht erreichbar, bleiben die lokalen Stammdaten stehen (kein Truncate)', async () => {
+    const { id, locationId } = await arrange(BootstrapStatus.IN_PROGRESS, undefined, {
+      initialDirection: InitialSyncDirection.PULL_CLOUD_TO_EDGE,
+      // Ein Backup-Pfad ueberspringt das Auto-Backup der Test-Datenbank.
+      preTenantIdRestampBackupPath: '/dev/null',
+    })
+    stubCloud(
+      () => {
+        throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } })
+      },
+      { onlyBootstrapPush: false },
+    )
+
+    await runBootstrap(app, id, { retryDelayMs: () => 5, maxAutoAttempts: 1 })
+
+    assert.strictEqual((await readConnection(id)).bootstrapStatus, BootstrapStatus.FAILED)
+    const stillThere = await knex().table('locations').where({ _id: locationId }).first()
+    assert.ok(stillThere, 'die Filiale wurde nicht vor dem fehlgeschlagenen Pull geleert')
   })
 
   it('lehnt retryBootstrap ab, wenn nichts fehlgeschlagen ist oder die Verbindung getrennt ist', async () => {

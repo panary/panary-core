@@ -335,20 +335,20 @@ describe('authorize() — Edge-Custom-Method-Tabelle (Rolle × Methode)', () => 
       user: { ...staff, permissions: ['grant:cloud-connection:update'] },
     })
   })
-})
 
-// core#1687: ungemappt fiele `retryBootstrap` auf den Methodennamen zurueck, und nur Owner/Technician kaemen
-// ueber MANAGE durch; ein Grant `update` griffe nicht.
-it('cloud-connection.retryBootstrap (UPDATE): Owner/Technician ja, Manager/Staff/POS nein, Grant update ja', async () => {
-  await expectAllowed({ path: 'cloud-connection', method: 'retryBootstrap', user: owner })
-  await expectAllowed({ path: 'cloud-connection', method: 'retryBootstrap', user: technician })
-  await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: manager })
-  await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: staff })
-  await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: devicePos })
-  await expectAllowed({
-    path: 'cloud-connection',
-    method: 'retryBootstrap',
-    user: { ...staff, permissions: ['grant:cloud-connection:update'] },
+  // core#1687: ungemappt fiele `retryBootstrap` auf den Methodennamen zurueck, und nur Owner/Technician kaemen
+  // ueber MANAGE durch; ein Grant `update` griffe nicht.
+  it('cloud-connection.retryBootstrap (UPDATE): Owner/Technician ja, Manager/Staff/POS nein, Grant update ja', async () => {
+    await expectAllowed({ path: 'cloud-connection', method: 'retryBootstrap', user: owner })
+    await expectAllowed({ path: 'cloud-connection', method: 'retryBootstrap', user: technician })
+    await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: manager })
+    await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: staff })
+    await expectForbidden({ path: 'cloud-connection', method: 'retryBootstrap', user: devicePos })
+    await expectAllowed({
+      path: 'cloud-connection',
+      method: 'retryBootstrap',
+      user: { ...staff, permissions: ['grant:cloud-connection:update'] },
+    })
   })
 })
 

@@ -97,6 +97,7 @@ const METHOD_TO_ACTION: Record<string, AppAction> = {
   // Setzt den Pull-Cursor `cloud:users` zurueck und stoesst einen Sync an
   // (panary/panary-core#666) — mutiert den Sync-State wie syncNow.
   reloadUsers: AppAction.UPDATE,
+  retryBootstrap: AppAction.UPDATE,
 }
 
 // users-Zeiterfassung: DEVICE_POS/DEVICE_TABLET stempeln Mitarbeiter über das

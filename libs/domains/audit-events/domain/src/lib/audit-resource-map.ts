@@ -33,6 +33,7 @@ export type AuditResourceMethod =
   | 'changePin'
   | 'setPosHandedness'
   | 'reloadUsers'
+  | 'retryBootstrap'
 
 const r = (
   action: AuditActionType,
@@ -99,6 +100,9 @@ export const AUDIT_RESOURCE_MAP: Readonly<Record<string, Partial<Record<AuditRes
     // Sichtbarkeits-Abgleich, der lokal Benutzer archivieren kann. Deshalb WARNING.
     'cloud-connection': {
       reloadUsers: r(AuditAction.CONFIG_CHANGE, AuditCategory.CONFIGURATION, AuditSeverity.WARNING),
+      // Erneuter Bootstrap nach einem Fehlschlag (core#1687): schreibt je nach Richtung Daten in die Cloud oder
+      // ersetzt die Stammdaten am Edge, deshalb WARNING wie der Benutzer-Reload.
+      retryBootstrap: r(AuditAction.CONFIG_CHANGE, AuditCategory.CONFIGURATION, AuditSeverity.WARNING),
     },
   }
 

@@ -77,6 +77,7 @@ export const cloudConnectionPatchResolver = resolve<CloudConnection, HookContext
   bootstrapCompletedAt: filterFromExternal,
   bootstrapResumeToken: filterFromExternal,
   bootstrapError: filterFromExternal,
+  bootstrapFailure: filterFromExternal,
   preflightSnapshot: filterFromExternal,
   tenantIdRestampedAt: filterFromExternal,
   preTenantIdRestampBackupPath: filterFromExternal,

@@ -88,6 +88,62 @@ const preflightSnapshotSchema = Type.Object(
   { additionalProperties: false },
 )
 
+/**
+ * Warum ein Bootstrap nicht durchlief (core#1687). Strukturiert, damit der Admin-Client je Code eine Anleitung mit
+ * den konkreten Werten zeigen kann, statt den Rohtext aus `bootstrapError`.
+ *
+ * - `rejected`: die Cloud hat Datensaetze abgelehnt (`rejects`, mit `code`/`params` aus cloud#2679 sofern vorhanden)
+ * - `transient`: Transportfehler (429, 5xx, Netz, Timeout) — der Edge wiederholt selbst, `nextRetryAt` nennt den Zeitpunkt
+ * - `auth`: Token ungueltig oder widerrufen — nur dann hilft ein neues Pairing
+ * - `cloud-error`: die Cloud antwortete mit einem anderen Fehlerstatus (`httpStatus`, `reason`)
+ * - `preflight-missing`: Preflight-Snapshot oder Richtung fehlen, der Bootstrap kann nicht fortgesetzt werden — neu pairen
+ * - `internal`: Fehler am Edge selbst (lokaler Fehler)
+ */
+export const BootstrapFailureKind = {
+  REJECTED: 'rejected',
+  TRANSIENT: 'transient',
+  AUTH: 'auth',
+  CLOUD_ERROR: 'cloud-error',
+  PREFLIGHT_MISSING: 'preflight-missing',
+  INTERNAL: 'internal',
+} as const
+
+export type BootstrapFailureKind = (typeof BootstrapFailureKind)[keyof typeof BootstrapFailureKind]
+
+/** Hoechstens so viele abgelehnte Datensaetze werden gespeichert — der Rest steht in `rejectedTotal`. */
+export const BOOTSTRAP_FAILURE_MAX_REJECTS = 10
+
+const bootstrapRejectSchema = Type.Object(
+  {
+    // Maschinenlesbarer Grund der Cloud (cloud#2679). Fehlt bei Clouds ohne diesen Stand.
+    code: Type.Optional(Type.String({ maxLength: 120 })),
+    reason: Type.String({ maxLength: 1000 }),
+    classification: Type.Optional(Type.String({ maxLength: 40 })),
+    // Datensatz-ID am Edge (aus der gesendeten Op aufgeloest, die Reject-`_id` der Cloud ist die Op-ID).
+    entityId: Type.Optional(Type.String({ maxLength: 80 })),
+    params: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
+  },
+  { additionalProperties: false },
+)
+
+export const bootstrapFailureSchema = Type.Object(
+  {
+    kind: StringEnum(Object.values(BootstrapFailureKind)),
+    service: Type.Optional(Type.String({ maxLength: 80 })),
+    httpStatus: Type.Optional(Type.Integer()),
+    reason: Type.Optional(Type.String({ maxLength: 1000 })),
+    rejects: Type.Optional(Type.Array(bootstrapRejectSchema, { maxItems: BOOTSTRAP_FAILURE_MAX_REJECTS })),
+    rejectedTotal: Type.Optional(Type.Integer({ minimum: 0 })),
+    attempt: Type.Optional(Type.Integer({ minimum: 1 })),
+    nextRetryAt: Type.Optional(Type.String({ format: 'date-time' })),
+    at: Type.String({ format: 'date-time' }),
+  },
+  { additionalProperties: false },
+)
+
+export type BootstrapFailure = Static<typeof bootstrapFailureSchema>
+export type BootstrapReject = Static<typeof bootstrapRejectSchema>
+
 const syncScheduleSchema = Type.Object(
   {
     times: Type.Array(Type.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }), { minItems: 1 }),
@@ -132,6 +188,8 @@ export const cloudConnectionSchema = Type.Object(
     bootstrapCompletedAt: Type.Optional(Type.String({ format: 'date-time' })),
     bootstrapResumeToken: Type.Optional(Type.String({ maxLength: 4096 })),
     bootstrapError: Type.Optional(Type.String({ maxLength: 2000 })),
+    // Strukturierte Ursache (core#1687); `bootstrapError` bleibt der Rohtext als Rueckfall. null = leeren.
+    bootstrapFailure: Type.Optional(Type.Union([bootstrapFailureSchema, Type.Null()])),
     preflightSnapshot: Type.Optional(preflightSnapshotSchema),
     tenantIdRestampedAt: Type.Optional(Type.String({ format: 'date-time' })),
     preTenantIdRestampBackupPath: Type.Optional(Type.String({ maxLength: 500 })),
@@ -319,6 +377,7 @@ export const cloudConnectionPatchSchema = Type.Partial(
     'bootstrapCompletedAt',
     'bootstrapResumeToken',
     'bootstrapError',
+    'bootstrapFailure',
     'preflightSnapshot',
     'tenantIdRestampedAt',
     'preTenantIdRestampBackupPath',

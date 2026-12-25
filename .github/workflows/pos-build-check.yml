@@ -118,7 +118,7 @@ jobs:
       # Nur main schreibt den Cache: Ein PR-Eintrag waere nur fuer denselben PR
       # lesbar und belegte das 10-GB-Kontingent.
       - name: Rust Cache
-        uses: swatinem/rust-cache@c8037a86dde8214a8310e9f54a8fc61ab362aa31 # v2
+        uses: swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           workspaces: apps/pos-client/src-tauri -> target
           save-if: ${{ github.event_name == 'push' }}
@@ -185,7 +185,7 @@ jobs:
           targets: x86_64-pc-windows-msvc
 
       - name: Rust Cache
-        uses: swatinem/rust-cache@c8037a86dde8214a8310e9f54a8fc61ab362aa31 # v2
+        uses: swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           workspaces: apps/pos-client/src-tauri -> target
           save-if: ${{ github.event_name == 'push' }}

@@ -376,3 +376,66 @@ describe('CloudConnectionComponent — Benutzer neu laden', () => {
     expect(component.lastReloadUsersResult()).toBeNull()
   })
 })
+
+// core#1699: Nach einem 401 der Cloud steht der Edge auf `disconnected` und trägt den Grund; die Seite zeigt ihn über
+// dem Formular. Ein nie gekoppelter Edge hat keinen Datensatz, ein neu gekoppelter keinen Grund mehr.
+describe('CloudConnectionComponent — getrennte Verbindung', () => {
+  it.each([
+    ['edge-revoked', 'widerrufen'],
+    ['token-expired', 'abgelaufen'],
+    ['unauthorized', 'abgelehnt'],
+  ])('zeigt bei Grund %s einen Hinweis', (reason, word) => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set({
+      ...CONNECTION,
+      pairingStatus: 'disconnected',
+      tokenErrorReason: reason,
+      lastTokenErrorAt: '2026-12-25T12:00:00.000Z',
+    } as never)
+
+    expect(component.connectionLost()?.headline).toContain(word)
+    expect(component.connectionLost()?.code).toBe(reason)
+  })
+
+  it('zeigt bei einem nie gekoppelten Edge (kein Datensatz) keinen Hinweis', () => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set(null)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+
+  it('zeigt ohne gespeicherten Grund keinen Hinweis', () => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set({ ...CONNECTION, pairingStatus: 'disconnected', tokenErrorReason: null } as never)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+
+  it('zeigt nach der Neukopplung keinen Hinweis mehr', () => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set({
+      ...CONNECTION,
+      pairingStatus: 'disconnected',
+      tokenErrorReason: 'edge-revoked',
+    } as never)
+    expect(component.connectionLost()).not.toBeNull()
+
+    // Der Edge leert den Grund beim Koppeln und setzt `connected`; die Seite lädt den Datensatz neu.
+    component.connectionState.set('connected')
+    component.connectionInfo.set({ ...CONNECTION, pairingStatus: 'connected', tokenErrorReason: null } as never)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+
+  it('zeigt einen übrig gebliebenen Grund nicht, solange die Verbindung `connected` ist', () => {
+    const { component } = setup()
+    component.connectionState.set('connected')
+    component.connectionInfo.set({ ...CONNECTION, tokenErrorReason: 'edge-revoked' } as never)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+})

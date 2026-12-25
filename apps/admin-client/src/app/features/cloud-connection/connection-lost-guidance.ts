@@ -49,14 +49,14 @@ export const explainConnectionLost = (
         ...base,
         headline: 'Die Cloud hat diese Verbindung widerrufen.',
         detail:
-          'Dieser Edge wurde in der Cloud gesperrt oder entfernt. Er tauscht seitdem keine Daten mehr mit der Cloud aus.',
+          'Die Cloud nimmt den Zugangsschlüssel dieses Edge nicht mehr an. Der Edge tauscht seitdem keine Daten mehr mit der Cloud aus.',
         steps: REPAIR_STEPS,
       }
     case 'token-expired':
       return {
         ...base,
         headline: 'Der Zugangsschlüssel dieses Edge ist abgelaufen.',
-        detail: 'Der Edge konnte ihn nicht rechtzeitig erneuern und tauscht seitdem keine Daten mehr mit der Cloud aus.',
+        detail: 'Die Cloud nimmt ihn nicht mehr an. Der Edge tauscht seitdem keine Daten mehr mit der Cloud aus.',
         steps: REPAIR_STEPS,
       }
     default:

@@ -49,7 +49,7 @@ Funktion wählt den höchstpriorisierten aktiven Zustand. Die Leiter bildet die
 Einträge 2–8 nur in **Tier 3** (`showsCloudSyncStatus` / `systemMode==='connected'`).
 Kein Eintrag aktiv → kein Banner.
 
-⚠️ **`re-pairing-required` (2) erscheint nach einem 401 der Cloud derzeit nicht** (Befund aus core#1699, am Code, noch nicht in der Sandbox gemessen): `cloudNeedsRePairing` verlangt `systemMode==='connected'`, `/health` meldet den aber nur, solange eine Verbindung `pairingStatus: connected` traegt ([`systemModeFromPairing`](../../apps/api-edge/src/utils/system-mode.ts)). Der Scheduler setzt sie beim 401 auf `disconnected`, der Modus faellt auf `standalone`. Bis das geklaert ist, nennt die Kopplungsseite den Grund selbst ([Hinweis](cloud-pairing-wizard.md#getrennte-verbindung-grund-auf-der-kopplungsseite-core1699)); das Banner im POS bleibt in diesem Zustand stumm.
+⚠️ **`re-pairing-required` (2) erscheint nach einem 401 der Cloud derzeit nicht** (Befund aus core#1699, am Code, noch nicht in der Sandbox gemessen): `cloudNeedsRePairing` verlangt `systemMode==='connected'`, `/health` meldet den aber nur, solange eine Verbindung `pairingStatus: connected` trägt ([`systemModeFromPairing`](../../apps/api-edge/src/utils/system-mode.ts)). Der Scheduler setzt sie beim 401 auf `disconnected`, der Modus fällt auf `standalone`. Bis das geklärt ist, nennt die Kopplungsseite den Grund selbst ([Hinweis](cloud-pairing-wizard.md#getrennte-verbindung-grund-auf-der-kopplungsseite-core1699)); das Banner im POS bleibt in diesem Zustand stumm ([panary/panary-core#1701](https://github.com/panary/panary-core/issues/1701)).
 
 **Begründungen:**
 

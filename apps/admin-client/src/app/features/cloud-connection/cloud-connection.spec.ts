@@ -46,7 +46,7 @@ function setup(opts: { patch?: () => Promise<unknown>; stored?: Record<string, u
   })
   const component = TestBed.runInInjectionContext(() => new CloudConnectionComponent())
   component.connectionInfo.set(stored as never)
-  return { component, api }
+  return { component, api, connection }
 }
 
 const patchBody = (api: { patch: ReturnType<typeof vi.fn> }) => api.patch.mock.calls.at(-1)?.[2]
@@ -437,5 +437,42 @@ describe('CloudConnectionComponent — getrennte Verbindung', () => {
     component.connectionInfo.set({ ...CONNECTION, tokenErrorReason: 'edge-revoked' } as never)
 
     expect(component.connectionLost()).toBeNull()
+  })
+})
+
+// core#1701: Der Effekt im Konstruktor lädt die Seite neu, sobald `cloudNeedsRePairing` wahr wird, solange sie noch
+// „Verbunden“ zeigt. Er hing bisher an einem Signal, das nach einem 401 nie wahr wurde, und lief deshalb nie an.
+// `loadConnection` liest zusätzlich den Standort für den Edge-Namen: gezählt werden nur die Ladevorgänge der Verbindung.
+const connectionLoads = (api: { find: ReturnType<typeof vi.fn> }) =>
+  api.find.mock.calls.filter(call => call[0] === 'cloud-connection').length
+
+describe('CloudConnectionComponent — Cloud trennt die Verbindung', () => {
+  it('lädt den Datensatz neu und zeigt danach das Kopplungsformular samt Grund', async () => {
+    const { component, api, connection } = setup()
+    api.find.mockResolvedValue({
+      data: [{ ...CONNECTION, pairingStatus: 'disconnected', tokenErrorReason: 'edge-revoked' }],
+    })
+    component.connectionState.set('connected')
+
+    connection.cloudNeedsRePairing.set(true)
+    TestBed.tick()
+    await vi.waitFor(() => expect(component.connectionState()).toBe('disconnected'))
+
+    expect(connectionLoads(api)).toBe(1)
+    expect(component.connectionLost()?.code).toBe('edge-revoked')
+  })
+
+  it('lädt nicht in einer Schleife nach, auch wenn der Datensatz weiter „connected“ meldet', async () => {
+    const { component, api, connection } = setup()
+    component.connectionState.set('connected')
+
+    connection.cloudNeedsRePairing.set(true)
+    TestBed.tick()
+    await vi.waitFor(() => expect(connectionLoads(api)).toBe(1))
+    TestBed.tick()
+    TestBed.tick()
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(connectionLoads(api)).toBe(1)
   })
 })

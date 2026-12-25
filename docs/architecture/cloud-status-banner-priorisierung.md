@@ -38,7 +38,7 @@ Funktion wählt den höchstpriorisierten aktiven Zustand. Die Leiter bildet die
 |---|----|-----------|---------|-------|--------|
 | – | `tenant-suspended` | Tier `cloud-direct` oder `edge-with-cloud` + Sperre erkannt (Schreib-403 `TENANT_SUSPENDED` oder Statusabruf, core#1401) | 120 | crit | – |
 | 1 | `client-offline` | WS `disconnected`/`error` | 100 | crit | `reload` |
-| 2 | `re-pairing-required` | `cloudNeedsRePairing` (Tier 3 + `cloudPairingStatus==='disconnected'`) | 90 | crit | – |
+| 2 | `re-pairing-required` | `cloudNeedsRePairing`: `cloudPairingStatus==='disconnected'` mit gespeichertem Grund, in jedem Tier außer Cloud-direkt (core#1701) | 90 | crit | – |
 | 3 | `offline-mode-active` | Override aktiv (`offlineOverrideActiveUntil` in Zukunft) | 80 | warn | – (Restminuten) |
 | 4 | `token-expired` | `tokenExpiry.level==='crit'` & `remainingSec<=0` | 70 | crit | – |
 | 5 | `cloud-unreachable` | Tier 3 + pairing connected + `lastCloudContactAt` > `CLOUD_CONTACT_STALE_SEC` (5 min) + Override inaktiv | 60 | crit | `activate-offline-mode` |
@@ -46,10 +46,10 @@ Funktion wählt den höchstpriorisierten aktiven Zustand. Die Leiter bildet die
 | 6b | `emergency-override-active` | Notfall-Modus aktiv (`emergencyOverride`, ADR 0001) | 35 | warn | `end-emergency-override` |
 | 7/8 | `sync-stale` | `syncStaleness.level==='crit'`/`'warn'` | 30/20 | warn/info | – |
 
-Einträge 2–8 nur in **Tier 3** (`showsCloudSyncStatus` / `systemMode==='connected'`).
+Einträge 3–8 nur in **Tier 3** (`showsCloudSyncStatus` / `systemMode==='connected'`); Eintrag 2 (Re-Pairing) gilt in jedem Tier außer Cloud-direkt, siehe unten (core#1701).
 Kein Eintrag aktiv → kein Banner.
 
-⚠️ **`re-pairing-required` (2) erscheint nach einem 401 der Cloud derzeit nicht** (Befund aus core#1699, am Code, noch nicht in der Sandbox gemessen): `cloudNeedsRePairing` verlangt `systemMode==='connected'`, `/health` meldet den aber nur, solange eine Verbindung `pairingStatus: connected` trägt ([`systemModeFromPairing`](../../apps/api-edge/src/utils/system-mode.ts)). Der Scheduler setzt sie beim 401 auf `disconnected`, der Modus fällt auf `standalone`. Bis das geklärt ist, nennt die Kopplungsseite den Grund selbst ([Hinweis](cloud-pairing-wizard.md#getrennte-verbindung-grund-auf-der-kopplungsseite-core1699)); das Banner im POS bleibt in diesem Zustand stumm ([panary/panary-core#1701](https://github.com/panary/panary-core/issues/1701)).
+**Re-Pairing (2) steht vor dem Tier-3-Gate** (core#1701). Nach einem 401 der Cloud setzt der Scheduler die Verbindung auf `disconnected`; der Edge meldet `systemMode: connected` nur für eine aktive Verbindung ([`systemModeFromPairing`](../../apps/api-edge/src/utils/system-mode.ts)), also jetzt `standalone`, und `showsCloudSyncStatus` ist `false`. Bis core#1701 verlangte `cloudNeedsRePairing` `systemMode==='connected'`, und der Banner erschien weder im POS noch im Admin-Client. Jetzt zählt `disconnected` **mit gespeichertem `tokenErrorReason`**: Nur der 401-Pfad schreibt ihn, eine Altlast-Zeile aus einem abgebrochenen Pairing löst nichts aus, ein nie gekoppelter oder vom Anwender getrennter Edge hat gar keine Zeile. `systemMode` selbst bleibt unverändert (reine Beschreibung nach außen, sperrt in Admin-Formularen). Die Banner 3 bis 8 bleiben an Tier 3 gebunden. Die Unterzeile nennt den Grund in Klartext (`REPAIRING_REASON_EDGE_REVOKED`, `..._TOKEN_EXPIRED`, `..._UNAUTHORIZED`, im POS mit Hinweis an die Leitung, im Admin-Client mit Weg zur Neukopplung); unbekannte Gründe zeigen den Rohcode (`REPAIRING_REASON`). Der Admin-Client nennt den Grund zusätzlich auf der [Kopplungsseite](cloud-pairing-wizard.md#getrennte-verbindung-grund-auf-der-kopplungsseite-core1699).
 
 **Begründungen:**
 

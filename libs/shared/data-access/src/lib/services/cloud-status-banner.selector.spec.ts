@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { type CloudStatusState, selectActiveBanner, tenantSuspensionShown } from './cloud-status-banner.selector'
@@ -50,7 +53,41 @@ describe('selectActiveBanner — Prioritaetsleiter', () => {
       tokenRemainingSec: -60,
     })
     expect(banner?.id).toBe('re-pairing-required')
-    expect(banner?.sublineParams).toEqual({ reason: 'token-expired' })
+    expect(banner?.sublineKey).toBe('CLOUD_STATUS.REPAIRING_REASON_TOKEN_EXPIRED')
+  })
+
+  // core#1701: Nach dem 401 meldet der Edge `standalone`, `showsCloudSyncStatus` ist dann `false`.
+  it('Re-Pairing erscheint auch ohne Tier-3-Gate (Edge meldet nach dem 401 standalone)', () => {
+    const banner = selectActiveBanner({
+      ...healthy(),
+      showsCloudSyncStatus: false,
+      cloudNeedsRePairing: true,
+      cloudTokenErrorReason: 'edge-revoked',
+    })
+    expect(banner?.id).toBe('re-pairing-required')
+    expect(banner?.sublineKey).toBe('CLOUD_STATUS.REPAIRING_REASON_EDGE_REVOKED')
+  })
+
+  it.each([
+    ['edge-revoked', 'CLOUD_STATUS.REPAIRING_REASON_EDGE_REVOKED'],
+    ['token-expired', 'CLOUD_STATUS.REPAIRING_REASON_TOKEN_EXPIRED'],
+    ['unauthorized', 'CLOUD_STATUS.REPAIRING_REASON_UNAUTHORIZED'],
+  ])('Re-Pairing: Grund %s hat einen eigenen Text statt des Rohcodes', (reason, key) => {
+    const banner = selectActiveBanner({ ...healthy(), cloudNeedsRePairing: true, cloudTokenErrorReason: reason })
+    expect(banner?.sublineKey).toBe(key)
+    expect(banner?.sublineParams).toBeUndefined()
+  })
+
+  it('Re-Pairing: unbekannter Grund zeigt den Rohcode, fehlender Grund keine Zeile', () => {
+    const unknown = selectActiveBanner({ ...healthy(), cloudNeedsRePairing: true, cloudTokenErrorReason: 'neu' })
+    expect(unknown?.sublineKey).toBe('CLOUD_STATUS.REPAIRING_REASON')
+    expect(unknown?.sublineParams).toEqual({ reason: 'neu' })
+    const none = selectActiveBanner({ ...healthy(), cloudNeedsRePairing: true, cloudTokenErrorReason: null })
+    expect(none?.sublineKey).toBeUndefined()
+  })
+
+  it('ohne Re-Pairing und ohne Tier-3-Gate bleibt es beim bisherigen Verhalten: kein Banner', () => {
+    expect(selectActiveBanner({ ...healthy(), showsCloudSyncStatus: false })).toBeNull()
   })
 
   it('client-offline schlaegt alles (w100)', () => {
@@ -268,5 +305,18 @@ describe('tenantSuspensionShown (#1401)', () => {
   it('zeigt sie weder standalone noch bei unbekanntem Tier', () => {
     expect(tenantSuspensionShown('standalone')).toBe(false)
     expect(tenantSuspensionShown('unknown')).toBe(false)
+  })
+})
+
+describe('Re-Pairing-Texte (i18n)', () => {
+  const root = resolve(__dirname, '../../../../../..')
+  const KEYS = ['REPAIRING_REASON_EDGE_REVOKED', 'REPAIRING_REASON_TOKEN_EXPIRED', 'REPAIRING_REASON_UNAUTHORIZED']
+  const files = ['admin', 'pos'].flatMap(app =>
+    ['de', 'en', 'tr'].map(lang => `apps/${app}-client/src/assets/i18n/${lang}.json`),
+  )
+
+  it.each(files)('%s trägt alle Gründe mit Text', file => {
+    const status = JSON.parse(readFileSync(resolve(root, file), 'utf8')).CLOUD_STATUS as Record<string, string>
+    for (const key of KEYS) expect(status[key]?.length ?? 0).toBeGreaterThan(30)
   })
 })

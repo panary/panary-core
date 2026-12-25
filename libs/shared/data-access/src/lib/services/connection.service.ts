@@ -305,17 +305,24 @@ export class ConnectionService {
   }
 
   /**
-   * True, wenn die Cloud-Verbindung explizit auf DISCONNECTED steht (Re-Pairing erforderlich).
+   * True, wenn die Cloud die Verbindung getrennt hat (Re-Pairing erforderlich).
    *
-   * Tier-Modell: Re-Pair-Warnung nur sinnvoll, wenn das Edge-Backend bewusst mit
-   * der Cloud verbunden ist (Tier 3, `systemMode='connected'`). Im Cloud-Direkt-
-   * Modus (Tier 1, `systemMode='cloud'`) und Standalone-Edge (Tier 2,
-   * `systemMode='standalone'`) gibt es kein Pairing zwischen Edge und Cloud → keine
-   * Warnung.
+   * Tier-Modell: Im Cloud-Direkt-Modus (Tier 1, `systemMode='cloud'`) gibt es kein Pairing zwischen Edge und Cloud →
+   * keine Warnung. Sonst zählt der Pairing-Status `disconnected`, und zwar in zwei Formen:
+   *
+   * - `systemMode='connected'` und `disconnected` (Altstand, der Edge meldet es so nicht mehr).
+   * - `systemMode='standalone'` und `disconnected` **mit gespeichertem Grund**. Das ist der Zustand nach einem 401 der
+   *   Cloud (Widerruf, Ablauf): Der Edge meldet `connected` nur für eine aktive Verbindung
+   *   (`systemModeFromPairing`), die Zeile steht danach auf `disconnected` und der Modus fällt auf `standalone`.
+   *   Der Grund ist Pflicht, damit eine Altlast-Zeile aus einem abgebrochenen Pairing keinen Alarm auslöst: Nur der
+   *   401-Pfad schreibt `tokenErrorReason`. Ein nie gekoppelter oder vom Anwender getrennter Edge hat gar keine
+   *   Zeile (core#1701).
    */
   readonly cloudNeedsRePairing = computed(() => {
-    if (this.#systemMode() !== 'connected') return false
-    return this.#cloudPairingStatus() === PAIRING_DISCONNECTED
+    const mode = this.#systemMode()
+    if (mode === 'cloud') return false
+    if (this.#cloudPairingStatus() !== PAIRING_DISCONNECTED) return false
+    return mode === 'connected' || this.#cloudTokenErrorReason() !== null
   })
 
   /**

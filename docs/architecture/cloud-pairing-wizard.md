@@ -84,6 +84,15 @@ Vorher stand nach jedem `failed` derselbe Text im Admin-Client: „Verbindung zu
 - **Ein Lauf je Verbindung.** `runBootstrap` fuehrt eine Registry: Startet waehrend des Wartens ein zweiter Lauf, loest er den wartenden ab; laeuft einer aktiv, wird der zweite uebersprungen. Nach jeder Wartezeit prueft der Runner, dass die Verbindung noch `connected`, der Bootstrap `in-progress` und die Edge-ID dieselbe ist.
 - **Admin-Client:** [`bootstrap-failure-guidance.ts`](../../apps/admin-client/src/app/features/cloud-connection/bootstrap-failure-guidance.ts) macht aus Code und Werten die Anleitung (Geschaeftstag in der Cloud schliessen, Konto gesperrt, doppelte externe ID, Validierungsfelder). Unbekannte Codes und Zeilen aus der Zeit vor core#1687 zeigen den Rohtext und „Erneut versuchen“. Der Cloud-Vertrag fuer `code`/`params` steht in cloud#2679; die Edge funktioniert auch mit Staenden ohne ihn.
 
+### Getrennte Verbindung: Grund auf der Kopplungsseite (core#1699)
+
+Beantwortet die Cloud eine Anfrage des Edge mit 401, setzt der Sync-Scheduler die Verbindung auf `pairingStatus: disconnected` und speichert `tokenErrorReason` (`edge-revoked`, `token-expired` oder `unauthorized`), `errorMessage` und `lastTokenErrorAt`. Die Kopplungsseite im Admin-Client zeigte danach nur das leere Formular, wie bei einem Edge, der nie gekoppelt war.
+
+- **Hinweis:** [`connection-lost-guidance.ts`](../../apps/admin-client/src/app/features/cloud-connection/connection-lost-guidance.ts) macht aus Grund und Zeitpunkt einen Text (widerrufen, abgelaufen, allgemein abgelehnt; jeweils mit dem Weg zur Neukopplung). Die Komponente zeigt ihn als roten Kasten über dem Formular (`data-testid="connection-lost"`), nach dem Muster der Bootstrap-Anleitung. Unbekannte Gründe werden wie `unauthorized` erklaert, der Code bleibt sichtbar.
+- **Wann er erscheint:** nur im Zustand `disconnected` und nur mit gespeichertem Grund. Ein nie gekoppelter Edge hat keinen Datensatz; eine Verbindung, die der Anwender selbst getrennt hat, loescht den Datensatz. Beide zeigen weiter nur das Formular.
+- **Wann er verschwindet:** Die Neukopplung (`upsertData` in `cloud-connection.ts`) setzt `tokenErrorReason` und `lastTokenErrorAt` auf `null` und den Status auf `connected`.
+- **Verhaeltnis zum globalen Banner:** Das Banner `re-pairing-required` ergaenzt der Hinweis nicht, er springt fuer es ein. `/health` meldet `systemMode: connected` nur bei einer Zeile mit `pairingStatus: connected` ([`system-mode.ts`](../../apps/api-edge/src/utils/system-mode.ts)); nach dem 401 steht die Zeile auf `disconnected`, der Modus ist `standalone`, `cloudNeedsRePairing` bleibt `false`. Siehe [Priorisierung](cloud-status-banner-priorisierung.md).
+
 ### Destruktiver Modus `pull-cloud-to-edge`: Truncate ist Vorbedingung, kein Versuch
 
 [`truncateMasterTables`](../../apps/api-edge/src/workers/truncate-master-tables.ts) leert die Stammdaten des Mandanten, bevor der Pull im `insert`-Modus laeuft. Es **wirft**, sobald ein Service danach nicht leer ist — der Bootstrap endet dann in `failed`, statt einen gemischten Bestand als Erfolg zu melden. Das DB-Backup aus Schritt 1 bleibt unberuehrt.

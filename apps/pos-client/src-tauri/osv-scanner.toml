@@ -47,6 +47,16 @@ id = "RUSTSEC-2026-0372"  # zvariant_derive unmaintained
 ignoreUntil = 2027-01-15
 reason = "In zbus 6 aufgegangen; tauri-plugin-opener 2.7.3 (neueste 2.x, 2026-11-10; 3.0.0 nur als Alpha) verlangt weiter zbus ^5.9, geprueft 2026-12-16 gegen die crates.io-Abhaengigkeiten. Nur Linux/BSD-Pfad, kein Linux-Build in build-pos.yml. Verlaengert 2026-12-16 (panary/panary-core#1623). Re-evaluieren, sobald opener 2.x oder 3.0 zbus 6 erlaubt."
 
+# --- Befristet akzeptiert: zbus 5.18.0 beendet D-Bus bei unbekanntem Header-Feld (panary/panary-core#1709) -----
+# RUSTSEC-2026-0724 (2026-12-26, GHSA-pw6x-mf6v-82h4, CVSS 5.5 Medium): Eine D-Bus-Nachricht mit unbekanntem
+# Header-Feld trennt das Programm vom Bus. Fix nur in zbus 6.9.0, in der 5.x-Linie gibt es keinen. Parent und Plattform
+# wie bei den drei zbus-Eintraegen oben: tauri-plugin-opener ueber `cfg(linux/BSD)`, kein Linux-Build ausgeliefert.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0724"  # zbus 5.18.0 (DoS gegen die eigene D-Bus-Verbindung)
+ignoreUntil = 2027-01-15
+reason = "Fix erst in zbus 6.9.0 (2026-12-26, unter 7-Tage-Karenz), keiner in 5.x. Einziger Parent tauri-plugin-opener 2.7.3 (neueste 2.x, 2026-11-10; 3.0.0 nur als Alpha) verlangt `zbus ^5.9` nur fuer Linux/BSD, gemessen 2026-12-27 gegen die crates.io-Abhaengigkeiten; ein Override auf zbus 6 bricht die API des Plugins. `cargo tree -i zbus --locked --target <Ziel>` findet zbus nur fuer x86_64-unknown-linux-gnu, nicht fuer x86_64-pc-windows-msvc, aarch64-apple-darwin, x86_64-apple-darwin und aarch64-linux-android. build-pos.yml und release-pos.yml bauen Windows und macOS; die Linux-Laeufe (pos-build-check, release-sbom) kompilieren nur ein Debug-Binary ohne Bundle bzw. lesen die Lockfiles und liefern nichts aus. Exposure ohnehin gering: Ein Angreifer braeuchte Zugriff auf den Session-Bus des Nutzers, und die Folge ist der Verlust der D-Bus-Verbindung, keine Code-Ausfuehrung. Eingetragen 2026-12-27 (panary/panary-core#1709, docs/security/osv-befund-2026-12-27-zbus-rustsec-2026-0724.md); entfernen, sobald opener 2.x oder 3.0 zbus >= 6.9.0 erlaubt oder ein Linux-Build ins Release kommt (dann vorher fallen lassen)."
+
 # --- Befristet akzeptiert: chrono unmaintained (panary/panary-core#1497) -------
 # RUSTSEC-2026-0543 (2026-09-14, "chrono is unmaintained", alle Versionen, keine
 # gefixte Version) haelt den Scan auf main seit dem 2026-11-17 rot. Reine

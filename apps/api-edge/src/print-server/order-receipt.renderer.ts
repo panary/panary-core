@@ -72,7 +72,6 @@ export function renderOrderReceipt(
   // Spaltenbreiten
   const priceW = 12
   const nameW = cols - priceW
-  const subWidths = subLineWidths(cols, priceW)
 
   const settings = location?.settings || {}
   // Alle Zeitangaben auf dem Bon laufen ueber die Zeitzone der Filiale — der
@@ -206,6 +205,11 @@ export function renderOrderReceipt(
   // ─────────────────────────────────────────
   // KOMBINATIONEN
   // ─────────────────────────────────────────
+  // Mengenspalte: einmal je Bon aus den GEDRUCKTEN Positionen (#1707) — Kombinationen und Einzelartikel teilen sie,
+  // sonst stuenden die Namen von Block zu Block an anderer Stelle.
+  const qtyW = quantityColumnWidth(effectiveLineItems(order))
+  const subWidths = subLineWidths(cols, priceW, qtyW)
+
   const combinations = getCombinations(order)
   for (let idx = 0; idx < combinations.length; idx++) {
     const combo = combinations[idx]
@@ -218,8 +222,9 @@ export function renderOrderReceipt(
       .bold(false)
     enc.rule({ style: 'single' })
 
+    const comboNumbers = numberColumn(combo)
     for (const article of combo) {
-      appendArticle(enc, article, nameW, priceW, subWidths, showCurrency)
+      appendArticle(enc, article, { nameW, priceW, qtyW, numbers: comboNumbers }, subWidths, showCurrency)
     }
 
     // Die Trennlinie folgt der Betragsbreite — mit und ohne `EUR` (#1258).
@@ -242,6 +247,18 @@ export function renderOrderReceipt(
   const unbundled = getUnbundledLineItems(order)
   unbundled.sort((a: any, b: any) => (a.topic || '').toLowerCase().localeCompare((b.topic || '').toLowerCase()))
 
+  // Nummernbreite je Warengruppe: Getraenke ohne Nummer ruecken nicht wegen der Pizzen ein.
+  const topicNumbers = new Map<string | null, NumberColumn>()
+  for (const article of unbundled) {
+    const topic = article.topic ?? null
+    if (!topicNumbers.has(topic)) {
+      topicNumbers.set(
+        topic,
+        numberColumn(unbundled.filter((a: any) => (a.topic ?? null) === topic)),
+      )
+    }
+  }
+
   let lastTopic: string | null = null
   for (const article of unbundled) {
     if (lastTopic !== article.topic) {
@@ -255,7 +272,13 @@ export function renderOrderReceipt(
         .bold(false)
       enc.rule({ style: 'single' })
     }
-    appendArticle(enc, article, nameW, priceW, subWidths, showCurrency)
+    appendArticle(
+      enc,
+      article,
+      { nameW, priceW, qtyW, numbers: topicNumbers.get(article.topic ?? null)! },
+      subWidths,
+      showCurrency,
+    )
   }
 
   // ─────────────────────────────────────────
@@ -508,44 +531,76 @@ const SUB_INDENT = 4
 interface SubLineWidths {
   nameW: number
   priceW: number
+  /** Einrückung der Unterzeilen in Font-B-Zeichen: `SUB_INDENT` plus die Mengenspalte der Hauptzeile. */
+  indent: number
 }
+
+// Zellenbreiten der Standard-Fonts in Dots (ESC/POS: Font A 12, Font B 9) — dieselben Verhältnisse wie `fontBColumns`.
+const DOTS_FONT_A = 12
+const DOTS_FONT_B = 9
 
 // Spaltenbreiten der Unterzeilen (Menü-Komponenten, Modifier) in Font-B-Zeichen (#1444). Bis dahin rechneten sie in
 // Font-A-Zeichen: 4 + 32 + 12 = 48 Font-B-Zeichen = 432 Dots auf 576 Dots Papier, der Betrag endete 144 Dots (16
 // Zeichen) vor der Kante der Hauptzeile. Die Betragsspalte behält die Breite der Hauptzeile in Dots (12 Zeichen
 // Font A = 16 Zeichen Font B), die Namensspalte nimmt den Rest — auf 58 mm bleiben 6 Dots Rundung (42 × 9 = 378).
-function subLineWidths(cols: number, priceW: number): SubLineWidths {
+//
+// `qtyW` ist die Mengenspalte der Hauptzeile in Font-A-Zeichen (#1707). Die Unterzeilen rücken um dieselbe Strecke in
+// Dots ein, auf ganze Font-B-Zeichen AUFGERUNDET: Ein Extra steht so nie näher am Namen als die 4 Zeichen vorher
+// (`2x ` = 36 Dots = 4 Zeichen, `12x ` = 48 Dots → 6 Zeichen). Die Namensspalte wird um denselben Betrag schmaler,
+// die Betragsspalte endet unverändert an der Kante der Hauptzeile.
+function subLineWidths(cols: number, priceW: number, qtyW = 0): SubLineWidths {
   const priceWB = fontBColumns(priceW)
-  return { nameW: fontBColumns(cols) - SUB_INDENT - priceWB, priceW: priceWB }
+  const indent = SUB_INDENT + Math.ceil((qtyW * DOTS_FONT_A) / DOTS_FONT_B)
+  return { nameW: fontBColumns(cols) - indent - priceWB, priceW: priceWB, indent }
 }
 
 // ─── Artikel-Rendering mit voller Encoder-Kontrolle ───
 
+interface ArticleColumns {
+  nameW: number
+  priceW: number
+  /** Breite der Mengenspalte inkl. Abstand, 0 = keine Spalte (steht überall Menge 1). */
+  qtyW: number
+  numbers: NumberColumn
+}
+
 function appendArticle(
   enc: any,
   article: any,
-  nameW: number,
-  priceW: number,
+  columns: ArticleColumns,
   sub: SubLineWidths,
   showCurrency: boolean,
 ): void {
-  const prefix = namePrefix(article)
-  const name = `${amountPrefix(article.amount)}${prefix}${article.name}`
+  const { nameW, priceW, qtyW, numbers } = columns
+  const number = articleNumber(article)
+  const numberText = number ? numbers.format(number) : ''
+  // Eigene Spalten statt fuehrender Leerzeichen im Text: `table()` verwirft sie beim Umbruch. Menge und leere
+  // Nummer stehen deshalb in eigenen Zellen, Menge ohne den Abstand (rechtsbuendig), der Abstand ist eine
+  // eigene Ein-Zeichen-Spalte.
+  const quantity = amountPrefix(article.amount).trim()
+  const bold = (text: string) => (e: any) => e.bold(true).text(text).bold(false)
 
-  // Hauptartikel — Produkt fett, Preis fett, in einer Tabellenzeile
+  // Hauptartikel — Produkt fett, Preis fett, in einer Tabellenzeile. Umbrochene Namen beginnen unter dem ersten
+  // gedruckten Zeichen des Artikels (Klammer, ohne Nummer der Name), nicht unter der Menge: Auf 58 mm blieben sonst
+  // neben `12x (P 123) ` nur 8 Zeichen.
   const price = calcArticlePrice(article)
+  const cells: Array<{ def: { width: number; align: string }; cell: unknown }> = []
+  if (qtyW > 0) {
+    cells.push({ def: { width: qtyW - 1, align: 'right' }, cell: quantity ? bold(quantity) : '' })
+    cells.push({ def: { width: 1, align: 'left' }, cell: '' })
+  }
+  let nameCellW = nameW - qtyW
+  if (!number && numbers.width > 0) {
+    // Artikel ohne Nummer in einem Block mit Nummern: Der Name steht trotzdem unter den anderen Namen.
+    cells.push({ def: { width: numbers.width, align: 'left' }, cell: '' })
+    nameCellW -= numbers.width
+  }
+  cells.push({ def: { width: nameCellW, align: 'left' }, cell: bold(`${numberText}${article.name}`) })
+  cells.push({ def: { width: priceW, align: 'right' }, cell: bold(fmtAmount(price, showCurrency)) })
 
   enc.table(
-    [
-      { width: nameW, align: 'left' },
-      { width: priceW, align: 'right' },
-    ],
-    [
-      [
-        (e: any) => e.bold(true).text(name).bold(false),
-        (e: any) => e.bold(true).text(fmtAmount(price, showCurrency)).bold(false),
-      ],
-    ],
+    cells.map(c => c.def),
+    [cells.map(c => c.cell)],
   )
 
   // FIXED_PROPORTIONAL: Komponenten sind im Festpreis enthalten → keine Aufschläge
@@ -592,7 +647,7 @@ function appendMenuComponentLine(
   enc.font('B')
   enc.table(
     [
-      { width: sub.nameW, marginLeft: SUB_INDENT, align: 'left' },
+      { width: sub.nameW, marginLeft: sub.indent, align: 'left' },
       { width: sub.priceW, align: 'right' },
     ],
     [[`+ ${component.name}`, extraCents > 0 ? fmtAmount(fromCents(extraCents), showCurrency) : '']],
@@ -633,7 +688,7 @@ function appendModifierLines(
       const perUnit = mod.amount > 0 && modifiersCountPerUnit(article)
       enc.table(
         [
-          { width: sub.nameW - extraIndent, marginLeft: SUB_INDENT + extraIndent, align: 'left' },
+          { width: sub.nameW - extraIndent, marginLeft: sub.indent + extraIndent, align: 'left' },
           { width: sub.priceW, align: 'right' },
         ],
         [[`${perUnit ? `je ${amount}x ` : amountPrefix(amount)}${modName}`, modPrice]],
@@ -645,10 +700,41 @@ function appendModifierLines(
 
 // ─── Hilfsfunktionen ───
 
-function namePrefix(article: any): string {
-  const a = article.acronym ?? ''
-  const i = article.index != null ? article.index.toString() : ''
-  return a && i ? `(${a} ${i}) ` : ''
+interface ArticleNumber {
+  acronym: string
+  index: string
+}
+
+function articleNumber(article: any): ArticleNumber | null {
+  const acronym = article.acronym ?? ''
+  const index = article.index != null ? article.index.toString() : ''
+  return acronym && index ? { acronym, index } : null
+}
+
+// Breite der Mengenspalte in Font-A-Zeichen, einschliesslich des einen Zeichens Abstand zum Namen (#1707): so breit
+// wie die groesste gedruckte Menge auf dem GANZEN Bon (`2x ` = 3, `12x ` = 4). `amountPrefix` bleibt die einzige
+// Quelle der Regel „erst ab 2" — steht ueberall Menge 1, ist sie 0 und die Spalte entfaellt. Die Positionen kommen aus
+// `effectiveLineItems` (nach einem Split stehen im Rohfeld noch abgegebene Mengen).
+function quantityColumnWidth(articles: any[]): number {
+  return Math.max(0, ...articles.map(a => amountPrefix(a.amount).length))
+}
+
+// Nummernspalte eines Blocks (Warengruppe oder Kombination): `(P 1)`, `(P 12)` und `(P 123)` stehen mit der Nummer
+// rechtsbuendig, damit die Namen untereinander beginnen (#1707). Aufgefuellt wird in der Klammer, links von der Nummer;
+// die Breite richtet sich nach dem laengsten `<Kuerzel> <Nummer>` des Blocks, auch bei verschieden langen Kuerzeln.
+interface NumberColumn {
+  /** Breite der Klammer samt Leerzeichen dahinter, 0 = kein Artikel des Blocks hat eine Nummer. */
+  width: number
+  format: (number: ArticleNumber) => string
+}
+
+function numberColumn(articles: any[]): NumberColumn {
+  const inner = articles.map(articleNumber).filter((n): n is ArticleNumber => n !== null)
+  const longest = Math.max(0, ...inner.map(n => n.acronym.length + 1 + n.index.length))
+  return {
+    width: inner.length > 0 ? longest + 3 : 0,
+    format: n => `(${n.acronym} ${' '.repeat(longest - n.acronym.length - 1 - n.index.length)}${n.index}) `,
+  }
 }
 
 function fmtAmount(price: number, showCurrency: boolean): string {

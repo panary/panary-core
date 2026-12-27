@@ -1263,3 +1263,195 @@ describe('order-receipt.renderer — Betragsspalte der Unterzeilen (#1444)', () 
     })
   })
 })
+
+describe('order-receipt.renderer — Mengenspalte und Nummernspalte (#1707)', () => {
+  const MODIFIER = { _id: 'm-1', name: 'ExtraKaese', price: 3, amount: 1, taxInside: 19, taxOutside: 7, topic: 'Extras' }
+  const item = (name: string, amount: number, number: [string, number] | null, extra: Record<string, unknown> = {}) => ({
+    _id: `li-${name}`,
+    name,
+    topic: 'Pizza',
+    amount,
+    price: 9.5,
+    taxInside: 19,
+    taxOutside: 7,
+    ...(number ? { acronym: number[0], index: number[1] } : {}),
+    ...extra,
+  })
+  const bon = (lineItems: unknown[], extra: Record<string, unknown> = {}) => ({
+    dailySequenceNumber: 7,
+    dineLocation: 'take-out',
+    recordingDate: '2026-12-27T10:00:00.000Z',
+    lineItems,
+    ...extra,
+  })
+  const druck = (o: Record<string, unknown>, paperWidth: PaperWidth, variant: 'kitchen' | 'full' = 'kitchen') => {
+    const bytes = renderOrderReceipt(o, location, { paperWidth, variant })
+    const cut = bytes.findIndex((byte, i) => byte === 0x1d && bytes[i + 1] === 0x56)
+    return decodeEscPosLines(bytes.subarray(0, cut === -1 ? bytes.length : cut), 500)
+  }
+  const zeile = (zeilen: ReturnType<typeof druck>, name: string) => {
+    const z = zeilen.find(l => l.text.includes(name))
+    expect(z, `Zeile „${name}" fehlt`).toBeDefined()
+    return z!
+  }
+  // Font A: jedes Zeichen 12 Dots. Position des ersten Zeichens von `teil` in Dots.
+  const startDot = (z: { text: string; leadDots: number }, teil: string): number => z.leadDots + z.text.indexOf(teil) * 12
+  const endDot = (z: { text: string; leadDots: number }, teil: string): number =>
+    startDot(z, teil) + teil.length * 12
+  const rechteKante = (z: { leadDots: number; contentDots: number }): number => z.leadDots + z.contentDots
+
+  describe.each([
+    ['80mm', 576],
+    ['58mm', 384],
+  ] as const)('%s', (paperWidth, papierDots) => {
+    const gemischt = bon([
+      item('Salami', 12, ['P', 1]),
+      item('Hawaii', 2, ['P', 12], { modifiers: [MODIFIER] }),
+      item('Diavolo', 1, ['P', 123]),
+    ])
+
+    it('stellt Mengen rechtsbuendig und Namen untereinander, Betraege an einer Kante', () => {
+      const zeilen = druck(gemischt, paperWidth)
+      const [a, b, c] = ['Salami', 'Hawaii', 'Diavolo'].map(n => zeile(zeilen, n))
+
+      expect(a.text).toMatch(/^12x \(P {3}1\) Salami/)
+      expect(b.text).toMatch(/^2x \(P {2}12\) Hawaii/)
+      expect(b.leadDots).toBe(12)
+      expect(c.text).toMatch(/^\(P 123\) Diavolo/)
+      expect(c.leadDots).toBe(48)
+      // `12x` und `2x` enden an derselben Kante, die Klammern beginnen an derselben Stelle (Menge 1 ohne Angabe).
+      expect(endDot(a, '12x')).toBe(36)
+      expect(endDot(b, '2x')).toBe(36)
+      expect(startDot(a, '(P')).toBe(48)
+      expect(startDot(b, '(P')).toBe(48)
+      expect(startDot(c, '(P')).toBe(48)
+      // Die Namen stehen untereinander, weil die Nummer in der Klammer aufgefuellt ist.
+      expect(startDot(a, 'Salami')).toBe(startDot(b, 'Hawaii'))
+      expect(startDot(b, 'Hawaii')).toBe(startDot(c, 'Diavolo'))
+      for (const z of [a, b, c]) expect(rechteKante(z)).toBe(papierDots)
+    })
+
+    it('laesst die Mengenspalte weg, solange ueberall Menge 1 steht', () => {
+      const zeilen = druck(bon([item('Salami', 1, ['P', 1]), item('Diavolo', 1, ['P', 123])]), paperWidth)
+
+      expect(zeile(zeilen, 'Salami').text).toMatch(/^\(P {3}1\) Salami/)
+      expect(zeile(zeilen, 'Salami').leadDots).toBe(0)
+      expect(zeile(zeilen, 'Diavolo').text).toMatch(/^\(P 123\) Diavolo/)
+      expect(rechteKante(zeile(zeilen, 'Salami'))).toBe(papierDots)
+    })
+
+    it('waechst mit der groessten Menge des Bons: 120x', () => {
+      const zeilen = druck(bon([item('Salami', 120, ['P', 1]), item('Hawaii', 2, ['P', 2])]), paperWidth)
+
+      expect(endDot(zeile(zeilen, 'Salami'), '120x')).toBe(48)
+      expect(endDot(zeile(zeilen, 'Hawaii'), '2x')).toBe(48)
+      expect(startDot(zeile(zeilen, 'Salami'), '(P')).toBe(60)
+      expect(startDot(zeile(zeilen, 'Hawaii'), '(P')).toBe(60)
+    })
+
+    it('richtet die Spalte nach den GEDRUCKTEN Mengen, nicht nach dem Rohfeld (Split)', () => {
+      const o = bon([item('Salami', 12, ['P', 1]), item('Hawaii', 2, ['P', 2])], {
+        splitOff: [{ _id: 's-1', lineItemRowId: 'li-Salami', amount: 11 }],
+      })
+      const zeilen = druck(o, paperWidth)
+
+      // Uebrig bleibt 1x Salami: Hoechstmenge ist 2, die Spalte `2x ` und nicht `12x `.
+      expect(startDot(zeile(zeilen, 'Salami'), '(P')).toBe(36)
+      expect(startDot(zeile(zeilen, 'Hawaii'), '(P')).toBe(36)
+    })
+
+    it('richtet Artikel ohne Nummer im selben Block an den Namen der anderen aus', () => {
+      const zeilen = druck(
+        bon([item('Salami', 2, ['P', 1]), item('Pommes', 1, null), item('Hawaii', 1, ['P', 12])]),
+        paperWidth,
+      )
+
+      expect(startDot(zeile(zeilen, 'Pommes'), 'Pommes')).toBe(startDot(zeile(zeilen, 'Salami'), 'Salami'))
+      expect(startDot(zeile(zeilen, 'Hawaii'), 'Hawaii')).toBe(startDot(zeile(zeilen, 'Salami'), 'Salami'))
+    })
+
+    it('rechnet die Nummernbreite je Warengruppe: Getraenke ohne Nummer ruecken nicht ein', () => {
+      const zeilen = druck(
+        bon([item('Salami', 2, ['P', 123]), item('Cola', 1, null, { topic: 'Getraenke' }), item('Wasser', 2, null, { topic: 'Getraenke' })]),
+        paperWidth,
+      )
+
+      expect(startDot(zeile(zeilen, 'Cola'), 'Cola')).toBe(36)
+      expect(startDot(zeile(zeilen, 'Wasser'), 'Wasser')).toBe(36)
+      expect(startDot(zeile(zeilen, 'Salami'), '(P')).toBe(36)
+    })
+
+    it('fuellt auch verschieden lange Kuerzel im selben Block auf', () => {
+      const zeilen = druck(bon([item('Salami', 1, ['P', 1]), item('Tiramisu', 1, ['DES', 12])]), paperWidth)
+
+      expect(zeile(zeilen, 'Salami').text).toMatch(/^\(P {4}1\) Salami/)
+      expect(zeile(zeilen, 'Tiramisu').text).toMatch(/^\(DES 12\) Tiramisu/)
+      expect(startDot(zeile(zeilen, 'Salami'), 'Salami')).toBe(startDot(zeile(zeilen, 'Tiramisu'), 'Tiramisu'))
+    })
+
+    it('beginnt eine Fortsetzungszeile unter der Klammer, nicht unter der Menge', () => {
+      const zeilen = druck(
+        bon([item('Salami Spezial mit sehr langem Namen und Extras dazu', 3, ['P', 5])]),
+        paperWidth,
+      )
+      const erste = zeilen.findIndex(l => l.text.includes('Salami'))
+      const folge = zeilen[erste + 1]
+
+      expect(zeilen[erste].text).toMatch(/^3x \(P 5\) Salami/)
+      expect(folge.text.length).toBeGreaterThan(0)
+      expect(folge.leadDots).toBe(36)
+      expect(rechteKante(zeilen[erste])).toBe(papierDots)
+    })
+
+    it('rueckt Extras und Menue-Beilagen um die Mengenspalte ein, Betraege bleiben an der Kante', () => {
+      const menue = item('Menue', 12, ['M', 4], {
+        topic: 'Menues',
+        isMenu: true,
+        menuSideDish: { name: 'Pommes', price: 1.5, amount: 1, surcharge: 0.5, taxInside: 19, taxOutside: 7 },
+        menuDrink: { name: 'Hauslimo', price: 3.5, amount: 1, taxInside: 19, taxOutside: 7 },
+        modifiers: [MODIFIER],
+      })
+      const zeilen = druck(bon([item('Hawaii', 2, ['P', 12], { modifiers: [MODIFIER] }), menue]), paperWidth)
+      const hawaii = zeile(zeilen, 'Hawaii')
+      const hauptMenue = zeile(zeilen, 'Menue')
+
+      for (const [haupt, name] of [
+        [hawaii, 'ExtraKaese'],
+        [hauptMenue, 'Pommes'],
+      ] as const) {
+        const unter = zeilen.filter(l => l.text.includes(name)).pop()!
+        // Mindestens so weit rechts vom Klammeranfang wie bisher (4 Zeichen Font B = 36 Dots), nie links davon.
+        const abstand = unter.leadDots - startDot(haupt, '(')
+        expect(unter.charDots, `„${name}" nicht in Font B`).toBe(9)
+        expect(abstand, `„${name}": ${abstand} Dots Einrueckung`).toBeGreaterThanOrEqual(36)
+        expect(abstand, `„${name}": ${abstand} Dots Einrueckung`).toBeLessThan(36 + 9)
+        const kante = rechteKante(haupt) - rechteKante(unter)
+        expect(kante, `„${name}": ${kante} Dots vor der Kante der Hauptzeile`).toBeGreaterThanOrEqual(0)
+        expect(kante, `„${name}": ${kante} Dots vor der Kante der Hauptzeile`).toBeLessThan(9)
+      }
+    })
+
+    it('teilt die Mengenspalte zwischen Kombination und Einzelartikeln', () => {
+      const o = bon([
+        item('Salami', 1, ['P', 1], { bundleNumber: 1 }),
+        item('Cola', 1, ['G', 7], { bundleNumber: 1, topic: 'Getraenke' }),
+        item('Hawaii', 12, ['P', 2]),
+      ])
+      const zeilen = druck(o, paperWidth)
+
+      expect(startDot(zeile(zeilen, 'Salami'), '(P')).toBe(48)
+      expect(startDot(zeile(zeilen, 'Cola'), '(G')).toBe(48)
+      expect(startDot(zeile(zeilen, 'Hawaii'), '(P')).toBe(48)
+    })
+
+    it('druckt Vollbon und Kuechenbon an denselben Stellen', () => {
+      const k = druck(gemischt, paperWidth, 'kitchen')
+      const v = druck(gemischt, paperWidth, 'full')
+
+      for (const name of ['Salami', 'Hawaii', 'Diavolo']) {
+        expect(zeile(v, name).text).toBe(zeile(k, name).text)
+        expect(zeile(v, name).leadDots).toBe(zeile(k, name).leadDots)
+      }
+    })
+  })
+})

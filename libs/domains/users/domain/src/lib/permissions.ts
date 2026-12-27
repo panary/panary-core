@@ -558,6 +558,11 @@ export const AppResource = {
    *  PLATFORM_OWNER/ADMIN. READ: alle Tenant-Rollen + PLATFORM_SUPPORT, die Zielgruppe
    *  (Rolle, Recht, Flag, Tenant) filtert der Cloud-Service. Geraete: kein Eintrag. */
   ANNOUNCEMENTS: 'announcements',
+  /** Cloud-only: plattformweite Umrechnungsfaktoren fuer Zutaten (Dichte, Stueckgewicht), ohne
+   *  tenantId (panary/panary-cloud#2722, panary/panary-core#1712). MANAGE: PLATFORM_OWNER/ADMIN.
+   *  READ: PLATFORM_SUPPORT + TENANT_OWNER/MANAGER/TECHNICIAN/STAFF. TENANT_AUDITOR und Geraete:
+   *  kein Eintrag. */
+  INGREDIENT_CONVERSION_FACTORS: 'ingredient-conversion-factors',
 } as const
 
 export type AppResource = (typeof AppResource)[keyof typeof AppResource]

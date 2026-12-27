@@ -510,6 +510,49 @@ describe('RolePermissions — ANNOUNCEMENTS', () => {
 })
 
 /**
+ * Zutaten-Umrechnungsfaktoren (panary/panary-core#1712, Anker panary/panary-cloud#2722).
+ *
+ * Plattformweite Liste ohne tenantId. Verwalten nur die Plattform-Spitze, lesen auch der
+ * Support und die Tenant-Rollen mit Rezeptur-Bezug. Auditor und Geraete haben kein Recht.
+ */
+describe('RolePermissions — INGREDIENT_CONVERSION_FACTORS', () => {
+  it('PLATFORM_OWNER und PLATFORM_ADMIN verwalten', () => {
+    for (const role of [UserSystemRole.PLATFORM_OWNER, UserSystemRole.PLATFORM_ADMIN]) {
+      for (const action of [AppAction.READ, AppAction.CREATE, AppAction.UPDATE, AppAction.DELETE]) {
+        expect(roleCan(role, AppResource.INGREDIENT_CONVERSION_FACTORS, action), `${role} ${action}`).toBe(true)
+      }
+    }
+  })
+
+  it('PLATFORM_SUPPORT und alle Tenant-Rollen ausser dem Auditor lesen nur', () => {
+    for (const role of [
+      UserSystemRole.PLATFORM_SUPPORT,
+      UserSystemRole.TENANT_OWNER,
+      UserSystemRole.TENANT_MANAGER,
+      UserSystemRole.TENANT_TECHNICIAN,
+      UserSystemRole.TENANT_STAFF,
+    ]) {
+      expect(roleActions(role, AppResource.INGREDIENT_CONVERSION_FACTORS), role).toEqual([AppAction.READ])
+      for (const action of [AppAction.CREATE, AppAction.UPDATE, AppAction.DELETE, AppAction.MANAGE]) {
+        expect(roleCan(role, AppResource.INGREDIENT_CONVERSION_FACTORS, action), `${role} ${action}`).toBe(false)
+      }
+    }
+  })
+
+  it('TENANT_AUDITOR und Geraete-Rollen haben keinerlei Zugriff', () => {
+    for (const role of [
+      UserSystemRole.TENANT_AUDITOR,
+      UserSystemRole.DEVICE_POS,
+      UserSystemRole.DEVICE_KDS,
+      UserSystemRole.DEVICE_TABLET,
+      UserSystemRole.DEVICE_KIOSK,
+    ]) {
+      expect(roleActions(role, AppResource.INGREDIENT_CONVERSION_FACTORS), role).toEqual([])
+    }
+  })
+})
+
+/**
  * Öffnungszeiten-Ausnahmen (panary/panary-core#1151, Bug panary/panary-cloud#1476).
  *
  * Ohne Eintrag lieferte die Cloud dem Manager 403, und der Eröffnungs-Assistent

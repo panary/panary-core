@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: Print-Server-API
-description: Referenz der Print-Server-Schnittstelle am Edge — Aufrufer, Ziel-Host und Fehler-Events, der mitgelieferte MQTT-Broker, die ESC/POS-Encoder-Library samt der in Dots gemessenen Zentrierungsfalle bei Font B, das Rendern je Zieldrucker, die Druckerrolle, die über Küchenbon oder vollständige Quittung entscheidet, der Zeichensatz je Drucker samt Transliteration typografischer Zeichen die abschaltbare Währungsangabe auf dem Bestellbon und die Betragsspalte in Font-B-Tabellen.
+description: Referenz der Print-Server-Schnittstelle am Edge — Aufrufer, Ziel-Host und Fehler-Events, der mitgelieferte MQTT-Broker, die ESC/POS-Encoder-Library samt der in Dots gemessenen Zentrierungsfalle bei Font B, das Rendern je Zieldrucker, die Druckerrolle, die über Küchenbon oder vollständige Quittung entscheidet, der Zeichensatz je Drucker samt Transliteration typografischer Zeichen die abschaltbare Währungsangabe auf dem Bestellbon, die Betragsspalte in Font-B-Tabellen und die Mengen- und Nummernspalte der Bon-Positionen.
 tags: [locations, print-server, esc-pos, mqtt]
 status: stable
 generated: { by: claude-code/historic, at: 2025-03-28T00:00:00Z }
@@ -625,31 +625,6 @@ Ein langer Kassenname erzwingt den Rückfall auch auf 80 mm.
 keine Menge mehr. Dieselbe Regel gilt im POS unter „Offene Bestellungen", im
 Verlauf und im Aufteilen-Dialog; der Bestelldialog hatte sie seit #795.
 
-### Mengen- und Nummernspalte der Positionen (#1707)
-
-Menge, Artikelnummer und Name stehen nicht mehr als ein Text in der Namensspalte, sondern in eigenen Spalten. Die
-Klammern und Namen beginnen so unabhängig von der Menge an derselben Stelle.
-
-```
-12x (P   1) Salami         114,00 EUR
- 2x (P  12) Hawaii          24,00 EUR
-        Extra Käse           3,00 EUR
-    (P 123) Diavolo         11,00 EUR
-```
-
-| Regel | Umsetzung |
-|---|---|
-| Mengenspalte | rechtsbündig, so breit wie die größte **gedruckte** Menge des ganzen Bons plus ein Leerzeichen (`2x ` = 3, `12x ` = 4, `120x ` = 5 Zeichen). Quelle der Regel „erst ab 2" bleibt `amountPrefix`; die Menge kommt aus `effectiveLineItems`, nach einem Split zählen die abgegebenen Mengen nicht mit |
-| Nur Menge 1 | Die Spalte entfällt, links entsteht keine Lücke |
-| Artikelnummer | Die Nummer steht rechtsbündig **in** der Klammer: `(P   1)`, `(P  12)`, `(P 123)`. Die Breite gilt **je Block** (Warengruppe bzw. Kombination) und richtet sich nach dem längsten `<Kürzel> <Nummer>`, auch bei verschieden langen Kürzeln. Getränke ohne Nummer rücken so nicht wegen der Pizzen ein |
-| Artikel ohne Nummer in einem Block mit Nummern | Der Name steht unter den Namen der anderen, die Klammer bleibt leer |
-| Umbruch langer Namen | Die Fortsetzungszeile beginnt unter dem ersten gedruckten Zeichen des Artikels (Klammer, ohne Nummer der Name), nicht unter der Menge und nicht unter dem Namen. Auf 58 mm blieben neben `12x (P 123) ` sonst nur 8 Zeichen |
-| Unterzeilen (Extras, Menü-Bestandteile, Font B) | rücken um die Mengenspalte ein, in Dots auf ganze Font-B-Zeichen **aufgerundet** (`2x ` = 36 Dots = 4 Zeichen, `12x ` = 48 Dots = 6 Zeichen). Die Namensspalte ist um denselben Betrag schmaler, die Betragsspalte endet an der Kante der Hauptzeile |
-
-Menge und leere Nummer stehen in eigenen Tabellenzellen: `table()` des Encoders verwirft führende Leerzeichen einer
-Zelle beim Umbruch, ein aufgefüllter Name stünde sonst nicht mehr untereinander. Die Leerzeichen **in** der Klammer
-(`(P   1)`) bleiben erhalten; sie können nur umbrechen, wenn die Namensspalte schmaler als die Klammer wäre.
-
 Zwischen [#342](https://github.com/panary/panary-core/issues/342) und #347 gab es
 den Kopf auf **keinem** Ausdruck. Das war eine Zwischenlösung mit rechtlicher
 Kante: Der Bon druckt Preise, Nachlässe, Gesamtsumme und — bei gesetztem
@@ -682,6 +657,31 @@ Der fiskalische Beleg (`receipt-escpos.renderer.ts`) ist davon **nicht** betroff
 — er behält seinen eigenen Verkäufer-Kopf. Er wird vom Edge aus weiterhin gar
 nicht aufgerufen (nur exportiert), siehe
 [ADR 0007](../adr/0007-beleg-bon-system.md).
+
+### Mengen- und Nummernspalte der Positionen (#1707)
+
+Menge, Artikelnummer und Name stehen nicht mehr als ein Text in der Namensspalte, sondern in eigenen Spalten. Die
+Klammern und Namen beginnen so unabhängig von der Menge an derselben Stelle.
+
+```
+12x (P   1) Salami         114,00 EUR
+ 2x (P  12) Hawaii          24,00 EUR
+        Extra Käse           3,00 EUR
+    (P 123) Diavolo         11,00 EUR
+```
+
+| Regel | Umsetzung |
+|---|---|
+| Mengenspalte | rechtsbündig, so breit wie die größte **gedruckte** Menge des ganzen Bons plus ein Leerzeichen (`2x ` = 3, `12x ` = 4, `120x ` = 5 Zeichen). Quelle der Regel „erst ab 2" bleibt `amountPrefix`; die Menge kommt aus `effectiveLineItems`, nach einem Split zählen die abgegebenen Mengen nicht mit |
+| Nur Menge 1 | Die Spalte entfällt, links entsteht keine Lücke |
+| Artikelnummer | Die Nummer steht rechtsbündig **in** der Klammer: `(P   1)`, `(P  12)`, `(P 123)`. Die Breite gilt **je Block** (Warengruppe bzw. Kombination) und richtet sich nach dem längsten `<Kürzel> <Nummer>`, auch bei verschieden langen Kürzeln. Getränke ohne Nummer rücken so nicht wegen der Pizzen ein |
+| Artikel ohne Nummer in einem Block mit Nummern | Der Name steht unter den Namen der anderen, die Klammer bleibt leer |
+| Umbruch langer Namen | Die Fortsetzungszeile beginnt unter dem ersten gedruckten Zeichen des Artikels (Klammer, ohne Nummer der Name), nicht unter der Menge und nicht unter dem Namen. Auf 58 mm blieben neben `12x (P 123) ` sonst nur 8 Zeichen |
+| Unterzeilen (Extras, Menü-Bestandteile, Font B) | rücken um die Mengenspalte ein, in Dots auf ganze Font-B-Zeichen **aufgerundet** (`2x ` = 36 Dots = 4 Zeichen, `12x ` = 48 Dots = 6 Zeichen). Die Namensspalte ist um denselben Betrag schmaler, die Betragsspalte endet an der Kante der Hauptzeile |
+
+Menge und leere Nummer stehen in eigenen Tabellenzellen: `table()` des Encoders verwirft führende Leerzeichen einer
+Zelle beim Umbruch, ein aufgefüllter Name stünde sonst nicht mehr untereinander. Die Leerzeichen **in** der Klammer
+(`(P   1)`) bleiben erhalten; sie können nur umbrechen, wenn die Namensspalte schmaler als die Klammer wäre.
 
 ### Abholzeit statt Registrierungszeit
 

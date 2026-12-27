@@ -252,10 +252,7 @@ export function renderOrderReceipt(
   for (const article of unbundled) {
     const topic = article.topic ?? null
     if (!topicNumbers.has(topic)) {
-      topicNumbers.set(
-        topic,
-        numberColumn(unbundled.filter((a: any) => (a.topic ?? null) === topic)),
-      )
+      topicNumbers.set(topic, numberColumn(unbundled.filter((a: any) => (a.topic ?? null) === topic)))
     }
   }
 
@@ -551,7 +548,7 @@ const DOTS_FONT_B = 9
 function subLineWidths(cols: number, priceW: number, qtyW = 0): SubLineWidths {
   const priceWB = fontBColumns(priceW)
   const indent = SUB_INDENT + Math.ceil((qtyW * DOTS_FONT_A) / DOTS_FONT_B)
-  return { nameW: fontBColumns(cols) - indent - priceWB, priceW: priceWB, indent }
+  return { nameW: Math.max(1, fontBColumns(cols) - indent - priceWB), priceW: priceWB, indent }
 }
 
 // ─── Artikel-Rendering mit voller Encoder-Kontrolle ───
@@ -589,11 +586,12 @@ function appendArticle(
     cells.push({ def: { width: qtyW - 1, align: 'right' }, cell: quantity ? bold(quantity) : '' })
     cells.push({ def: { width: 1, align: 'left' }, cell: '' })
   }
-  let nameCellW = nameW - qtyW
+  // Untergrenze 1: Bei absurd grossen Mengen oder Kuerzeln soll die Zeile umbrechen, nicht die Tabelle brechen.
+  let nameCellW = Math.max(1, nameW - qtyW)
   if (!number && numbers.width > 0) {
     // Artikel ohne Nummer in einem Block mit Nummern: Der Name steht trotzdem unter den anderen Namen.
     cells.push({ def: { width: numbers.width, align: 'left' }, cell: '' })
-    nameCellW -= numbers.width
+    nameCellW = Math.max(1, nameCellW - numbers.width)
   }
   cells.push({ def: { width: nameCellW, align: 'left' }, cell: bold(`${numberText}${article.name}`) })
   cells.push({ def: { width: priceW, align: 'right' }, cell: bold(fmtAmount(price, showCurrency)) })

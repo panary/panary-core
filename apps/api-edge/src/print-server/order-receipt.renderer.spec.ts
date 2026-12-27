@@ -1265,8 +1265,21 @@ describe('order-receipt.renderer — Betragsspalte der Unterzeilen (#1444)', () 
 })
 
 describe('order-receipt.renderer — Mengenspalte und Nummernspalte (#1707)', () => {
-  const MODIFIER = { _id: 'm-1', name: 'ExtraKaese', price: 3, amount: 1, taxInside: 19, taxOutside: 7, topic: 'Extras' }
-  const item = (name: string, amount: number, number: [string, number] | null, extra: Record<string, unknown> = {}) => ({
+  const MODIFIER = {
+    _id: 'm-1',
+    name: 'ExtraKaese',
+    price: 3,
+    amount: 1,
+    taxInside: 19,
+    taxOutside: 7,
+    topic: 'Extras',
+  }
+  const item = (
+    name: string,
+    amount: number,
+    number: [string, number] | null,
+    extra: Record<string, unknown> = {},
+  ) => ({
     _id: `li-${name}`,
     name,
     topic: 'Pizza',
@@ -1295,9 +1308,9 @@ describe('order-receipt.renderer — Mengenspalte und Nummernspalte (#1707)', ()
     return z!
   }
   // Font A: jedes Zeichen 12 Dots. Position des ersten Zeichens von `teil` in Dots.
-  const startDot = (z: { text: string; leadDots: number }, teil: string): number => z.leadDots + z.text.indexOf(teil) * 12
-  const endDot = (z: { text: string; leadDots: number }, teil: string): number =>
-    startDot(z, teil) + teil.length * 12
+  const startDot = (z: { text: string; leadDots: number }, teil: string): number =>
+    z.leadDots + z.text.indexOf(teil) * 12
+  const endDot = (z: { text: string; leadDots: number }, teil: string): number => startDot(z, teil) + teil.length * 12
   const rechteKante = (z: { leadDots: number; contentDots: number }): number => z.leadDots + z.contentDots
 
   describe.each([
@@ -1372,7 +1385,11 @@ describe('order-receipt.renderer — Mengenspalte und Nummernspalte (#1707)', ()
 
     it('rechnet die Nummernbreite je Warengruppe: Getraenke ohne Nummer ruecken nicht ein', () => {
       const zeilen = druck(
-        bon([item('Salami', 2, ['P', 123]), item('Cola', 1, null, { topic: 'Getraenke' }), item('Wasser', 2, null, { topic: 'Getraenke' })]),
+        bon([
+          item('Salami', 2, ['P', 123]),
+          item('Cola', 1, null, { topic: 'Getraenke' }),
+          item('Wasser', 2, null, { topic: 'Getraenke' }),
+        ]),
         paperWidth,
       )
 
@@ -1390,14 +1407,14 @@ describe('order-receipt.renderer — Mengenspalte und Nummernspalte (#1707)', ()
     })
 
     it('beginnt eine Fortsetzungszeile unter der Klammer, nicht unter der Menge', () => {
-      const zeilen = druck(
-        bon([item('Salami Spezial mit sehr langem Namen und Extras dazu', 3, ['P', 5])]),
-        paperWidth,
-      )
+      const zeilen = druck(bon([item('Salami Spezial mit sehr langem Namen und Extras dazu', 3, ['P', 5])]), paperWidth)
       const erste = zeilen.findIndex(l => l.text.includes('Salami'))
       const folge = zeilen[erste + 1]
 
       expect(zeilen[erste].text).toMatch(/^3x \(P 5\) Salami/)
+      // Die Folgezeile traegt den Rest des Namens, nicht Menge oder Betrag.
+      expect(folge.text).toMatch(/^\S+( \S+)*$/)
+      expect(folge.text).not.toMatch(/EUR|\dx/)
       expect(folge.text.length).toBeGreaterThan(0)
       expect(folge.leadDots).toBe(36)
       expect(rechteKante(zeilen[erste])).toBe(papierDots)
@@ -1418,8 +1435,11 @@ describe('order-receipt.renderer — Mengenspalte und Nummernspalte (#1707)', ()
       for (const [haupt, name] of [
         [hawaii, 'ExtraKaese'],
         [hauptMenue, 'Pommes'],
+        [hauptMenue, 'ExtraKaese'],
       ] as const) {
-        const unter = zeilen.filter(l => l.text.includes(name)).pop()!
+        // Die Unterzeile ist die erste mit diesem Namen NACH ihrer Hauptzeile — nicht die letzte im Bon.
+        const unter = zeilen.slice(zeilen.indexOf(haupt) + 1).find(l => l.text.includes(name))!
+        expect(unter, `Unterzeile „${name}" fehlt`).toBeDefined()
         // Mindestens so weit rechts vom Klammeranfang wie bisher (4 Zeichen Font B = 36 Dots), nie links davon.
         const abstand = unter.leadDots - startDot(haupt, '(')
         expect(unter.charDots, `„${name}" nicht in Font B`).toBe(9)

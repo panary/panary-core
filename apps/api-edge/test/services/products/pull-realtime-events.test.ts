@@ -36,6 +36,7 @@ describe('Pull-Apply am Katalog erreicht die verbundenen Kassen (#1717)', () => 
       published.push({ event, data: (hook.dispatch ?? data) as Published['data'] })
     }
     app.channel('authenticated').join(connection as never)
+    // `publish` ist das interne Ereignis von transport-commons, an dem der Socket-Transport hängt: nicht typisiert.
     ;(app as any).on('publish', record)
     onTestFinished(() => {
       app.channel('authenticated').leave(connection as never)
@@ -59,6 +60,7 @@ describe('Pull-Apply am Katalog erreicht die verbundenen Kassen (#1717)', () => 
       { provider: undefined },
     )) as unknown as Record<string, unknown> & { _id: string }
     onTestFinished(async () => {
+      // Der Client ist in den App-Typen kein Knex; `any` wie in den Nachbar-Suiten.
       await (app.get('sqliteClient') as any).table('products').where({ _id: product._id }).del()
     })
     return product

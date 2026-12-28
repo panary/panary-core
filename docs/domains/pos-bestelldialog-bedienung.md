@@ -191,7 +191,7 @@ noch nicht geprüft.
 
 Ein Ereignis, das während eines Verbindungsabbruchs zwischen Kasse und Edge ausfällt, holt der Katalog der Kasse
 nicht nach; dann steht der alte Stand bis zum Neuladen (core#1717 hat nur das offene Raster behandelt). Verschwindet
-eine Kachel, rücken die folgenden auf, auch während jemand gerade tippt.
+eine Kachel, rücken die folgenden auf; ein Tipp genau in diesem Moment bucht das nachgerückte Produkt.
 
 Die Breiten sind im Browser in der Sandbox bei 1920 und 1280 px geprüft, nicht auf Kundenhardware
 und nicht im Tauri-WebView. Die untere Leiste lief bei 1280 px über, behoben mit

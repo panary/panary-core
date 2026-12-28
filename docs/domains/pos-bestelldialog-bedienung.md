@@ -4,7 +4,7 @@ title: POS-Kasse — Schließen, Kombinationen mit Stückzahl, Steuerleiste
 description: 'Wie die Kasse das Schließen absichert, Kombinationen stückweise bildet und auflöst, Modifier-Mengen anzeigt, beim Hinzufügen zur Zeile scrollt und sie hervorhebt, die markierte Zeile über die Steuerleiste bearbeitet und ihre Zonen auf breiten wie schmalen Kassen anordnet und mit Maus einen Hover zeigt.'
 tags: [orders, pos, ui]
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-10-27T15:00:00Z }
+generated: { by: claude-code/sonnet-5.6, at: 2026-12-28T21:58:00Z }
 ---
 
 # POS-Bestelldialog — Bedienung
@@ -61,6 +61,15 @@ Kombination auf.
 **Grenze:** Eine Zeile mit Modifiern „je Zeile" (`modifierScope` nicht `unit`) ist nicht teilbar
 (`isSplittableLine`). Beim Kombinieren geht sie dann als Ganzes, beim Herauslösen kommt die Meldung
 „nur als Ganzes herauslösen".
+
+## Produktraster folgt dem Katalog (core#1717)
+
+Die Kacheln einer Produktgruppe sind aus dem Katalog abgeleitet (`#gridSource` und `#gridButtons`), auch in der
+Nachfolger-Gruppe eines Menüs. Löschen, Deaktivieren, Umbenennen und eine Preisänderung aus dem Abgleich wirken auf
+das offene Raster, ohne Neuladen. Vorher kopierte das Raster die Produkte beim Öffnen der Gruppe: Die Kachel blieb
+stehen, bis jemand die Gruppe neu öffnete, und ein Tipp buchte den alten Preis. Gebuchte Zeilen behalten Name und
+Preis. `clearButtons()` setzt die Quelle zurück, ein Ablauf (Menü, Pager, Tisch, Kombination) zeigt nur seine
+Tasten. Optionsgruppen, Extra- und Soßen-Raster kopieren weiter beim Öffnen des Schritts.
 
 ## Warenkorb-Anzeige
 
@@ -179,6 +188,10 @@ meldet der WebView `prefers-reduced-motion: reduce`, und die Kasse blendet nur e
 noch nicht geprüft.
 
 ## Nicht abgedeckt
+
+Ein Ereignis, das während eines Verbindungsabbruchs zwischen Kasse und Edge ausfällt, holt der Katalog der Kasse
+nicht nach; dann steht der alte Stand bis zum Neuladen (core#1717 hat nur das offene Raster behandelt). Verschwindet
+eine Kachel, rücken die folgenden auf; ein Tipp genau in diesem Moment bucht das nachgerückte Produkt.
 
 Die Breiten sind im Browser in der Sandbox bei 1920 und 1280 px geprüft, nicht auf Kundenhardware
 und nicht im Tauri-WebView. Die untere Leiste lief bei 1280 px über, behoben mit

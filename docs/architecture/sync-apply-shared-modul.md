@@ -88,9 +88,11 @@ andere Fehler zählt als `rejected`, steht im Sync-Lauf als `REJECTED` (der Lauf
 als `sync.pull.apply_failed` mit `op: remove` geloggt.
 
 🚫 **Eine abgelehnte Löschung wird nicht wiederholt.** `upsertCursor` rückt unabhängig vom Ergebnis vor, wie bei
-abgelehntem Anlegen und Ändern. Der Datensatz bleibt am Edge stehen, bis die Cloud ihn erneut meldet oder ein
-Bootstrap die Tabelle neu aufbaut. Ein Halten des Cursors würde den Pull an einem dauerhaft abgelehnten Datensatz
-blockieren.
+abgelehntem Anlegen und Ändern, auch nach einem vorübergehenden Fehler. Der Datensatz bleibt am Edge stehen. Ein
+Bootstrap heilt das nur, wo er die Tabelle leert; `discounts` und `tenants` gehören nicht dazu. Ein Halten des
+Cursors würde den Pull an einem dauerhaft abgelehnten Datensatz blockieren.
+
+Der Sync-Lauf zählt Ablehnungen über alle Seiten, nicht aus der bei 500 gekappten Detail-Liste.
 
 ### Unveränderte Records werden nicht gepatcht (#1105)
 

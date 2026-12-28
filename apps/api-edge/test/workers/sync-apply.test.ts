@@ -8,6 +8,7 @@
 // Bootstrap-Pfads (kein find nach Truncate).
 import assert from 'assert'
 
+import { NotFound } from '@feathersjs/errors'
 import { SyncOp, SyncRunRecordStatus, type SyncPullResponse } from '@panary/sync/domain'
 
 import { vi } from 'vitest'
@@ -155,6 +156,45 @@ describe('sync-apply — applyPulledRecords', () => {
     )
     assert.deepStrictEqual(calls.remove, ['p-0'])
     assert.strictEqual((store.get('p-1') as { name: string }).name, 'Produkt p-1')
+  })
+
+  // core#1719: Der Cursor rueckt trotzdem vor. Eine verschluckte Loeschung bliebe unbemerkt am Edge stehen.
+  it('fuehrt eine gescheiterte Loeschung als REJECTED und wendet den Rest der Seite an', async () => {
+    store.set('p-0', { _id: 'p-0', name: 'Bleibt stehen' })
+    const warn = vi.spyOn(logger, 'warn')
+    vi.spyOn(service, 'remove').mockRejectedValueOnce(new Error('SQLITE_BUSY: database is locked'))
+
+    const result = await applyPulledRecords(app, 'products', [
+      pullRecord('p-0', { deletedAt: now, record: undefined }),
+      pullRecord('p-1'),
+    ])
+
+    assert.strictEqual(result.applied, 1)
+    assert.strictEqual(result.rejected, 1)
+    assert.deepStrictEqual(
+      result.details.map(d => [d.entityId, d.op, d.status, d.reason]),
+      [
+        ['p-0', SyncOp.REMOVE, SyncRunRecordStatus.REJECTED, 'SQLITE_BUSY: database is locked'],
+        ['p-1', SyncOp.CREATE, SyncRunRecordStatus.ACCEPTED, undefined],
+      ],
+    )
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'sync.pull.apply_failed', entityId: 'p-0', op: SyncOp.REMOVE }),
+    )
+  })
+
+  it('fuehrt die Loeschung eines schon fehlenden Datensatzes als ACCEPTED', async () => {
+    vi.spyOn(service, 'remove').mockRejectedValueOnce(new NotFound("No record found for id 'p-weg'"))
+
+    const result = await applyPulledRecords(app, 'products', [
+      pullRecord('p-weg', { deletedAt: now, record: undefined }),
+    ])
+
+    assert.strictEqual(result.rejected, 0)
+    assert.deepStrictEqual(
+      result.details.map(d => [d.entityId, d.op, d.status]),
+      [['p-weg', SyncOp.REMOVE, SyncRunRecordStatus.ACCEPTED]],
+    )
   })
 
   it('batcht den Existenz-Check: EIN find pro Seite, NIE get pro Record', async () => {

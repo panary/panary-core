@@ -17,6 +17,7 @@
 // vollen 500er-Seite spart das 499 Feathers-Roundtrips (inkl. Hook-Chains).
 import { isDeepStrictEqual } from 'node:util'
 
+import { NotFound } from '@feathersjs/errors'
 import { logger } from '@panary/shared-backend'
 import {
   rateLimitDelayMs,
@@ -477,10 +478,13 @@ export const applyPulledRecords = async (
     try {
       if (item.deletedAt) {
         op = SyncOp.REMOVE
-        await app
-          .service(service as any)
-          .remove(item._id, { provider: undefined, fromSync: true } as any)
-          .catch(() => undefined)
+        try {
+          await app.service(service as any).remove(item._id, { provider: undefined, fromSync: true } as any)
+        } catch (err) {
+          // Schon weg ist das Ziel der Loeschung. Jeder andere Fehler laesst den Datensatz stehen, und der
+          // Cursor bringt die Loeschung nicht noch einmal (core#1719).
+          if (!(err instanceof NotFound)) throw err
+        }
         applied++
         details.push({ service, entityId: item._id, op, status: SyncRunRecordStatus.ACCEPTED })
         continue
@@ -538,6 +542,7 @@ export const applyPulledRecords = async (
         event: 'sync.pull.apply_failed',
         service,
         entityId: item._id,
+        op,
         errorMessage: err instanceof Error ? err.message : String(err),
         validationErrors: extractAjvValidationErrors(err),
       })

@@ -48,7 +48,7 @@ const cachedGroups = () => [
   { _id: 'g3', name: 'Pizza', status: 'ACTIVE', index: 1 },
 ]
 
-function setup() {
+function setup(cached: () => unknown[] = cachedGroups) {
   const authenticated = signal(false)
   const connectionLosses = signal(0)
   const effects = createEffectScheduler()
@@ -84,7 +84,7 @@ function setup() {
         provide: OFFLINE_CACHE,
         useValue: {
           isReady: () => true,
-          readAll: () => Promise.resolve(cachedGroups()),
+          readAll: () => Promise.resolve(cached()),
           upsertMany: () => Promise.resolve(),
         },
       },
@@ -158,7 +158,7 @@ describe('ProductGroupService — nach einem Verbindungsabbruch (core#1718)', ()
     let release: (value: unknown) => void = () => undefined
     serverFind
       .mockImplementationOnce(() => Promise.resolve({ total: 1, limit: 0, skip: 0, data: [] }))
-      .mockImplementationOnce(() => new Promise(resolve => (release = resolve)))
+      .mockImplementationOnce(() => new Promise(resolve => (release = resolve as (value: unknown) => void)))
     void service.loadDocuments()
     await settle()
 
@@ -174,5 +174,33 @@ describe('ProductGroupService — nach einem Verbindungsabbruch (core#1718)', ()
 
     expect(service.productGroups().map(group => group._id)).toEqual(['g11'])
     expect(service.isLoading()).toBe(false)
+  })
+  it('gilt nicht als geladen, wenn ein ueberholter Erst-Load scheitert, waehrend der neue laeuft', async () => {
+    const { service, effects, authenticated, dropConnection, serverFind } = setup(() => [])
+    let fail: (reason: Error) => void = () => undefined
+    let release: (value: unknown) => void = () => undefined
+    const count = () => Promise.resolve({ total: 1, limit: 0, skip: 0, data: [] })
+    serverFind
+      .mockImplementationOnce(count)
+      .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
+      .mockImplementationOnce(count)
+      .mockImplementationOnce(() => new Promise(resolve => (release = resolve as (value: unknown) => void)))
+    authenticated.set(true)
+    await tick(effects)
+    dropConnection()
+    authenticated.set(true)
+    await tick(effects)
+
+    fail(new Error('Verbindung weg'))
+    await tick(effects)
+
+    expect(service.isLoaded()).toBe(false)
+    expect(service.isLoading()).toBe(true)
+
+    release({ total: 1, limit: 250, skip: 0, data: [{ _id: 'g11', name: 'Neu', status: 'ACTIVE', index: 0 }] })
+    await tick(effects)
+
+    expect(service.isLoaded()).toBe(true)
+    expect(service.productGroups().map(group => group._id)).toEqual(['g11'])
   })
 })

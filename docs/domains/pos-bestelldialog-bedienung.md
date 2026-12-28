@@ -189,9 +189,10 @@ noch nicht geprüft.
 
 ## Nicht abgedeckt
 
-Ein Ereignis, das während eines Verbindungsabbruchs zwischen Kasse und Edge ausfällt, holt der Katalog der Kasse
-nicht nach; dann steht der alte Stand bis zum Neuladen (core#1717 hat nur das offene Raster behandelt). Verschwindet
-eine Kachel, rücken die folgenden auf; ein Tipp genau in diesem Moment bucht das nachgerückte Produkt.
+Nach einem Verbindungsabbruch zwischen Kasse und Edge lädt die Kasse Produkte und Gruppen neu
+([ADR 0008](../adr/0008-offline-cache-architecture.md), core#1718). Startet sie ohne erreichbaren Edge neu, kann eine
+während des Abbruchs gelöschte Kachel aus dem Offline-Cache wieder erscheinen (core#1721). Verschwindet eine Kachel,
+rücken die folgenden auf; ein Tipp genau in diesem Moment bucht das nachgerückte Produkt.
 
 Die Breiten sind im Browser in der Sandbox bei 1920 und 1280 px geprüft, nicht auf Kundenhardware
 und nicht im Tauri-WebView. Die untere Leiste lief bei 1280 px über, behoben mit

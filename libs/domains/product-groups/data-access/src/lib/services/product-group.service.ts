@@ -124,7 +124,7 @@ export class ProductGroupService extends BaseService<ProductGroup> {
       this.#isLoaded.set(true)
     } catch (error) {
       console.error('Fehler beim Laden der Produktgruppen:', error)
-      this.#isLoaded.set(true) // Endlosschleife verhindern
+      if (this.#lossesAtLoad() === losses) this.#isLoaded.set(true) // Endlosschleife verhindern
     } finally {
       // Ein überholter Load lässt den Zustand des neueren stehen.
       if (this.#lossesAtLoad() === losses) {

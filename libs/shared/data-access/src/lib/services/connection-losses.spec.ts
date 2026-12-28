@@ -26,6 +26,7 @@ vi.mock('@feathersjs/feathers', () => ({
 }))
 
 function setup() {
+  for (const event of Object.keys(handlers)) delete handlers[event]
   const injector = Injector.create({
     providers: [
       { provide: AppConfigService, useValue: { apiUrl: 'http://edge.test:3030/api', appVersion: '26.12.18' } },

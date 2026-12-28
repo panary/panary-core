@@ -49,7 +49,7 @@ const cachedProducts = () => [
   { _id: 'p3', name: 'Apfel', status: 'ACTIVE' },
 ]
 
-function setup() {
+function setup(cached: () => unknown[] = cachedProducts) {
   const authenticated = signal(false)
   const connectionLosses = signal(0)
   const effects = createEffectScheduler()
@@ -86,7 +86,7 @@ function setup() {
         provide: OFFLINE_CACHE,
         useValue: {
           isReady: () => true,
-          readAll: () => Promise.resolve(cachedProducts()),
+          readAll: () => Promise.resolve(cached()),
           upsertMany: () => Promise.resolve(),
         },
       },
@@ -183,7 +183,7 @@ describe('ProductService — nach einem Verbindungsabbruch (core#1718)', () => {
     let release: (value: unknown) => void = () => undefined
     serverFind
       .mockImplementationOnce(() => Promise.resolve({ total: 1, limit: 0, skip: 0, data: [] }))
-      .mockImplementationOnce(() => new Promise(resolve => (release = resolve)))
+      .mockImplementationOnce(() => new Promise(resolve => (release = resolve as (value: unknown) => void)))
     void service.loadDocuments()
     await settle()
 
@@ -201,6 +201,35 @@ describe('ProductService — nach einem Verbindungsabbruch (core#1718)', () => {
     expect(service.isLoading()).toBe(false)
   })
 
+  it('gilt nicht als geladen, wenn ein ueberholter Erst-Load scheitert, waehrend der neue laeuft', async () => {
+    const { service, effects, authenticated, dropConnection, serverFind } = setup(() => [])
+    let fail: (reason: Error) => void = () => undefined
+    let release: (value: unknown) => void = () => undefined
+    const count = () => Promise.resolve({ total: 1, limit: 0, skip: 0, data: [] })
+    serverFind
+      .mockImplementationOnce(count)
+      .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
+      .mockImplementationOnce(count)
+      .mockImplementationOnce(() => new Promise(resolve => (release = resolve as (value: unknown) => void)))
+    authenticated.set(true)
+    await tick(effects)
+    dropConnection()
+    authenticated.set(true)
+    await tick(effects)
+
+    fail(new Error('Verbindung weg'))
+    await tick(effects)
+
+    expect(service.isLoaded()).toBe(false)
+    expect(service.isLoading()).toBe(true)
+
+    release({ total: 1, limit: 250, skip: 0, data: [{ _id: 'p11', name: 'Neu', status: 'ACTIVE' }] })
+    await tick(effects)
+
+    expect(service.isLoaded()).toBe(true)
+    expect(service.products().map(product => product._id)).toEqual(['p11'])
+  })
+
   it('behaelt die alte Liste, wenn das Neuladen scheitert, und versucht es nicht in einer Schleife', async () => {
     const { service, effects, authenticated, dropConnection, serverFind } = await setupLoaded()
     serverFind.mockImplementation(() => Promise.reject(new Error('Server weg')))
@@ -212,7 +241,7 @@ describe('ProductService — nach einem Verbindungsabbruch (core#1718)', () => {
     await tick(effects)
     await tick(effects)
 
-    expect(serverFind.mock.calls.length).toBeLessThanOrEqual(calls + 1)
+    expect(serverFind.mock.calls.length).toBe(calls + 1)
     expect(service.products().map(product => product._id)).toEqual(['p9'])
   })
 })

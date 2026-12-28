@@ -234,6 +234,8 @@ Tests: 17 Specs grün (`fake-indexeddb`, node-Environment). `nx lint`/`nx test o
   `BaseService.connectionLosses()` liest dann 0, dort ändert sich nichts.
 - **Grenze:** Der Offline-Cache selbst wird nicht bereinigt. Eine verpasste Löschung bleibt darin und erscheint
   nach einem Offline-Start der Kasse wieder, bis ein Cache-Wipe (neue App-Version) ihn leert.
+- **Grenze:** Ein Live-Ereignis, das während des seitenweisen Ladens eintrifft, kann vom älteren Ergebnis des Loads
+  überschrieben werden. Das galt schon für den ersten Load, jetzt auch nach jedem Abbruch.
 
 ## Roadmap (Folgephasen)
 

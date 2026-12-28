@@ -337,6 +337,23 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     computation: operationMode => defaultOrderChannel(operationMode, this.#deviceChannelAtStart),
   })
   private _productButtons: PosButton[] = []
+  /** Gruppe, deren Katalog-Produkte das Raster zeigt; `null`, solange es die Tasten eines Ablaufs zeigt. */
+  readonly #gridSource = signal<Pick<ProductGroup, '_id' | 'externalId'> | null>(null)
+  /**
+   * Die Kacheln dieser Gruppe, aus dem Katalog abgeleitet statt beim Öffnen kopiert: Löschen, Umbenennen, Preis und
+   * Deaktivieren aus dem Abgleich erreichen das offene Raster (core#1717). Die Kopie buchte auch den alten Preis.
+   */
+  readonly #gridButtons = computed(() => {
+    const group = this.#gridSource()
+    if (!group) return null
+    return this.#gridProducts(group._id, group.externalId).map(product => {
+      const button = toPosButton(product)
+      button.callback = () => {
+        this.increaseLineItem(button)
+      }
+      return button
+    })
+  })
   private _table: string | undefined = undefined
   /** Schritt der Abschlusskette, den das Raster gerade zeigt (core#1069). */
   #closingStep: ClosingStep | null = null
@@ -520,8 +537,8 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.#lineItems
   }
 
-  get productButtons() {
-    return this._productButtons
+  get productButtons(): PosButton[] {
+    return this.#gridButtons() ?? this._productButtons
   }
 
   get functionButtons() {
@@ -935,6 +952,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.#customizeSplits = []
     this._functionButtons = []
     this._productButtons = []
+    this.#gridSource.set(null)
     this._functionBlockLabel = ''
     this.corporateCustomers = []
     this.customerNotice = null
@@ -1125,14 +1143,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.activeProductGroupId.set(productGroup._id)
     this.setInfoBoxText(productGroup.name, productGroup.color)
     this._selectedProductIndex = null
-    // VM-Kopien statt Store-Referenzen — der Dialog darf Cache-Objekte nicht mutieren
-    this._productButtons = this.#gridProducts(productGroup._id, productGroup.externalId).map(product => {
-      const button = toPosButton(product)
-      button.callback = () => {
-        this.increaseLineItem(button)
-      }
-      return button
-    })
+    this.#gridSource.set(productGroup)
   }
 
   /**
@@ -1162,14 +1173,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this._selectedProductIndex = null
     this._selectedCombinationIndex = [null, null]
     this._lastParentId = undefined
-    // VM-Kopien statt Store-Referenzen — der Dialog darf Cache-Objekte nicht mutieren
-    this._productButtons = this.#gridProducts(group._id, group.externalId).map(product => {
-      const button = toPosButton(product)
-      button.callback = () => {
-        this.increaseLineItem(button)
-      }
-      return button
-    })
+    this.#gridSource.set(group)
   }
 
   setProductionTimeSubbuttons() {
@@ -2129,14 +2133,7 @@ export class OrderDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     })
     this._functionBlockLabel = byExternId.name
     this.setInfoBoxText(byExternId.name)
-    // VM-Kopien statt Store-Referenzen — der Dialog darf Cache-Objekte nicht mutieren
-    this._productButtons = this.#gridProducts(byExternId._id, byExternId.externalId).map(successor => {
-      const button = toPosButton(successor)
-      button.callback = () => {
-        this.increaseLineItem(button)
-      }
-      return button
-    })
+    this.#gridSource.set(byExternId)
   }
 
   setCombiSubButtons() {

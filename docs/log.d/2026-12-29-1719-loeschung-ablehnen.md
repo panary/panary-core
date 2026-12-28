@@ -1,0 +1,1 @@
+* **Fix**: Eine gescheiterte Löschung aus dem Cloud-Pull gilt nicht mehr als angenommen ([#1719](https://github.com/panary/panary-core/issues/1719)). Nur `NotFound` bleibt ein Erfolg, alles andere steht im Sync-Lauf als `REJECTED` und im Log. Wiederholt wird die Löschung nicht, weil der Cursor vorrückt ([Sync-Pull-Apply](../architecture/sync-apply-shared-modul.md)).

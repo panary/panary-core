@@ -81,6 +81,17 @@ werden via `remove` angewandt. Fehler pro Record blockieren nie die Seite
 (REJECTED-Detail + Wide-Event-Log). Idempotent: dieselbe Seite doppelt
 angewandt schreibt beim zweiten Lauf nichts.
 
+### Gescheiterte Löschungen sind sichtbar (#1719)
+
+Bei `remove` ist nur `NotFound` ein Erfolg: Der Datensatz ist dann schon weg, etwa weil der Edge ihn nie hatte. Jeder
+andere Fehler zählt als `rejected`, steht im Sync-Lauf als `REJECTED` (der Lauf als teilweise gescheitert) und wird
+als `sync.pull.apply_failed` mit `op: remove` geloggt.
+
+🚫 **Eine abgelehnte Löschung wird nicht wiederholt.** `upsertCursor` rückt unabhängig vom Ergebnis vor, wie bei
+abgelehntem Anlegen und Ändern. Der Datensatz bleibt am Edge stehen, bis die Cloud ihn erneut meldet oder ein
+Bootstrap die Tabelle neu aufbaut. Ein Halten des Cursors würde den Pull an einem dauerhaft abgelehnten Datensatz
+blockieren.
+
 ### Unveränderte Records werden nicht gepatcht (#1105)
 
 Der Existenz-Check lädt seit panary/panary-core#1105 die **volle Zeile** statt nur `_id`.

@@ -218,6 +218,25 @@ Tests: 17 Specs grün (`fake-indexeddb`, node-Environment). `nx lint`/`nx test o
 - **Grenze:** Die Auswertung bildet die Feathers-Query nach, nicht den Server. Was der Server zusätzlich
   einschränkt (`multiTenancy`, Resolver), steckt schon im Cache-Inhalt, weil der aus Online-Antworten stammt.
 
+## Nachtrag (2026-12-28, core#1718): Nach einem Verbindungsabbruch kommt der Katalog neu vom Server
+
+- **Problem:** Ereignisse aus der Zeit eines Abbruchs erreichen die Kasse nie. Produkte und Produktgruppen luden
+  nach dem Reconnect nur neu, wenn ihr Stand aus dem Cache stammte; ein online geladener Stand blieb stehen. Der
+  Delta-Abgleich (Phase 3) hilft nicht: Er schreibt in den Cache, nicht in die Liste, und sieht keine Löschungen.
+- **Fix:** Der `ConnectionService` zählt Socket-Abbrüche (`connectionLosses`). Jeder Load merkt sich den Zähler,
+  `shouldAutoLoad` lädt nach der nächsten Anmeldung neu, wenn er abweicht. Ein Zähler statt eines Schalters, weil so
+  auch ein zweiter Abbruch während des Neuladens erkannt wird: Ein Load aus der alten Verbindung sperrt den neuen
+  nicht und wird verworfen, falls er noch antwortet.
+- **Kein Cache-Rückfall beim Neuladen:** Hält die Liste schon einen Server-Stand, lesen `count()` und `find()` mit
+  `serverOnly`. Der Cache entfernt nur, was per `removed` ankam; der Rückfall holte verpasste Löschungen zurück.
+  Scheitert das Neuladen, bleibt die bisherige Liste stehen, der nächste Versuch folgt nach dem nächsten Abbruch.
+- **Cloud:** Die Cloud setzt am Token `ConnectionService` ihren eigenen Dienst ein. Er führt keinen Zähler,
+  `BaseService.connectionLosses()` liest dann 0, dort ändert sich nichts.
+- **Grenze:** Der Offline-Cache selbst wird nicht bereinigt. Eine verpasste Löschung bleibt darin und erscheint
+  nach einem Offline-Start der Kasse wieder, bis ein Cache-Wipe (neue App-Version) ihn leert.
+- **Grenze:** Ein Live-Ereignis, das während des seitenweisen Ladens eintrifft, kann vom älteren Ergebnis des Loads
+  überschrieben werden. Das galt schon für den ersten Load, jetzt auch nach jedem Abbruch.
+
 ## Roadmap (Folgephasen)
 
 2. ✅ **Read-Pfad + POS-Aktivierung** (siehe oben) — erledigt.

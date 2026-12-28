@@ -137,6 +137,12 @@ export class ConnectionService {
   /** `apikeys.lastUsedAt` des Geraets — Grundlage der Dauer-Anzeige. */
   readonly #deviceOfflineSince: WritableSignal<string | null> = signal(null)
 
+  /**
+   * Zahl der Verbindungsabbrüche seit App-Start (core#1718). Live-Ereignisse aus der Zeit eines Abbruchs kommen nie
+   * an. Wer eine Liste im Speicher hält, erkennt daran, dass er sie nach der nächsten Anmeldung neu laden muss.
+   */
+  readonly #connectionLosses: WritableSignal<number> = signal(0)
+
   readonly connectionState = computed(() => {
     const linked = this.#serverLink().isConnected
     const auth = this.#isAuthenticated()
@@ -638,6 +644,10 @@ export class ConnectionService {
     this.socketConnect()
   }
 
+  get connectionLosses(): Signal<number> {
+    return this.#connectionLosses.asReadonly()
+  }
+
   socketConnect(): void {
     this.#connectionError.set(null)
     // #deviceAuthRejection wird hier bewusst NICHT zurueckgesetzt: der Socket
@@ -795,6 +805,7 @@ export class ConnectionService {
           connectedAt: '-',
         })
         this.#isAuthenticated.set(false)
+        this.#connectionLosses.update(losses => losses + 1)
         console.log(`Socket disconnected. Reason:`, reason)
         // Reset error on disconnect (unless specific error caused it, but usually standard disconnect)
         // this.#connectionError.set(null)

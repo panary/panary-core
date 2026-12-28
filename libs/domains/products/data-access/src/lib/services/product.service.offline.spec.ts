@@ -157,10 +157,13 @@ describe('ProductService — nach einem Verbindungsabbruch (core#1718)', () => {
     expect(service.products().map(product => [product._id, product.name])).toEqual([['p9', 'Umbenannt']])
   })
 
-  it('laedt ohne Abbruch nicht erneut', async () => {
-    const { effects, serverFind } = await setupLoaded()
+  it('laedt ohne Abbruch nicht erneut, auch wenn sich die Anmeldung erneuert', async () => {
+    const { effects, authenticated, serverFind } = await setupLoaded()
     const calls = serverFind.mock.calls.length
 
+    authenticated.set(false)
+    await tick(effects)
+    authenticated.set(true)
     await tick(effects)
 
     expect(serverFind.mock.calls.length).toBe(calls)

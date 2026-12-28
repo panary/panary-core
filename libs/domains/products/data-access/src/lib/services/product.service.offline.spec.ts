@@ -179,10 +179,13 @@ describe('ProductService — nach einem Verbindungsabbruch (core#1718)', () => {
 
   it('ein haengender Load sperrt das Neuladen nach dem naechsten Abbruch nicht und ueberschreibt es nicht', async () => {
     const { service, effects, authenticated, dropConnection, serverFind, serverProducts } = await setupLoaded()
-    // Der Abbruch trifft den Load mitten im Flug: Seine Antwort kommt erst viel später (oder nie).
+    // Der Abbruch trifft den Load mitten im Flug: Die Anzahl ist da, die Seite kommt erst viel später (oder nie).
     let release: (value: unknown) => void = () => undefined
-    serverFind.mockImplementationOnce(() => new Promise(resolve => (release = resolve)))
+    serverFind
+      .mockImplementationOnce(() => Promise.resolve({ total: 1, limit: 0, skip: 0, data: [] }))
+      .mockImplementationOnce(() => new Promise(resolve => (release = resolve)))
     void service.loadDocuments()
+    await settle()
 
     dropConnection()
     await tick(effects)
@@ -191,7 +194,7 @@ describe('ProductService — nach einem Verbindungsabbruch (core#1718)', () => {
     await tick(effects)
     expect(service.products().map(product => product._id)).toEqual(['p11'])
 
-    release({ total: 1, limit: 0, skip: 0, data: [] })
+    release({ total: 1, limit: 250, skip: 0, data: [{ _id: 'p9', name: 'Veraltet', status: 'ACTIVE' }] })
     await tick(effects)
 
     expect(service.products().map(product => product._id)).toEqual(['p11'])

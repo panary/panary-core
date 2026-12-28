@@ -156,15 +156,20 @@ describe('ProductGroupService — nach einem Verbindungsabbruch (core#1718)', ()
   it('ein haengender Load sperrt das Neuladen nicht und ueberschreibt es spaeter nicht', async () => {
     const { service, effects, authenticated, dropConnection, serverFind, serverGroups } = await setupLoaded()
     let release: (value: unknown) => void = () => undefined
-    serverFind.mockImplementationOnce(() => new Promise(resolve => (release = resolve)))
+    serverFind
+      .mockImplementationOnce(() => Promise.resolve({ total: 1, limit: 0, skip: 0, data: [] }))
+      .mockImplementationOnce(() => new Promise(resolve => (release = resolve)))
     void service.loadDocuments()
+    await settle()
 
     dropConnection()
     await tick(effects)
     serverGroups.splice(0, serverGroups.length, { _id: 'g11', name: 'Neu', status: 'ACTIVE', index: 0 })
     authenticated.set(true)
     await tick(effects)
-    release({ total: 1, limit: 0, skip: 0, data: [] })
+    expect(service.productGroups().map(group => group._id)).toEqual(['g11'])
+
+    release({ total: 1, limit: 250, skip: 0, data: [{ _id: 'g9', name: 'Veraltet', status: 'ACTIVE', index: 0 }] })
     await tick(effects)
 
     expect(service.productGroups().map(group => group._id)).toEqual(['g11'])

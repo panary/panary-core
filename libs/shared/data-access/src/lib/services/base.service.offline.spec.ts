@@ -117,6 +117,15 @@ describe('BaseService offline — count und paginierter find aus dem Cache (core
 
     await expect(service.count({ status: 'ACTIVE' })).resolves.toBe(2)
   })
+
+  it('mit serverOnly faellt weder count() noch find() auf den Cache zurueck (core#1718)', async () => {
+    const { service, serverFind } = setup({ offline: false, serverFind: () => Promise.reject(new Error('Timeout')) })
+
+    await expect(service.count({ status: 'ACTIVE' }, { serverOnly: true })).rejects.toThrow('Timeout')
+    await expect(service.find({ serverOnly: true, query: { status: 'ACTIVE' } })).rejects.toThrow('Timeout')
+    // Der Schluessel bleibt im Client.
+    expect(serverFind).toHaveBeenLastCalledWith({ query: { status: 'ACTIVE' } })
+  })
 })
 
 describe('BaseService — Bediener-Token an Lesezugriffen (#713)', () => {

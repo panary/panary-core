@@ -50,6 +50,7 @@ const cachedGroups = () => [
 
 function setup() {
   const authenticated = signal(false)
+  const connectionLosses = signal(0)
   const effects = createEffectScheduler()
   const serverGroups = [{ _id: 'g9', name: 'Server-Stand', status: 'ACTIVE', index: 0 }]
   const serverFind = vi.fn((params: { query: { $limit?: number } }) =>
@@ -68,6 +69,7 @@ function setup() {
         useValue: {
           productGroupService: { find: serverFind },
           isAuthenticated: authenticated,
+          connectionLosses,
           connectionState: computed(() => ({ status: authenticated() ? 'authenticated' : 'disconnected' })),
         },
       },
@@ -90,7 +92,12 @@ function setup() {
   })
 
   const service = runInInjectionContext(injector, () => new ProductGroupService())
-  return { service, effects, authenticated, serverFind }
+  /** Was der Socket beim Abbruch tut: zählen und die Anmeldung zurücksetzen. */
+  const dropConnection = () => {
+    connectionLosses.update(losses => losses + 1)
+    authenticated.set(false)
+  }
+  return { service, effects, authenticated, dropConnection, serverFind, serverGroups }
 }
 
 /** Effects laufen lassen und die angestossenen Loads abwarten (mehrere Mikrotask-Runden). */
@@ -120,5 +127,47 @@ describe('ProductGroupService — Auto-Load offline und nach dem Reconnect (core
 
     expect(serverFind).toHaveBeenCalled()
     expect(service.productGroups().map(group => group._id)).toEqual(['g9'])
+  })
+})
+
+describe('ProductGroupService — nach einem Verbindungsabbruch (core#1718)', () => {
+  /** Kasse, die online gestartet ist und den Server-Stand geladen hat. */
+  async function setupLoaded() {
+    const context = setup()
+    context.authenticated.set(true)
+    await tick(context.effects)
+    return context
+  }
+
+  it('laedt nach dem Wiederverbinden neu: geloeschte Gruppe weg, umbenannte neu benannt', async () => {
+    const { service, effects, authenticated, dropConnection, serverGroups } = await setupLoaded()
+    serverGroups.push({ _id: 'g10', name: 'Wird geloescht', status: 'ACTIVE', index: 1 })
+    await service.loadDocuments()
+
+    dropConnection()
+    await tick(effects)
+    serverGroups.splice(0, serverGroups.length, { _id: 'g9', name: 'Umbenannt', status: 'ACTIVE', index: 0 })
+    authenticated.set(true)
+    await tick(effects)
+
+    expect(service.productGroups().map(group => [group._id, group.name])).toEqual([['g9', 'Umbenannt']])
+  })
+
+  it('ein haengender Load sperrt das Neuladen nicht und ueberschreibt es spaeter nicht', async () => {
+    const { service, effects, authenticated, dropConnection, serverFind, serverGroups } = await setupLoaded()
+    let release: (value: unknown) => void = () => undefined
+    serverFind.mockImplementationOnce(() => new Promise(resolve => (release = resolve)))
+    void service.loadDocuments()
+
+    dropConnection()
+    await tick(effects)
+    serverGroups.splice(0, serverGroups.length, { _id: 'g11', name: 'Neu', status: 'ACTIVE', index: 0 })
+    authenticated.set(true)
+    await tick(effects)
+    release({ total: 1, limit: 0, skip: 0, data: [] })
+    await tick(effects)
+
+    expect(service.productGroups().map(group => group._id)).toEqual(['g11'])
+    expect(service.isLoading()).toBe(false)
   })
 })

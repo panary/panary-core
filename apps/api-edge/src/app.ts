@@ -29,7 +29,7 @@ import { secureByDefault } from '@panary/shared-backend'
 import { authentication } from './authentication'
 import os from 'os'
 import { getLocalIpAddress, renderStatusPage } from './status-page'
-import { findReportableCloudConnection } from './utils/cloud-connection-lookup'
+import { findReportableCloudConnection, readMasterDataState } from './utils/cloud-connection-lookup'
 import { tenantSuspensionForHealth } from './utils/cloud-tenant-suspension'
 import { PairingStatus } from '@panary/cloud-connection/domain'
 import { systemModeFromPairing } from './utils/system-mode'
@@ -271,6 +271,8 @@ app.use(async (ctx, next) => {
       emergencyOverrideSince,
       requiredEdgeMinVersion,
       requiredPosMinVersion,
+      // Ist der Stammdatenbestand vollständig (kein laufender oder abgebrochener Bootstrap)? Fehlt = unbekannt.
+      masterData: await readMasterDataState(app),
       // Mandantensperre aus dem letzten Pull (#1401): fehlt = unbekannt, `null` = nicht gesperrt.
       // Verraet nur den Status, keine Mandanten-Daten.
       cloudTenantSuspension: tenantSuspensionForHealth(app, cloudPairingStatus === PairingStatus.CONNECTED),

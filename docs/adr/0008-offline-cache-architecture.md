@@ -108,7 +108,8 @@ Tests: 17 Specs grün (`fake-indexeddb`, node-Environment). `nx lint`/`nx test o
 - **`PosCacheSyncService`** (`apps/pos-client`): startet beim (Re-)Connect (effect auf `ready` +
   `connectionState='authenticated'`, `untracked`) je Service einen paginierten Pull — Delta
   (`updatedAt > cursor`) wo unterstützt (products, orders), sonst Voll-Refresh-Fallback
-  (product-groups, discounts, locations). Die `find()` cachen über den `BaseService` write-through;
+  (product-groups, discounts, locations). Seit core#1721 laden Produkte, Produktgruppen und Rabatte immer voll
+  (Nachtrag unten). Die `find()` cachen über den `BaseService` write-through;
   der Sync verwaltet nur Cursor + Pagination. `#syncing`-Guard gegen Überlappung.
 - Verifiziert: `nx build pos-client` grün; `nx test offline-cache` grün (32 Specs, inkl. Cursor).
 - Bewusst offen (Folge): Soft-Delete-Reconciliation im Pull (heute via `cacheBuildId`-Wipe +
@@ -233,9 +234,43 @@ Tests: 17 Specs grün (`fake-indexeddb`, node-Environment). `nx lint`/`nx test o
 - **Cloud:** Die Cloud setzt am Token `ConnectionService` ihren eigenen Dienst ein. Er führt keinen Zähler,
   `BaseService.connectionLosses()` liest dann 0, dort ändert sich nichts.
 - **Grenze:** Der Offline-Cache selbst wird nicht bereinigt. Eine verpasste Löschung bleibt darin und erscheint
-  nach einem Offline-Start der Kasse wieder, bis ein Cache-Wipe (neue App-Version) ihn leert.
+  nach einem Offline-Start der Kasse wieder, bis ein Cache-Wipe (neue App-Version) ihn leert. Behoben für
+  Produkte, Produktgruppen und Rabatte im Nachtrag zu core#1721.
 - **Grenze:** Ein Live-Ereignis, das während des seitenweisen Ladens eintrifft, kann vom älteren Ergebnis des Loads
   überschrieben werden. Das galt schon für den ersten Load, jetzt auch nach jedem Abbruch.
+
+## Nachtrag (2026-12-29, core#1721): Der Abgleich beim Verbinden zieht Löschungen nach
+
+- **Problem:** Der Cache entfernt nur, was als `removed`-Ereignis ankommt. Laden und Delta-Abgleich schreiben per
+  Upsert. Eine Löschung während eines Abbruchs blieb darin, und nach dem nächsten Offline-Start zeigte die Kasse den
+  Artikel wieder.
+- **Entscheidung:** `PosCacheSyncService` lädt Produkte, Produktgruppen und Rabatte bei jedem Verbinden voll und
+  ungefiltert statt als Delta. Danach entfernt er einzeln, was vor dem ersten Abruf im Cache lag und in der Antwort
+  fehlt. Ein Datensatz, der währenddessen per Ereignis dazukommt, bleibt.
+- **Nur nach nachweislich vollständigem Lauf:** Jede Seite ist eine Server-Antwort mit `total` (der Cache-Rückfall in
+  `find()` liefert ein bloßes Array), und die letzte Seite enthält den ganzen Rest. Fehler, Teil-Load, eine Seite
+  ohne Fortschritt und jede leere Seite entfernen nichts.
+- **Der Server muss den Bestand als vollständig melden.** Während eines Bootstraps sind die Tabellen der Edge geleert
+  und erst teilweise gefüllt, nach einem Abbruch bleiben sie so. Ihre Antworten sind in sich stimmig, die Kasse kann
+  das nicht erkennen. `/health` der Edge trägt deshalb `masterData: { complete, bootstrapStartedAt }`. Die Kasse fragt
+  vor dem Laden und vor dem Entfernen frisch ab und entfernt nur, wenn beide Antworten vollständig sind und denselben
+  Stempel tragen. Fehlt das Feld oder scheitert die Abfrage, bleibt der Cache, wie er ist. Die Cloud
+  (`systemMode: 'cloud'`) hat keinen Bootstrap und braucht das Feld nicht.
+- **Folge für die Auslieferung:** Gegen eine ältere Edge entfernt die neue Kasse nichts. Die Korrektur braucht Edge
+  und POS.
+- **Währenddessen neu angelegt:** Kommt ein zum Entfernen vorgemerkter Datensatz vorher per Ereignis zurück, bleibt er.
+- **Seiten über `_id > letzte` statt `$skip`:** Sonst rückt bei einer Löschung zwischen zwei Seiten ein ungelesener
+  Datensatz nach vorn, fehlt im Ergebnis und würde entfernt. Der Query-Validator verlangt bei `_id` eine UUID; den
+  Vertrag hält `apps/api-edge/test/services/products/pos-cache-keyset.test.ts`.
+- **Kein `replaceAll`:** Es leert den Store vor dem Schreiben. Ein Abbruch dazwischen ließe die Kasse ohne Katalog.
+  `loadDocuments()` kommt als Ort nicht in Frage: Es lädt nur `ACTIVE`, und `count()`/`find()` antworten beim ersten
+  Load im Fehlerfall unbemerkt aus dem Cache.
+- **Reconnect während eines laufenden Abgleichs:** Der Lauf wird danach wiederholt.
+- **Nicht betroffen:** `orders` spiegelt der `OrderService` selbst. Von `locations` liest die Kasse offline nur den
+  eigenen Standort (core#644), eine Löschung anderer Standorte hat dort keine Wirkung.
+- **Grenze:** Wird der letzte Datensatz einer der drei Sammlungen während eines Abbruchs gelöscht, bleibt er im
+  Cache.
+- **Kosten:** Der Katalog kommt bei jedem Verbinden vollständig über die Leitung, je 200 Datensätze eine Anfrage.
 
 ## Roadmap (Folgephasen)
 

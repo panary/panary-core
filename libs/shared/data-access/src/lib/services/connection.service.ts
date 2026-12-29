@@ -7,6 +7,7 @@ import io, { Socket } from 'socket.io-client'
 import { Utils } from '@panary/shared/util-helpers'
 
 import { AppConfigService, DeviceConfigService } from '@panary/shared/data-access-config'
+import { MasterDataState, parseMasterDataState } from './master-data-state'
 import { parseHealthVersions } from './pos-version-policy'
 import { BusinessDaySchema } from '@panary/businessdays/domain'
 import { buildDeviceSocketAuth } from './device-socket-auth'
@@ -53,6 +54,8 @@ const PAIRING_DISCONNECTED = 'disconnected'
 
 /** Kasse mit Geräte-Zugang. Dieselbe Bedingung wählt den Socket-Zweig und die Fristen (panary/panary-core#1342). */
 const isDeviceStrategy = (deviceConfig: any): boolean => Boolean(deviceConfig?.deviceId && deviceConfig?.apiKey)
+
+const MASTER_DATA_STATE_TIMEOUT_MS = 10_000
 
 @Injectable({
   providedIn: 'root',
@@ -946,6 +949,24 @@ export class ConnectionService {
    */
   async refreshHealth(): Promise<void> {
     if (this.#lastHealthUrl) await this.#fetchHealth(this.#lastHealthUrl)
+  }
+
+  /**
+   * Frischer Beleg aus `/health`, dass der Stammdatenbestand vollständig ist (core#1721). Bewusst kein Signal aus
+   * dem Poll: Der ist bis zu 60 s alt und behält bei Fehlern den letzten Stand.
+   */
+  async fetchMasterDataState(): Promise<MasterDataState | null> {
+    if (!this.#lastHealthUrl) return null
+    const abort = new AbortController()
+    const timeout = setTimeout(() => abort.abort(), MASTER_DATA_STATE_TIMEOUT_MS)
+    try {
+      const res = await fetch(`${this.#lastHealthUrl}/health`, { signal: abort.signal })
+      return res.ok ? parseMasterDataState(await res.json()) : null
+    } catch {
+      return null
+    } finally {
+      clearTimeout(timeout)
+    }
   }
 
   private getBaseUrl(url: string): string {

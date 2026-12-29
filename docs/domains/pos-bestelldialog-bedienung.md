@@ -190,8 +190,9 @@ noch nicht geprüft.
 ## Nicht abgedeckt
 
 Nach einem Verbindungsabbruch zwischen Kasse und Edge lädt die Kasse Produkte und Gruppen neu
-([ADR 0008](../adr/0008-offline-cache-architecture.md), core#1718). Startet sie ohne erreichbaren Edge neu, kann eine
-während des Abbruchs gelöschte Kachel aus dem Offline-Cache wieder erscheinen (core#1721). Verschwindet eine Kachel,
+([ADR 0008](../adr/0008-offline-cache-architecture.md), core#1718) und entfernt Gelöschtes auch aus dem Offline-Cache
+(core#1721). Ausnahme: Wurde während des Abbruchs der letzte Artikel oder die letzte Gruppe gelöscht, kann die Kachel
+nach einem Neustart ohne erreichbaren Edge wieder erscheinen. Verschwindet eine Kachel,
 rücken die folgenden auf; ein Tipp genau in diesem Moment bucht das nachgerückte Produkt.
 
 Die Breiten sind im Browser in der Sandbox bei 1920 und 1280 px geprüft, nicht auf Kundenhardware

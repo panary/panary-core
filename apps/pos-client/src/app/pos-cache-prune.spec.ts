@@ -64,13 +64,13 @@ class FakeCollection {
     const {
       $limit = 50,
       $skip = 0,
-      $sort: _sort,
       updatedAt,
       _id,
       ...filters
     } = (params.query ?? {}) as Record<string, unknown> & { $limit?: number; $skip?: number }
     if ($limit !== 0) await this.beforePage(++this.#pages)
 
+    delete filters['$sort']
     const after = (_id as { $gt?: string } | undefined)?.$gt
     const newer = (updatedAt as { $gt?: string } | undefined)?.$gt
     const matches = this.rows
@@ -96,7 +96,8 @@ const server = (initial: { products?: Row[]; groups?: Row[]; discounts?: Row[] }
 })
 
 let dbSeq = 0
-const emptyPage = () => Promise.resolve({ total: 0, limit: 200, skip: 0, data: [] })
+// Standorte und Bestellungen: eine vollständige, nicht leere Antwort, die die gecachten Datensätze nicht enthält.
+const otherRecordPage = () => Promise.resolve({ total: 1, limit: 200, skip: 0, data: [{ _id: 'anderer' }] })
 
 /** Eine laufende Kasse: Store aus `dbName` (fehlt er, ein frischer), echte Services, nachgebauter Server. */
 async function startPos(backend: Server, options: { dbName?: string; offline?: boolean } = {}) {
@@ -142,8 +143,8 @@ async function startPos(backend: Server, options: { dbName?: string; offline?: b
       { provide: NotificationService, useValue: new NotificationService() },
       { provide: TranslateService, useValue: { instant: (key: string) => key } },
       { provide: DATA_ACCESS_AUTO_LOAD, useValue: false },
-      { provide: LocationService, useValue: { find: emptyPage } },
-      { provide: OrderService, useValue: { find: emptyPage } },
+      { provide: LocationService, useValue: { find: otherRecordPage } },
+      { provide: OrderService, useValue: { find: otherRecordPage } },
     ],
   })
 
@@ -309,9 +310,7 @@ describe('POS-Offline-Cache — verpasste Löschungen (core#1721)', () => {
 
   it('endet und lässt den Cache unberührt, wenn der Server die Folgeseite nicht weiterzählt', async () => {
     const backend = server()
-    backend.products.find.mockImplementation(() =>
-      Promise.resolve({ total: 2, limit: 1, skip: 0, data: [row('p1')] }),
-    )
+    backend.products.find.mockImplementation(() => Promise.resolve({ total: 2, limit: 1, skip: 0, data: [row('p1')] }))
     const pos = await startPos(backend)
     await pos.store.upsertMany('products', [row('p1'), row('p2')])
 

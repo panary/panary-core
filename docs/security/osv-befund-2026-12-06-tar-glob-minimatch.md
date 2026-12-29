@@ -78,6 +78,9 @@ Option.
 Der Eintrag steht in `osv-scanner.toml` bis 2027-01-08, wie die Geschwister-Advisories. Er wird entfernt, sobald kein
 Konsument mehr glob < 14.0.6 auflöst.
 
+Nachtrag: Der Eintrag ist am 2026-12-29 entfallen, weil das Advisory auf die 14er-Linie eingeengt wurde
+([Befund](osv-befund-2026-12-29-tar.md)).
+
 ## minimatch (GHSA-3924-r96c-gp9w): behoben
 
 minimatch 11.0.9 hing an `glob@14.0.6`, das `rimraf` 6.1.4 für `@capacitor/cli` zieht. Der Fix 11.0.10 ist ein Patch

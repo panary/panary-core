@@ -20,19 +20,34 @@ export const POS_CACHE_SYNC_STORES = ['products', 'product-groups', 'discounts',
 
 export type PosCacheSyncStore = (typeof POS_CACHE_SYNC_STORES)[number]
 
+/**
+ * Stammdaten, bei denen der Abgleich auch Löschungen nachzieht (core#1721). Nicht dabei: `orders` spiegelt der
+ * `OrderService` selbst, und von `locations` liest die Kasse offline nur den eigenen Standort (core#644).
+ */
+const PRUNED_STORES: ReadonlySet<PosCacheSyncStore> = new Set(['products', 'product-groups', 'discounts'])
+
 /** Eine cachebare Quelle: Store-Name + ein `find()`, das per BaseService write-through cached. */
 interface CacheSyncSource {
   readonly store: PosCacheSyncStore
   readonly find: (query: Record<string, unknown>) => Promise<unknown>
 }
 
+/** Antwort eines Servers. Der Cache-Rückfall in `BaseService.find` liefert dagegen ein bloßes Array. */
+interface ServerPage {
+  readonly total: number
+  readonly data: readonly { _id: string }[]
+}
+
 const SYNC_PAGE_LIMIT = 200
 
 /**
- * Proaktiver Cache-Abgleich beim (Re-)Connect (Phase 3 — Freshness): pro Service
- * ein Delta-Pull (`updatedAt > cursor`) bzw. ein Voll-Bootstrap (kein Cursor). Die
- * `find()`-Aufrufe cachen über den `BaseService` bereits write-through — dieser
- * Service verwaltet nur Cursor, Pagination und den Connect-Trigger.
+ * Proaktiver Cache-Abgleich beim (Re-)Connect (Phase 3 — Freshness). Die `find()`-Aufrufe cachen über den
+ * `BaseService` bereits write-through — dieser Service verwaltet nur Cursor, Pagination, den Connect-Trigger
+ * und das Nachziehen von Löschungen.
+ *
+ * Produkte, Produktgruppen und Rabatte werden voll geladen: Eine Löschung während eines Verbindungsabbruchs
+ * kommt nicht als `removed`-Ereignis an, und ein Delta-Pull sieht sie nicht (core#1721, `#pullAndPrune`).
+ * Die übrigen Quellen laufen als Delta-Pull (`updatedAt > cursor`) bzw. ohne Cursor voll.
  *
  * Delta setzt voraus, dass der Service `updatedAt` als Query-Property zulässt — das tun
  * **alle** Quellen in `POS_CACHE_SYNC_STORES`, und die Edge-Services hängen genau diese
@@ -45,6 +60,7 @@ export class PosCacheSyncService {
   readonly #store = inject(OfflineCacheStore)
   readonly #connection = inject(ConnectionService)
   #syncing = false
+  #rerunRequested = false
 
   readonly #sources: readonly CacheSyncSource[] = [
     sourceOf('products', inject(ProductService)),
@@ -67,22 +83,35 @@ export class PosCacheSyncService {
   }
 
   async syncAll(): Promise<void> {
-    if (this.#syncing || !this.#store.isReady()) return
+    if (!this.#store.isReady()) return
+    // Reconnect während eines laufenden Abgleichs: Was schon gelesen ist, kann eine Löschung aus der Trennung
+    // noch nicht kennen. Der Connect-`effect()` feuert kein zweites Mal, also nach dem Lauf nachholen.
+    if (this.#syncing) {
+      this.#rerunRequested = true
+      return
+    }
     this.#syncing = true
     try {
-      for (const source of this.#sources) {
-        try {
-          await this.#syncSource(source)
-        } catch (error) {
-          console.error(`[offline-cache] Sync fehlgeschlagen für "${source.store}":`, error)
+      do {
+        this.#rerunRequested = false
+        for (const source of this.#sources) {
+          try {
+            await this.#syncSource(source)
+          } catch (error) {
+            console.error(`[offline-cache] Sync fehlgeschlagen für "${source.store}":`, error)
+          }
         }
-      }
+      } while (this.#rerunRequested && this.#store.isReady())
     } finally {
       this.#syncing = false
     }
   }
 
   async #syncSource(source: CacheSyncSource): Promise<void> {
+    if (PRUNED_STORES.has(source.store)) {
+      await this.#pullAndPrune(source)
+      return
+    }
     const cursor = await this.#store.getCursor(source.store)
     if (!cursor) {
       await this.#pull(source, undefined)
@@ -95,6 +124,46 @@ export class PosCacheSyncService {
       // Der Server hat die Delta-Query selbst verworfen → einmalig ohne `updatedAt`-Filter
       // nachziehen, damit die Quelle nicht dauerhaft auf einem unbrauchbaren Cursor steht.
       await this.#pull(source, undefined)
+    }
+  }
+
+  /**
+   * Voll-Pull, danach aus dem Cache entfernen, was der Server nicht mehr führt. Entfernt wird nur nach einem
+   * nachweislich vollständigen Lauf und nur, was vor dem ersten Abruf schon im Cache lag: Was währenddessen per
+   * Ereignis dazukommt, bleibt. Bewusst kein `replaceAll` — das leert den Store vor dem Schreiben.
+   */
+  async #pullAndPrune(source: CacheSyncSource): Promise<void> {
+    const cached = await this.#store.readAll(source.store)
+    const serverIds = await this.#allServerIds(source)
+    if (!serverIds) return
+    for (const { _id } of cached) {
+      if (!serverIds.has(_id)) await this.#store.removeOne(source.store, _id)
+    }
+  }
+
+  /**
+   * Alle IDs des Servers, oder `null`, wenn das nicht sicher ist: Antwort aus dem Cache, Seite ohne Fortschritt
+   * oder ein leerer Bestand. Leer heißt bewusst „nichts entfernen": Eine frisch zurückgesetzte oder noch
+   * ladende Edge darf der Kasse nicht den Offline-Katalog nehmen.
+   *
+   * Seitenweise über `_id > letzte` statt `$skip`: Sonst rückt bei einer Löschung zwischen zwei Seiten ein noch
+   * ungelesener Datensatz nach vorn, fehlt im Ergebnis und würde entfernt.
+   */
+  async #allServerIds(source: CacheSyncSource): Promise<Set<string> | null> {
+    const ids = new Set<string>()
+    let lastId: string | undefined
+    for (;;) {
+      const query: Record<string, unknown> = { $sort: { _id: 1 }, $limit: SYNC_PAGE_LIMIT }
+      if (lastId) query['_id'] = { $gt: lastId }
+
+      const page = await source.find(query)
+      if (!isServerPage(page)) return null
+      const before = ids.size
+      for (const record of page.data) ids.add(record._id)
+      // `total` zählt ab `lastId`: Passt der Rest auf diese Seite, ist alles gelesen.
+      if (page.data.length >= page.total) return ids.size > 0 ? ids : null
+      if (ids.size === before) return null
+      lastId = page.data[page.data.length - 1]._id
     }
   }
 
@@ -118,6 +187,11 @@ export class PosCacheSyncService {
       await this.#store.setCursor(source.store, maxUpdatedAt)
     }
   }
+}
+
+function isServerPage(result: unknown): result is ServerPage {
+  const page = result as Partial<ServerPage> | null
+  return typeof page?.total === 'number' && Array.isArray(page.data)
 }
 
 /**

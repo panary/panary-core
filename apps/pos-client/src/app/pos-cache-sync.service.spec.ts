@@ -77,12 +77,14 @@ function errorWithCode(code: number): Error & { code: number } {
   return Object.assign(new Error(`HTTP ${code}`), { code })
 }
 
-function setupSync(options: { cursor?: string; productsFind: ReturnType<typeof vi.fn> }) {
+/** `locations` steht für die Delta-Quellen; die Stammdaten mit Lösch-Abgleich laden voll (core#1721). */
+function setupSync(options: { cursor?: string; locationsFind: ReturnType<typeof vi.fn> }) {
   const emptyPage = () => Promise.resolve([])
   const store = {
     ready: signal(true),
     isReady: () => true,
-    getCursor: vi.fn((service: string) => Promise.resolve(service === 'products' ? options.cursor : undefined)),
+    getCursor: vi.fn((service: string) => Promise.resolve(service === 'locations' ? options.cursor : undefined)),
+    readAll: vi.fn(() => Promise.resolve([])),
     setCursor: vi.fn(() => Promise.resolve()),
   }
 
@@ -92,10 +94,10 @@ function setupSync(options: { cursor?: string; productsFind: ReturnType<typeof v
       { provide: OfflineCacheStore, useValue: store },
       // 'disconnected' hält den Connect-`effect()` still — die Tests rufen `syncAll()` selbst.
       { provide: ConnectionService, useValue: { connectionState: signal({ status: 'disconnected' }) } },
-      { provide: ProductService, useValue: { find: options.productsFind } },
+      { provide: ProductService, useValue: { find: emptyPage } },
       { provide: ProductGroupService, useValue: { find: emptyPage } },
       { provide: DiscountService, useValue: { find: emptyPage } },
-      { provide: LocationService, useValue: { find: emptyPage } },
+      { provide: LocationService, useValue: { find: options.locationsFind } },
       { provide: OrderService, useValue: { find: emptyPage } },
     ],
   })
@@ -117,31 +119,31 @@ describe('PosCacheSyncService — Voll-Pull-Fallback', () => {
   it('setzt bei einem Netzwerkfehler KEINEN Voll-Pull nach', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     // Kein `code` — genau das, was ein abgerissener Transport wirft.
-    const productsFind = vi.fn(() => Promise.reject(new Error('Network request failed')))
-    const { service } = setupSync({ cursor: '2026-09-01T00:00:00.000Z', productsFind })
+    const locationsFind = vi.fn(() => Promise.reject(new Error('Network request failed')))
+    const { service } = setupSync({ cursor: '2026-09-01T00:00:00.000Z', locationsFind })
 
     await service.syncAll()
 
-    expect(deltaFiltersOf(productsFind)).toEqual([{ $gt: '2026-09-01T00:00:00.000Z' }])
+    expect(deltaFiltersOf(locationsFind)).toEqual([{ $gt: '2026-09-01T00:00:00.000Z' }])
     expect(logged).toHaveBeenCalledTimes(1)
   })
 
   it('zieht bei einem vom Query-Validator abgelehnten Cursor (400) einmalig voll nach', async () => {
-    const productsFind = vi.fn()
-    productsFind.mockRejectedValueOnce(errorWithCode(400)).mockResolvedValueOnce([])
-    const { service } = setupSync({ cursor: '2026-09-01T00:00:00.000Z', productsFind })
+    const locationsFind = vi.fn()
+    locationsFind.mockRejectedValueOnce(errorWithCode(400)).mockResolvedValueOnce([])
+    const { service } = setupSync({ cursor: '2026-09-01T00:00:00.000Z', locationsFind })
 
     await service.syncAll()
 
-    expect(deltaFiltersOf(productsFind)).toEqual([{ $gt: '2026-09-01T00:00:00.000Z' }, undefined])
+    expect(deltaFiltersOf(locationsFind)).toEqual([{ $gt: '2026-09-01T00:00:00.000Z' }, undefined])
   })
 
   it('zieht ohne Cursor direkt voll — ohne Umweg über eine scheiternde Delta-Query', async () => {
-    const productsFind = vi.fn(() => Promise.resolve([]))
-    const { service } = setupSync({ cursor: undefined, productsFind })
+    const locationsFind = vi.fn(() => Promise.resolve([]))
+    const { service } = setupSync({ cursor: undefined, locationsFind })
 
     await service.syncAll()
 
-    expect(deltaFiltersOf(productsFind)).toEqual([undefined])
+    expect(deltaFiltersOf(locationsFind)).toEqual([undefined])
   })
 })

@@ -238,6 +238,22 @@ describe('POS-Offline-Cache — verpasste Löschungen (core#1721)', () => {
     expect(await ids(pos.store, 'products')).toHaveLength(250)
   })
 
+  it('entfernt nichts, wenn eine spätere Seite wirft, weil der Cache dafür nichts hat', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const backend = server({ products: rows(250) })
+    const pos = await startPos(backend)
+    // Im Cache liegt nur ein Datensatz vor der Seitengrenze: Der Rückfall für Seite 2 ist leer, `find` wirft.
+    await pos.store.upsertMany('products', [row('p000a')])
+    let page = 0
+    backend.products.beforePage = () => {
+      if (++page === 2) throw new Error('Network request failed')
+    }
+
+    await pos.sync()
+
+    expect(await ids(pos.store, 'products')).toContain('p000a')
+  })
+
   it('räumt auch auf, wenn der Server kleinere Seiten liefert als angefragt', async () => {
     const backend = server({ products: rows(250) })
     backend.products.pageCap = 100

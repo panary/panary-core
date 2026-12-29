@@ -40,8 +40,8 @@ Nicht geprüft: ein APK-Build und `cap add`/`cap sync ios` mit Xcode.
 
 ## glob: Ignore GHSA-c6wh-w8c3-cv3g entfernt
 
-Das Advisory wurde am 2026-12-21 auf 14.0.0 bis 14.0.5 eingeengt. Das Lockfile löst 8.1.0, 10.5.0, 13.0.7 und 14.0.6
-auf, keine davon ist betroffen. Der Scan meldete den Ignore deshalb als unbenutzt. Ohne ihn meldet ein lokaler Lauf
+Laut OSV (abgefragt am 2026-12-29, zuletzt geändert am 2026-12-21) sind nur 14.0.0 bis 14.0.5 betroffen. Das Lockfile
+löst 8.1.0, 10.5.0, 13.0.7 und 14.0.6 auf, keine davon ist betroffen. Der Scan meldete den Ignore deshalb als unbenutzt. Ohne ihn meldet ein lokaler Lauf
 keine Funde. Die Ignores GHSA-3g3m-2fjr-6pw4 und GHSA-qxr8-q827-836c bleiben.
 
 Der Kopf von `osv-scanner.toml` verlangt, die Liste mit panary-cloud synchron zu halten. Der Eintrag dort ist in

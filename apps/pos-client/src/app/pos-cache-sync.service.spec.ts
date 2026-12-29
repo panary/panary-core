@@ -93,7 +93,13 @@ function setupSync(options: { cursor?: string; locationsFind: ReturnType<typeof 
       PosCacheSyncService,
       { provide: OfflineCacheStore, useValue: store },
       // 'disconnected' hält den Connect-`effect()` still — die Tests rufen `syncAll()` selbst.
-      { provide: ConnectionService, useValue: { connectionState: signal({ status: 'disconnected' }) } },
+      {
+        provide: ConnectionService,
+        useValue: {
+          connectionState: signal({ status: 'disconnected' }),
+          fetchMasterDataState: () => Promise.resolve({ stamp: null }),
+        },
+      },
       { provide: ProductService, useValue: { find: emptyPage } },
       { provide: ProductGroupService, useValue: { find: emptyPage } },
       { provide: DiscountService, useValue: { find: emptyPage } },

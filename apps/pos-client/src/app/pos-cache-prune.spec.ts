@@ -14,7 +14,13 @@ import { LocationService } from '@panary/locations/data-access'
 import { OrderService } from '@panary/orders/data-access'
 import { ProductGroupService } from '@panary/product-groups/data-access'
 import { ProductService } from '@panary/products/data-access'
-import { ConnectionService, DATA_ACCESS_AUTO_LOAD, OFFLINE_CACHE, ServiceHelper } from '@panary/shared/data-access'
+import {
+  ConnectionService,
+  DATA_ACCESS_AUTO_LOAD,
+  type MasterDataState,
+  OFFLINE_CACHE,
+  ServiceHelper,
+} from '@panary/shared/data-access'
 import { CacheStorageSchema, IdbStorageAdapter, OfflineCacheStore } from '@panary/shared/offline-cache'
 import { NotificationService } from '@panary/shared/ui-notifications'
 import { PosCacheSyncService } from './pos-cache-sync.service'
@@ -87,12 +93,15 @@ interface Server {
   products: FakeCollection
   groups: FakeCollection
   discounts: FakeCollection
+  /** Beleg aus `/health`, dass der Bestand vollständig ist. */
+  masterData: () => Promise<MasterDataState | null> | MasterDataState | null
 }
 
 const server = (initial: { products?: Row[]; groups?: Row[]; discounts?: Row[] } = {}): Server => ({
   products: new FakeCollection(initial.products ?? []),
   groups: new FakeCollection(initial.groups ?? []),
   discounts: new FakeCollection(initial.discounts ?? []),
+  masterData: () => ({ stamp: 'bootstrap-1' }),
 })
 
 let dbSeq = 0
@@ -133,6 +142,7 @@ async function startPos(backend: Server, options: { dbName?: string; offline?: b
           connectionState: () => ({ status: status() }),
           isAuthenticated: () => false,
           connectionLosses: () => 0,
+          fetchMasterDataState: async () => (options.offline ? null : backend.masterData()),
           productService: feathers(backend.products),
           productGroupService: feathers(backend.groups),
           discountsService: feathers(backend.discounts),
@@ -296,18 +306,28 @@ describe('POS-Offline-Cache — verpasste Löschungen (core#1721)', () => {
   })
 
   it('leert den Cache nicht, wenn die Antwort aus dem Cache-Rückfall kommt', async () => {
-    const backend = server({ products: [row('p1'), row('p2')] })
+    const backend = server({ products: rows(250) })
     const pos = await startPos(backend)
     await pos.sync()
+    // Der Rückfall in `find` schneidet auf die angefragten 200 Datensätze zu.
     backend.products.beforePage = () => {
       throw new Error('Network request failed')
     }
-    const readAll = vi.spyOn(pos.store, 'readAll')
-    // Zweiter Lesezugriff auf den Store ist der Rückfall in `find` — er liefert nur einen Teil.
-    readAll.mockResolvedValueOnce([row('p1'), row('p2')]).mockResolvedValueOnce([row('p1')])
 
     await pos.sync()
-    readAll.mockRestore()
+
+    expect(await ids(pos.store, 'products')).toHaveLength(250)
+  })
+
+  it('leert den Cache nicht, wenn eine angekündigte Folgeseite leer ist', async () => {
+    const backend = server()
+    backend.products.find
+      .mockImplementationOnce(() => Promise.resolve({ total: 2, limit: 1, skip: 0, data: [row('p1')] }))
+      .mockImplementationOnce(() => Promise.resolve({ total: 0, limit: 1, skip: 0, data: [] }))
+    const pos = await startPos(backend)
+    await pos.store.upsertMany('products', [row('p1'), row('p2')])
+
+    await pos.sync()
 
     expect(await ids(pos.store, 'products')).toEqual(['p1', 'p2'])
   })
@@ -334,6 +354,42 @@ describe('POS-Offline-Cache — verpasste Löschungen (core#1721)', () => {
 
     expect(await ids(pos.store, 'products')).toEqual(['p1', 'p2'])
     expect(backend.products.find).toHaveBeenCalledTimes(2)
+  })
+
+  // Während eines Bootstraps sind die Tabellen der Edge erst teilweise gefüllt und antworten in sich stimmig.
+  it.each([
+    ['schon vor dem Abgleich unvollständig ist', [null, { stamp: 'b1' }]],
+    ['während des Abgleichs unvollständig wird', [{ stamp: 'b1' }, null]],
+    ['zwischendurch neu aufgebaut wurde', [{ stamp: 'b1' }, { stamp: 'b2' }]],
+  ])('entfernt nichts, wenn der Bestand %s', async (_fall, answers) => {
+    const backend = server({ products: [row('p1'), row('p2')] })
+    const pos = await startPos(backend)
+    await pos.sync()
+    backend.products.rows = [row('p1'), row('p3')]
+    const queue = [...answers]
+    backend.masterData = () => queue.shift() ?? null
+
+    await pos.sync()
+
+    // Neues kommt trotzdem an, nur entfernt wird nichts.
+    expect(await ids(pos.store, 'products')).toEqual(['p1', 'p2', 'p3'])
+  })
+
+  it('behält einen Datensatz, der während des Abgleichs neu angelegt wird', async () => {
+    const backend = server({ products: [row('p1'), row('p2')] })
+    const pos = await startPos(backend)
+    await pos.sync()
+    backend.products.rows = [row('p1')]
+    let calls = 0
+    backend.masterData = async () => {
+      // Zweite Abfrage: Die Liste ist gelesen, dann kommt `p2` mit derselben ID per `created` zurück.
+      if (++calls === 2) await pos.store.upsertMany('products', [row('p2')])
+      return { stamp: 'b1' }
+    }
+
+    await pos.sync()
+
+    expect(await ids(pos.store, 'products')).toEqual(['p1', 'p2'])
   })
 
   it('räumt Standorte und Bestellungen nicht auf', async () => {

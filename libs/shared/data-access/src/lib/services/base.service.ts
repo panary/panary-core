@@ -29,8 +29,8 @@ export interface ExpectedErrorParams {
 }
 
 /**
- * Lesen ohne Rückfall auf den Offline-Cache (core#1718): für das Neuladen über einen Server-Stand. Der Cache
- * entfernt verpasste Löschungen nicht; scheitert das Neuladen, holte der Rückfall sie in die Liste zurück.
+ * Lesen ohne Rückfall auf den Offline-Cache (core#1718): für das Neuladen über einen Server-Stand. Verpasste
+ * Löschungen zieht erst der Abgleich beim Verbinden nach (core#1721); bis dahin holte der Rückfall sie zurück.
  * Der Schlüssel geht nicht an den Server.
  */
 export interface ServerOnlyParams {

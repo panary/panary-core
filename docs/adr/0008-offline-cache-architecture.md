@@ -248,10 +248,17 @@ Tests: 17 Specs grün (`fake-indexeddb`, node-Environment). `nx lint`/`nx test o
   ungefiltert statt als Delta. Danach entfernt er einzeln, was vor dem ersten Abruf im Cache lag und in der Antwort
   fehlt. Ein Datensatz, der währenddessen per Ereignis dazukommt, bleibt.
 - **Nur nach nachweislich vollständigem Lauf:** Jede Seite ist eine Server-Antwort mit `total` (der Cache-Rückfall in
-  `find()` liefert ein bloßes Array), und die letzte Seite enthält den ganzen Rest. Fehler, Teil-Load und eine Seite
-  ohne Fortschritt entfernen nichts.
-- **Leerer Bestand entfernt nichts.** Eine frisch zurückgesetzte oder noch ladende Edge darf der Kasse nicht den
-  Offline-Katalog nehmen.
+  `find()` liefert ein bloßes Array), und die letzte Seite enthält den ganzen Rest. Fehler, Teil-Load, eine Seite
+  ohne Fortschritt und jede leere Seite entfernen nichts.
+- **Der Server muss den Bestand als vollständig melden.** Während eines Bootstraps sind die Tabellen der Edge geleert
+  und erst teilweise gefüllt, nach einem Abbruch bleiben sie so. Ihre Antworten sind in sich stimmig, die Kasse kann
+  das nicht erkennen. `/health` der Edge trägt deshalb `masterData: { complete, bootstrapStartedAt }`. Die Kasse fragt
+  vor dem Laden und vor dem Entfernen frisch ab und entfernt nur, wenn beide Antworten vollständig sind und denselben
+  Stempel tragen. Fehlt das Feld oder scheitert die Abfrage, bleibt der Cache, wie er ist. Die Cloud
+  (`systemMode: 'cloud'`) hat keinen Bootstrap und braucht das Feld nicht.
+- **Folge für die Auslieferung:** Gegen eine ältere Edge entfernt die neue Kasse nichts. Die Korrektur braucht Edge
+  und POS.
+- **Währenddessen neu angelegt:** Kommt ein zum Entfernen vorgemerkter Datensatz vorher per Ereignis zurück, bleibt er.
 - **Seiten über `_id > letzte` statt `$skip`:** Sonst rückt bei einer Löschung zwischen zwei Seiten ein ungelesener
   Datensatz nach vorn, fehlt im Ergebnis und würde entfernt. Der Query-Validator verlangt bei `_id` eine UUID; den
   Vertrag hält `apps/api-edge/test/services/products/pos-cache-keyset.test.ts`.

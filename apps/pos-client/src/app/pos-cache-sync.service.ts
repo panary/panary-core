@@ -131,20 +131,31 @@ export class PosCacheSyncService {
    * Voll-Pull, danach aus dem Cache entfernen, was der Server nicht mehr führt. Entfernt wird nur nach einem
    * nachweislich vollständigen Lauf und nur, was vor dem ersten Abruf schon im Cache lag: Was währenddessen per
    * Ereignis dazukommt, bleibt. Bewusst kein `replaceAll` — das leert den Store vor dem Schreiben.
+   *
+   * Der Server muss seinen Bestand zudem vor und nach dem Lauf als vollständig melden: Während eines Bootstraps
+   * sind die Tabellen der Edge erst teilweise gefüllt und antworten trotzdem in sich stimmig.
    */
   async #pullAndPrune(source: CacheSyncSource): Promise<void> {
+    const before = await this.#connection.fetchMasterDataState()
     const cached = await this.#store.readAll(source.store)
     const serverIds = await this.#allServerIds(source)
-    if (!serverIds) return
-    for (const { _id } of cached) {
-      if (!serverIds.has(_id)) await this.#store.removeOne(source.store, _id)
+    if (!before || !serverIds) return
+    const stale = cached.filter(record => !serverIds.has(record._id))
+    if (stale.length === 0) return
+
+    const after = await this.#connection.fetchMasterDataState()
+    if (!after || after.stamp !== before.stamp) return
+    for (const record of stale) {
+      // Inzwischen neu angelegt (ein Bootstrap vergibt dieselben IDs erneut): Dann hält der Store ein anderes Objekt.
+      const current = await this.#store.readAll(source.store)
+      if (current.includes(record)) await this.#store.removeOne(source.store, record._id)
     }
   }
 
   /**
-   * Alle IDs des Servers, oder `null`, wenn das nicht sicher ist: Antwort aus dem Cache, Seite ohne Fortschritt
-   * oder ein leerer Bestand. Leer heißt bewusst „nichts entfernen": Eine frisch zurückgesetzte oder noch
-   * ladende Edge darf der Kasse nicht den Offline-Katalog nehmen.
+   * Alle IDs des Servers, oder `null`, wenn das nicht sicher ist: Antwort aus dem Cache oder eine Seite ohne
+   * Fortschritt. Dazu zählt jede leere Seite, auch die erste und eine angekündigte Folgeseite: Ein leerer Bestand
+   * darf der Kasse nicht den Offline-Katalog nehmen.
    *
    * Seitenweise über `_id > letzte` statt `$skip`: Sonst rückt bei einer Löschung zwischen zwei Seiten ein noch
    * ungelesener Datensatz nach vorn, fehlt im Ergebnis und würde entfernt.
@@ -160,9 +171,9 @@ export class PosCacheSyncService {
       if (!isServerPage(page)) return null
       const before = ids.size
       for (const record of page.data) ids.add(record._id)
-      // `total` zählt ab `lastId`: Passt der Rest auf diese Seite, ist alles gelesen.
-      if (page.data.length >= page.total) return ids.size > 0 ? ids : null
       if (ids.size === before) return null
+      // `total` zählt ab `lastId`: Passt der Rest auf diese Seite, ist alles gelesen.
+      if (page.data.length >= page.total) return ids
       lastId = page.data[page.data.length - 1]._id
     }
   }

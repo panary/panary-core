@@ -54,7 +54,7 @@ reason = "Gleiche Lage wie GHSA-3g3m-2fjr-6pw4: Fix nur in Major 14 (14.0.6), be
 [[IgnoredVulns]]
 id = "GHSA-p9q2-3w37-w9wr"  # minimatch: CPU-DoS beim Kompilieren eines Musters (MODERATE, CVSS 5.9), Range >= 11.0.0, < 11.0.25, veroeffentlicht 2026-12-30
 ignoreUntil = 2027-01-03
-reason = "Fix 11.0.25 ist am 2026-12-25 erschienen und bis 2027-01-01 21:29 UTC in der 7-Tage-Karenz. Aufgeloest ist 11.0.10 ueber nx, @nx/devkit, @nx/jest, typescript-estree 8.73.0 und glob 14.0.6, alles Dev (pnpm why minimatch --prod fuehrt kein minimatch 11), nicht im Edge-Image; die Muster stammen aus der eigenen Werkzeug-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-30 (panary/panary-core#1733, Michaels Entscheidung vom 2026-12-30), docs/security/osv-befund-2026-12-30-minimatch-tar.md; ab 2027-01-02 den Override minimatch@11 auf ^11.0.25 heben und den Eintrag entfernen."
+reason = "Fix 11.0.25 ist am 2026-12-25 erschienen und bis 2027-01-01 21:29 UTC in der 7-Tage-Karenz. Aufgeloest ist 11.0.12 (bis 2026-12-31 11.0.10, panary/panary-core#1734) ueber nx, @nx/devkit, @nx/jest, typescript-estree 8.73.0 und glob 14.0.6, alles Dev (pnpm why minimatch --prod fuehrt kein minimatch 11), nicht im Edge-Image; die Muster stammen aus der eigenen Werkzeug-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-30 (panary/panary-core#1733, Michaels Entscheidung vom 2026-12-30), docs/security/osv-befund-2026-12-30-minimatch-tar.md; ab 2027-01-02 den Override minimatch@11 auf ^11.0.25 heben und den Eintrag entfernen."
 
 [[IgnoredVulns]]
 id = "GHSA-q375-c72j-q2hj"  # tar: Laufwerksbuchstabe umgeht preservePaths beim Packen unter Windows (LOW, CVSS 2.5), Range < 8.2.1, veroeffentlicht 2026-12-30

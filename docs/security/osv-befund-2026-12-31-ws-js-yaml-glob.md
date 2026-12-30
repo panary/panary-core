@@ -1,14 +1,14 @@
 ---
 type: Report
-title: OSV-Befund 2026-12-31 — ws, js-yaml und glob 14 gehoben, glob GHSA-ph72 befristet ausgenommen
-description: Sechs Advisories vom 2026-12-30 zu ws, js-yaml und glob; ws (Produktivpfad), js-yaml und glob 14 sind per Override-Floor behoben, GHSA-ph72 (Fix nur in glob 15, nur Werkzeuge) ist bis 2027-01-08 ausgenommen.
+title: OSV-Befund 2026-12-31 — ws, js-yaml, glob 14 und minimatch 11 gehoben, glob GHSA-ph72 befristet ausgenommen
+description: Acht Advisories vom 2026-12-30 zu ws, js-yaml, glob und minimatch; ws (Produktivpfad), js-yaml, glob 14 und minimatch 11 sind per Override-Floor behoben, GHSA-ph72 (Fix nur in glob 15, nur Werkzeuge) ist bis 2027-01-08 ausgenommen.
 tags: [security, supply-chain, dependencies, ci]
 status: stable
 stale_after: 2027-01-08
-generated: { by: claude-code/sonnet-5.6, at: 2026-12-31T00:00:00.000Z }
+generated: { by: claude-code/sonnet-5.6, at: 2026-12-30T23:25:00.000Z }
 ---
 
-# OSV-Befund 2026-12-31 — ws, js-yaml und glob
+# OSV-Befund 2026-12-31 — ws, js-yaml, glob und minimatch
 
 ## Auslöser
 
@@ -23,8 +23,10 @@ Die Advisories sind am 2026-12-30 zwischen 21:02 und 21:26 UTC erschienen, nach 
 | GHSA-c2rc-mfgr-7g6v | glob | 6.3 | 14.0.6 | 14.0.9 |
 | GHSA-hp5p-9wvv-f553 | glob | 6.3 | 14.0.6 | 14.0.9 |
 | GHSA-ph72-6qx5-m2gq | glob | 6.3 | 10.5.0, 13.0.7, 14.0.6 | ausgenommen |
+| GHSA-2mvf-44v5-7m6v | minimatch | 3.7 | 11.0.10 | 11.0.12 |
+| GHSA-49wm-jrhm-7jr8 | minimatch | 3.7 | 11.0.10 | 11.0.12 |
 
-GHSA-c2rc und GHSA-hp5p nennt das Issue nicht, der Scan fand sie zusätzlich. Alle gehobenen Versionen sind älter als
+GHSA-c2rc, GHSA-hp5p und die beiden zu minimatch nennt das Issue nicht, der Scan fand sie zusätzlich. Alle gehobenen Versionen sind älter als
 sieben Tage, ohne Ausnahme von der Karenz.
 
 ## Messung (2026-12-31)
@@ -38,7 +40,10 @@ sieben Tage, ohne Ausnahme von der Karenz.
 
 ## Umgang
 
-Override-Floors in `pnpm-workspace.yaml`: `ws ^8.23.2`, `js-yaml ^4.3.3` und neu `glob@14 ^14.0.9`.
+Override-Floors in `pnpm-workspace.yaml`: `ws ^8.23.2`, `js-yaml ^4.3.3`, neu `glob@14 ^14.0.9` und `minimatch@11 ^11.0.12`.
+
+minimatch ist auf 11.0.12 aufgelöst wie in panary-cloud. Die Ausnahme GHSA-p9q2 (Fix 11.0.25, in der Karenz) bleibt
+unverändert, siehe [Befund vom 2026-12-30](osv-befund-2026-12-30-minimatch-tar.md).
 
 GHSA-ph72 ist erst in glob 15.0.5 behoben. glob 10 und 13 hängen an Werkzeugen, deren API ein Override über
 Major-Grenzen bricht, deshalb ein befristeter Eintrag in `osv-scanner.toml` mit derselben Frist wie die übrigen

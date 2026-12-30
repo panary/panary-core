@@ -170,7 +170,8 @@ overrides:
   'nanoid': '^3.3.17'
   'minimatch@3': '^3.1.4'
   'minimatch@9': '^9.0.7'
-  'minimatch@11': '^11.0.10'
+  # GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8 (2026-12-30, panary/panary-core#1734): Fix 11.0.12 (2026-12-08).
+  'minimatch@11': '^11.0.12'
   # GHSA-qxp6-2fh7-hvwj, -q6pp-gp3x-fc7h, -5vw7-xqq4-x9hg und drei weitere (2026-12-29, panary/panary-core#1727):
   # letzter Fix 8.1.6. Über dem Bereich von `@capacitor/cli` (^7.5.3), geprüft wie beim Floor 8.0.2.
   'tar': '^8.1.6'

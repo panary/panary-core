@@ -27,7 +27,8 @@
 # docs/security/osv-befund-2026-11-27-glob-minimatch-frist.md,
 # docs/security/osv-befund-2026-12-01-engine-io-cross-spawn.md,
 # docs/security/osv-befund-2026-12-02-ws-terser-minimatch.md,
-# docs/security/osv-befund-2026-12-06-tar-glob-minimatch.md.
+# docs/security/osv-befund-2026-12-06-tar-glob-minimatch.md,
+# docs/security/osv-befund-2026-12-30-minimatch-tar.md.
 
 [[IgnoredVulns]]
 id = "GHSA-3g3m-2fjr-6pw4"  # glob: Advisory vom 2026-10-30 (CVSS 6.3)
@@ -48,6 +49,16 @@ reason = "Gleiche Lage wie GHSA-g3hv-75wg-m249: Fix nur in Major 11 (11.0.8), be
 id = "GHSA-qxr8-q827-836c"  # glob: ignore-Muster ohne braceExpandMax-Grenze (MEDIUM, CVSS 6.3), Range >= 13.0.5, < 14.0.6, veroeffentlicht 2026-12-01
 ignoreUntil = 2027-01-08
 reason = "Gleiche Lage wie GHSA-3g3m-2fjr-6pw4: Fix nur in Major 14 (14.0.6), betroffen ist allein glob 13.0.7 (@jest/reporters, jest-config, jest-runtime 30.5.2 unter @nx/jest); glob 10.5.0 liegt ausserhalb der Range. Ein Override ueber die Major-Grenze bricht die API der Jest-Konsumenten. Nur Dev-Abhaengigkeit (pnpm why glob --prod ist leer), nicht im Edge-Image; die ignore-Muster stammen aus der eigenen Test- und Build-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-01 (panary/panary-core#1545), Frist wie das Geschwister-Advisory; entfernen, sobald die Konsumenten glob >= 14.0.6 ziehen."
+
+[[IgnoredVulns]]
+id = "GHSA-p9q2-3w37-w9wr"  # minimatch: CPU-DoS beim Kompilieren eines Musters (MODERATE, CVSS 5.9), Range >= 11.0.0, < 11.0.25, veroeffentlicht 2026-12-30
+ignoreUntil = 2027-01-03
+reason = "Fix 11.0.25 ist am 2026-12-25 erschienen und bis 2027-01-01 21:29 UTC in der 7-Tage-Karenz. Aufgeloest ist 11.0.10 ueber nx, @nx/devkit, @nx/jest, typescript-estree 8.73.0 und glob 14.0.6, alles Dev (pnpm why minimatch --prod fuehrt kein minimatch 11), nicht im Edge-Image; die Muster stammen aus der eigenen Werkzeug-Konfiguration, nie aus fremdem Input. Eingetragen 2026-12-30 (panary/panary-core#1733, Michaels Entscheidung vom 2026-12-30), docs/security/osv-befund-2026-12-30-minimatch-tar.md; ab 2027-01-02 den Override minimatch@11 auf ^11.0.25 heben und den Eintrag entfernen."
+
+[[IgnoredVulns]]
+id = "GHSA-q375-c72j-q2hj"  # tar: Laufwerksbuchstabe umgeht preservePaths beim Packen unter Windows (LOW, CVSS 2.5), Range < 8.2.1, veroeffentlicht 2026-12-30
+ignoreUntil = 2027-01-03
+reason = "Fix 8.2.1 ist am 2026-12-25 erschienen und bis 2027-01-01 00:32 UTC in der 7-Tage-Karenz. Aufgeloest ist 8.1.12 allein ueber @capacitor/cli 8.6.2, Dev (pnpm why tar --prod ist leer), nicht im Edge-Image; betroffen ist nur das Packen eigener Dateien unter Windows. Eingetragen 2026-12-30 (panary/panary-core#1733, Michaels Entscheidung vom 2026-12-30), docs/security/osv-befund-2026-12-30-minimatch-tar.md; ab 2027-01-02 den Override tar auf ^8.2.1 heben und den Eintrag entfernen."
 
 # Entfernt am 2026-12-29: GHSA-c6wh-w8c3-cv3g (glob) — laut OSV (abgefragt am 2026-12-29, zuletzt geaendert
 # am 2026-12-21) sind nur 14.0.0 bis 14.0.5 betroffen. Das Lockfile loest 8.1.0, 10.5.0, 13.0.7 und 14.0.6 auf, keine davon ist betroffen (panary/panary-core#1727).

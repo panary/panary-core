@@ -41,3 +41,8 @@ läuft von selbst ab, damit der Eintrag erneut geprüft wird.
 `osv-scanner scan source -L apps/pos-client/src-tauri/Cargo.lock --config <osv-scanner.toml>`: Ohne den neuen Eintrag meldet der Scanner einen Fund
 (`RUSTSEC-2026-0724`, zbus 5.18.0, Fix 6.9.0, Exit 1); mit dem Eintrag „No issues found“, zehn Funde gefiltert, kein Ignore als „unused“.
 Den Nachweis für die CI liefert der osv-Lauf des PRs.
+
+## Nachtrag 2026-12-30
+
+„Keiner in 5.x“ gilt nicht mehr: Das Advisory nennt inzwischen `zbus` 5.19.1 als Fix (veröffentlicht 2026-12-28). Der Eintrag
+bleibt, bis `zbus` ab 2027-01-05 gehoben wird, siehe [Befund vom 2026-12-30](osv-befund-2026-12-30-zbus-zvariant.md).

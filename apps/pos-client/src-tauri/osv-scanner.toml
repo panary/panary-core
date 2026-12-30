@@ -57,6 +57,17 @@ id = "RUSTSEC-2026-0724"  # zbus 5.18.0 (DoS gegen die eigene D-Bus-Verbindung)
 ignoreUntil = 2027-01-15
 reason = "Fix erst in zbus 6.9.0 (2026-12-26, unter 7-Tage-Karenz), keiner in 5.x. Einziger Parent tauri-plugin-opener 2.7.3 (neueste 2.x, 2026-11-10; 3.0.0 nur als Alpha) verlangt `zbus ^5.9` nur fuer Linux/BSD, gemessen 2026-12-27 gegen die crates.io-Abhaengigkeiten; ein Override auf zbus 6 bricht die API des Plugins. `cargo tree -i zbus --locked --target <Ziel>` findet zbus nur fuer x86_64-unknown-linux-gnu, nicht fuer x86_64-pc-windows-msvc, aarch64-apple-darwin, x86_64-apple-darwin und aarch64-linux-android. build-pos.yml und release-pos.yml bauen Windows und macOS; die Linux-Laeufe (pos-build-check, release-sbom) kompilieren nur ein Debug-Binary ohne Bundle bzw. lesen die Lockfiles und liefern nichts aus. Exposure ohnehin gering: Ein Angreifer braeuchte Zugriff auf den Session-Bus des Nutzers, und die Folge ist der Verlust der D-Bus-Verbindung, keine Code-Ausfuehrung. Eingetragen 2026-12-27 (panary/panary-core#1709, docs/security/osv-befund-2026-12-27-zbus-rustsec-2026-0724.md); entfernen, sobald opener 2.x oder 3.0 zbus >= 6.9.0 erlaubt oder ein Linux-Build ins Release kommt (dann vorher fallen lassen)."
 
+# --- Befristet akzeptiert: zbus/zvariant Speicherverbrauch und Panics (panary/panary-core#1730) ---
+# RUSTSEC-2026-0740 (zbus 5.18.0, Fix 5.19.2) und RUSTSEC-2026-0741 (zvariant 5.13.1, Fix 5.15.2), beide vom
+# 2026-12-29, CVSS 5.5. Ein Eintrag genuegt: Die IDs sind Aliase (mit GHSA-v9rf-3vmw-55xv), ein zweiter Eintrag
+# fuer -0741 wird als "unused ignore" gemeldet. Anders als oben gibt es einen Fix in 5.x, er liegt nur noch in der
+# 7-Tage-Karenz (bis 2027-01-05). Parent und Plattform wie bei den zbus-Eintraegen oben.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0740"  # zbus 5.18.0, filtert auch RUSTSEC-2026-0741 (zvariant 5.13.1)
+ignoreUntil = 2027-01-15
+reason = "Fix in zbus 5.19.2 und zvariant 5.15.2, beide vom 2026-12-29 und bis 2027-01-05 in der 7-Tage-Karenz; tauri-plugin-opener 2.7.3 (zbus ^5.9) laesst den Fix zu. Deshalb ab 2027-01-05 heben (cargo update -p zbus) und diesen Eintrag entfernen. Bis dahin vertretbar, weil kein ausgeliefertes Ziel die Crates enthaelt: `cargo tree -i zbus` bzw. `-i zvariant --locked --target <Ziel> -e normal,build`, gemessen 2026-12-30, trifft nur x86_64-unknown-linux-gnu, nicht x86_64-pc-windows-msvc, aarch64-apple-darwin, x86_64-apple-darwin und aarch64-linux-android. Ein Linux-Build ins Release nur ohne diesen Eintrag. Eingetragen 2026-12-30 (panary/panary-core#1730, docs/security/osv-befund-2026-12-30-zbus-zvariant.md)."
+
 # --- Befristet akzeptiert: chrono unmaintained (panary/panary-core#1497) -------
 # RUSTSEC-2026-0543 (2026-09-14, "chrono is unmaintained", alle Versionen, keine
 # gefixte Version) haelt den Scan auf main seit dem 2026-11-17 rot. Reine

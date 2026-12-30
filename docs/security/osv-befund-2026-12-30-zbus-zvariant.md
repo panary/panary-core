@@ -1,7 +1,7 @@
 ---
 type: Report
 title: OSV-Befund 2026-12-30 — zbus und zvariant im POS-Cargo.lock (RUSTSEC-2026-0740, -0741), befristet ausgenommen
-description: Zwei Advisories vom 2026-12-29 machten osv-scanner (SCA) rot. Der Fix liegt in zbus 5.19.2 und zvariant 5.15.2, ist aber bis 2027-01-05 in der 7-Tage-Karenz. Kein ausgeliefertes Ziel enthält die Crates; ausgenommen bis 2027-01-15, zu heben ab 2027-01-05.
+description: Zwei Advisories vom 2026-12-29 (RUSTSEC-2026-0740, -0741) machten den Scan rot; der Fix ist bis 2027-01-05 in der Karenz und kein ausgeliefertes Ziel enthält die Crates, deshalb bis 2027-01-15 ausgenommen und ab 2027-01-05 zu heben.
 tags: [security, supply-chain, dependencies, ci, pos]
 status: stable
 stale_after: 2027-01-15
@@ -34,13 +34,15 @@ Verbindung zum Bus beenden oder eine Panik auslösen.
 
 ## Umgang
 
+Michael hat am 2026-12-30 die befristete Ausnahme gewählt; die Karenz bleibt bestehen.
+
 Ein befristeter Eintrag `RUSTSEC-2026-0740` in `apps/pos-client/src-tauri/osv-scanner.toml`, Frist 2027-01-15. Er filtert
 `-0741` mit, weil beide IDs Aliase sind; ein zweiter Eintrag wird als „unused ignore“ gemeldet.
 
 **Wiedervorlage ab 2027-01-05:** Dann ist die Karenz abgelaufen. `zbus` auf 5.19.2 und `zvariant` auf 5.15.2 heben und den
 Eintrag entfernen, nicht erst zum Ablauf.
 
-**Zum Eintrag RUSTSEC-2026-0724** (panary/panary-core#1709): Seine Begründung „keiner in 5.x“ ist überholt. Das Advisory
+**Zum Eintrag RUSTSEC-2026-0724** ([Befund vom 2026-12-27](osv-befund-2026-12-27-zbus-rustsec-2026-0724.md), panary/panary-core#1709): Seine Begründung „keiner in 5.x“ ist überholt. Das Advisory
 nennt inzwischen 5.19.1 als Fix (veröffentlicht 2026-12-28). Mit dem Heben auf 5.19.2 ist auch er erledigt und wird dann
 entfernt. Bis dahin bleibt er unverändert.
 

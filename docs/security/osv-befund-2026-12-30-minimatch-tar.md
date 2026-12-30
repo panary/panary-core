@@ -35,3 +35,9 @@ Karenz bleibt bestehen. Zwei Einträge in `osv-scanner.toml`, Frist 2027-01-03.
 
 **Wiedervorlage ab 2027-01-02** (panary/panary-core#1733): die Override-Floors in `pnpm-workspace.yaml` auf `tar ^8.2.1` und
 `minimatch@11 ^11.0.25` heben und beide Einträge entfernen, nicht erst zum Ablauf.
+
+## Nachtrag 2026-12-31
+
+Zwei weitere minimatch-Advisories (GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8) haben den Floor schon auf `minimatch@11
+^11.0.12` gehoben, aufgelöst sind jetzt 11.0.12 und unter `rimraf` glob 14.0.9. Die Ausnahme GHSA-p9q2 und die
+Wiedervorlage oben bleiben unverändert. Siehe [Befund vom 2026-12-31](osv-befund-2026-12-31-ws-js-yaml-glob.md).

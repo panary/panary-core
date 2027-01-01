@@ -130,7 +130,6 @@
     "mocha": "^11.8.0",
     "ng-packagr": "~22.2.6",
     "ngx-echarts": "^22.0.0",
-    "nodemon": "^3.1.11",
     "nx": "24.1.1",
     "postcss": "^8.5.28",
     "prettier": "~3.10.1",

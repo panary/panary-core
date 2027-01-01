@@ -4,11 +4,13 @@ title: OSV-Befund 2026-12-30 — minimatch und tar im pnpm-Lockfile (GHSA-p9q2-3
 description: Zwei Advisories vom 2026-12-30 machten den Scan rot; die Fixes sind bis 2027-01-01 in der Karenz und beide Pakete nur Werkzeuge, deshalb bis 2027-01-03 ausgenommen und ab 2027-01-02 zu heben.
 tags: [security, supply-chain, dependencies, ci]
 status: stable
-stale_after: 2027-01-03
 generated: { by: claude-code/sonnet-5.6, at: 2026-12-30T18:45:00.000Z }
 ---
 
 # OSV-Befund 2026-12-30 — minimatch und tar
+
+> Erledigt am 2027-01-01: Beide Floors sind gehoben und die Einträge entfernt, siehe
+> [Befund vom 2027-01-01](osv-befund-2027-01-01-minimatch-tar-gehoben.md).
 
 ## Auslöser
 

@@ -18,7 +18,7 @@ sources:
 möglich, weil nx 23 `minimatch.makeRe` aufruft und 11 es entfernt (`osv-scanner.toml`, GHSA-g3hv-75wg-m249). Nach dem Bump
 löst das Lockfile minimatch 10.2.5 gar nicht mehr auf (gemessen mit `pnpm why minimatch@10.2.5`: leer). Es bleiben
 9.0.9 (glob 10.5.0, mocha), 10.2.6 (glob 13.0.7, test-exclude, nodemon, typescript-estree 8.71/8.72), 3.1.5, 5.1.9 und die
-11.0.10 aus dem bestehenden Override `minimatch@11: ^11.0.10` — nx 24.1.1 pinnt 11.0.8, der Override hebt es an
+11.0.10 aus dem bestehenden Override `minimatch@11: ^11.0.10` — nx 24.1.1 pinnt 11.0.8, der Override hebt es an (seit 2027-01-01 `^11.0.25`, core#1733)
 (GHSA-3924-r96c-gp9w). Ein neuer Override war deshalb nicht nötig.
 
 Gewählt wurde 24.1.1 (`latest`), die Karenz (`minimumReleaseAge`) war abgelaufen, die Peers passen unverändert

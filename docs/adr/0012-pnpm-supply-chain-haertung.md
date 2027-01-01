@@ -163,7 +163,7 @@ aktiv.
 
 `trustPolicy: no-downgrade` allein bricht jede vollständige Neuauflösung an
 etablierten Alt-Paketen ab, die vor der Provenance-Ära veröffentlicht wurden —
-konkret `chokidar@4.0.3` (2024-12-18, via `mocha`) mit
+konkret `chokidar@4.0.3` (2024-12-18, damals via `mocha`) mit
 `ERR_PNPM_TRUST_DOWNGRADE`. 43200 Minuten = 30 Tage begrenzt die Prüfung auf
 Versionen, die jünger als 30 Tage sind — genau das Fenster, in dem eine
 Paketübernahme relevant ist.

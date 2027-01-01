@@ -21,6 +21,9 @@ löst das Lockfile minimatch 10.2.5 gar nicht mehr auf (gemessen mit `pnpm why m
 11.0.10 aus dem bestehenden Override `minimatch@11: ^11.0.10` — nx 24.1.1 pinnt 11.0.8, der Override hebt es an
 (GHSA-3924-r96c-gp9w). Seit 2027-01-01 gilt `minimatch@11: ^11.0.25`, aufgelöst 11.0.26 (core#1733). Ein neuer Override war deshalb nicht nötig.
 
+Die Aufzählung der verbliebenen Versionen ist Stand 2026-12: Seit 2027-01-01 löst das Lockfile 3.1.5, 5.1.9 und 11.0.26
+auf ([glob und minimatch behoben](../security/osv-befund-2027-01-01-glob-minimatch-behoben.md)).
+
 Gewählt wurde 24.1.1 (`latest`), die Karenz (`minimumReleaseAge`) war abgelaufen, die Peers passen unverändert
 (`@nx/angular` 24.1.1: Angular `< 23`; `nx` und `@nx/*`: TypeScript `^5.8 || ^6`; wir stehen auf Angular 22.2 und `~6.0`).
 

@@ -1,7 +1,7 @@
 ---
 type: Report
 title: OSV-Befund 2027-01-01 — glob und minimatch an der Ursache behoben, sechs Ausnahmen entfernt
-description: Alle sechs Ausnahmen zu glob und minimatch sind entfernt: ungenutzte Pakete raus, typescript-eslint und rimraf gehoben, vier gezielte Overrides für jest und test-exclude.
+description: "Alle sechs Ausnahmen zu glob und minimatch sind entfernt: ungenutzte Pakete raus, typescript-eslint und rimraf gehoben, vier gezielte Overrides für jest und test-exclude."
 tags: [security, supply-chain, dependencies, ci]
 status: stable
 generated: { by: claude-code/sonnet-5.6, at: 2027-01-01T23:10:00.000Z }

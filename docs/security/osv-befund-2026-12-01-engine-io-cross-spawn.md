@@ -4,11 +4,13 @@ title: OSV-Befund 2026-12-01 — engine.io und cross-spawn gehoben, glob 13 befr
 description: Am 2026-12-01 kamen drei Advisories hinzu, die den Scan auf core rot gemacht hätten. engine.io 6.6.10 (GHSA-v775-f652-7rv6, HIGH, Prod-Pfad über socket.io) ist per Override auf ^6.6.12 gehoben (aufgelöst 6.6.13). cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m, CRITICAL, nur Dev) war bis 2026-12-06 ignoriert, weil der Fix 7.1.0 erst am 2026-12-05 die Karenz erfüllt; behoben per Override am 2026-12-06 (Nachtrag, panary/panary-core#1552). glob 13.0.7 (GHSA-qxr8-q827-836c, MEDIUM, nur Dev) ist wie das Geschwister-Advisory bis 2027-01-08 ignoriert.
 tags: [security, supply-chain, dependencies]
 status: stable
-stale_after: 2027-01-08
 generated: { by: claude-code/sonnet-5.5, at: 2026-12-01T12:00:00.000Z }
 ---
 
 # OSV-Befund 2026-12-01 — engine.io und cross-spawn gehoben, glob 13 befristet ignoriert
+
+> Seit 2027-01-01 sind die Ausnahmen zu `glob` und `minimatch` und der Floor `glob@14` entfernt:
+> [glob und minimatch behoben](osv-befund-2027-01-01-glob-minimatch-behoben.md).
 
 ## Auslöser
 

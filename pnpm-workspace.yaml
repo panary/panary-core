@@ -194,6 +194,8 @@ overrides:
   # GHSA-w4g8-mp59-hhc3, GHSA-ph72-6qx5-m2gq (2026-12/2027-01, panary/panary-core#1737): Fix 15.0.14. jest-config,
   # jest-runtime (nur ueber @nx/jest, die Tests laufen mit Vitest) und test-exclude deklarieren aeltere Majors; ihre
   # Aufrufe (glob.sync, glob) sind gegen 15 geprueft. Entfaellt, sobald sie selbst glob >= 15.0.14 verlangen.
+  # test-exclude>minimatch (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4): entfaellt, sobald test-exclude selbst
+  # minimatch >= 11.0.8 verlangt.
   'jest-config>glob': '^15.0.14'
   'jest-runtime>glob': '^15.0.14'
   'test-exclude>glob': '^15.0.14'

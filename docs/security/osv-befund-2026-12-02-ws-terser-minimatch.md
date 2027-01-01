@@ -10,6 +10,9 @@ generated: { by: claude-code/sonnet-5.5, at: 2026-12-02T00:00:00.000Z }
 
 # OSV-Befund 2026-12-02 — ws und terser gehoben, minimatch befristet ignoriert, tar später auf 8 gehoben
 
+> Seit 2027-01-01 sind die Ausnahmen zu `glob` und `minimatch` und der Floor `glob@14` entfernt:
+> [glob und minimatch behoben](osv-befund-2027-01-01-glob-minimatch-behoben.md).
+
 ## Auslöser
 
 Am 2026-12-01 wurden drei Advisories veröffentlicht, die in panary/panary-cloud den Security-Scan auf `main` rot machten

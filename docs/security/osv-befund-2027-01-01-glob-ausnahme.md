@@ -3,12 +3,13 @@ type: Report
 title: OSV-Befund 2027-01-01 — glob GHSA-w4g8 ausgenommen, glob- und minimatch-Frist bis 2027-01-31
 description: GHSA-w4g8-mp59-hhc3 (glob) ist bis 2027-01-31 ausgenommen, weil der Fix nur in Major 15 liegt; die fünf älteren glob- und minimatch-Ausnahmen sind noch benutzt und auf dieselbe Frist verlängert.
 tags: [security, supply-chain, dependencies, ci]
-status: stable
-stale_after: 2027-01-31
+status: deprecated
 generated: { by: claude-code/sonnet-5.6, at: 2027-01-01T22:35:00.000Z }
 ---
 
 # OSV-Befund 2027-01-01 — glob-Ausnahme und Fristen
+
+> Überholt am selben Tag: Die Ausnahmen sind entfernt, siehe [glob und minimatch behoben](osv-befund-2027-01-01-glob-minimatch-behoben.md).
 
 ## Auslöser
 

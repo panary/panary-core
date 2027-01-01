@@ -4,11 +4,12 @@ title: OSV-Befund 2026-11-27 — glob- und minimatch-Ausnahme bis 2027-01-08 ver
 description: Die Ausnahmen GHSA-3g3m-2fjr-6pw4 (glob) und GHSA-g3hv-75wg-m249 (minimatch) liefen am 2026-11-27 ab. Beide Fixes liegen weiter nur in Major-Versionen, die die Dev-Konsumenten (mocha, test-exclude, jest-Pakete, nx 23) nicht ziehen. Neu ist, dass nx 24 minimatch 11 nutzt, der nx-Teil hängt damit am Major-Update. Frist bis 2027-01-08 verlängert, Begründung erneuert.
 tags: [security, supply-chain, dependencies]
 status: stable
-stale_after: 2027-01-08
 generated: { by: claude-code/opus-5.5, at: 2026-11-27T12:00:00.000Z }
 ---
 
 # OSV-Befund 2026-11-27 — glob- und minimatch-Ausnahme verlängert
+
+> Seit 2027-01-01 erledigt: [glob und minimatch behoben](osv-befund-2027-01-01-glob-minimatch-behoben.md).
 
 ## Auslöser
 

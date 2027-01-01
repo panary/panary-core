@@ -21,6 +21,9 @@ löst das Lockfile minimatch 10.2.5 gar nicht mehr auf (gemessen mit `pnpm why m
 11.0.10 aus dem bestehenden Override `minimatch@11: ^11.0.10` — nx 24.1.1 pinnt 11.0.8, der Override hebt es an
 (GHSA-3924-r96c-gp9w). Seit 2027-01-01 gilt `minimatch@11: ^11.0.25`, aufgelöst 11.0.26 (core#1733). Ein neuer Override war deshalb nicht nötig.
 
+Die Aufzählung der verbliebenen Versionen ist Stand 2026-12: Seit 2027-01-01 löst das Lockfile 3.1.5, 5.1.9 und 11.0.26
+auf ([glob und minimatch behoben](../security/osv-befund-2027-01-01-glob-minimatch-behoben.md)).
+
 Gewählt wurde 24.1.1 (`latest`), die Karenz (`minimumReleaseAge`) war abgelaufen, die Peers passen unverändert
 (`@nx/angular` 24.1.1: Angular `< 23`; `nx` und `@nx/*`: TypeScript `^5.8 || ^6`; wir stehen auf Angular 22.2 und `~6.0`).
 
@@ -89,6 +92,9 @@ Variable legt nx 24 Cache und DB für alle Checkouts eines Repos unter `~/.nx/<i
 unter 23 so.
 
 ## Folgen für die Security-Ausnahmen
+
+> Seit 2027-01-01 sind alle Ausnahmen zu `glob` und `minimatch` entfernt:
+> [glob und minimatch behoben](../security/osv-befund-2027-01-01-glob-minimatch-behoben.md).
 
 Alle fünf osv-Ausnahmen (GHSA-g3hv, GHSA-c859, GHSA-3g3m, GHSA-qxr8, GHSA-c6wh; neun Funde mit Aliasen) greifen weiter, kein
 „unused ignore". Ihre `reason`-Texte nennen den neu gemessenen Stand; die Frist 2027-01-08 gilt unverändert für die

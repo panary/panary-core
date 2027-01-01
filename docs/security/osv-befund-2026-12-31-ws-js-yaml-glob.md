@@ -4,11 +4,13 @@ title: OSV-Befund 2026-12-31 — ws, js-yaml, glob 14 und minimatch 11 gehoben, 
 description: Acht Advisories vom 2026-12-30 zu ws, js-yaml, glob und minimatch; ws (Produktivpfad), js-yaml, glob 14 und minimatch 11 sind per Override-Floor behoben, GHSA-ph72 (Fix nur in glob 15, nur Werkzeuge) ist bis 2027-01-08 ausgenommen.
 tags: [security, supply-chain, dependencies, ci]
 status: stable
-stale_after: 2027-01-08
 generated: { by: claude-code/sonnet-5.6, at: 2026-12-30T23:25:00.000Z }
 ---
 
 # OSV-Befund 2026-12-31 — ws, js-yaml, glob und minimatch
+
+> Seit 2027-01-01 sind die Ausnahmen zu `glob` und `minimatch` und der Floor `glob@14` entfernt:
+> [glob und minimatch behoben](osv-befund-2027-01-01-glob-minimatch-behoben.md).
 
 ## Auslöser
 

@@ -30,4 +30,4 @@ Michael hat am 2027-01-01 die Ausnahme für GHSA-w4g8 bis 2027-01-31 freigegeben
 Der Scanner meldet keinen Eintrag als unbenutzt, deshalb sind GHSA-3g3m, GHSA-qxr8, GHSA-ph72 (`glob`), GHSA-g3hv und
 GHSA-c859 (`minimatch`) auf 2027-01-31 verlängert. Andere Einträge sind unverändert.
 
-Offen bleibt `tar` GHSA-h4px, ohne Ausnahme, siehe [Befund zum Heben](osv-befund-2027-01-01-minimatch-tar-gehoben.md).
+Zum Heben von `minimatch` und zum Stand von `tar` siehe [Befund vom selben Tag](osv-befund-2027-01-01-minimatch-gehoben.md).

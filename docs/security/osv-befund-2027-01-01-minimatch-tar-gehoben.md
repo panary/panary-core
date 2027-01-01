@@ -24,7 +24,8 @@ Karenz aufzulösen (panary/panary-core#1733). Am 2026-12-31 kamen GHSA-69rp-mmxg
 | `@isaacs/nonrecursive-glob-match`: `^1.1.13` | 1.1.13 | `nx` pinnt exakt 1.1.0; GHSA-69rp erfasst das Paket (Fix 1.1.11), 11.0.25 verlangt `^1.1.13`. |
 | `tar`: `^8.2.1` | 8.2.1 | GHSA-q375. Einziger Bezieher ist `@capacitor/cli` (Dev). |
 
-Alle aufgelösten Versionen waren älter als sieben Tage, kein `minimumReleaseAgeExclude`.
+Alle aufgelösten Versionen waren älter als sieben Tage, die jüngste ist `minimatch` 11.0.26 (2026-12-25 21:36 UTC). Kein
+`minimumReleaseAgeExclude`.
 
 ## Messung (2027-01-01, `osv-scanner` 2.3.8, `pnpm-lock.yaml`)
 

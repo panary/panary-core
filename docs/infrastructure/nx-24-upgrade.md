@@ -90,6 +90,9 @@ unter 23 so.
 
 ## Folgen für die Security-Ausnahmen
 
+> Seit 2027-01-01 sind alle Ausnahmen zu `glob` und `minimatch` entfernt:
+> [glob und minimatch behoben](../security/osv-befund-2027-01-01-glob-minimatch-behoben.md).
+
 Alle fünf osv-Ausnahmen (GHSA-g3hv, GHSA-c859, GHSA-3g3m, GHSA-qxr8, GHSA-c6wh; neun Funde mit Aliasen) greifen weiter, kein
 „unused ignore". Ihre `reason`-Texte nennen den neu gemessenen Stand; die Frist 2027-01-08 gilt unverändert für die
 übrigen Konsumenten (mocha, test-exclude, jest, typescript-estree 8.71/8.72). Befund:

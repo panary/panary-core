@@ -9,6 +9,8 @@ generated: { by: claude-code/opus-5.5, at: 2026-11-09T14:30:00.000Z }
 
 # OSV-Befund 2026-11-09 — minimatch 11 als Override ausgeschlossen, follow-redirects-Ignore entfernt
 
+> Seit 2027-01-01 erledigt: [glob und minimatch behoben](osv-befund-2027-01-01-glob-minimatch-behoben.md).
+
 ## Auslöser
 
 Seit [#1230](https://github.com/panary/panary-core/issues/1230) steht

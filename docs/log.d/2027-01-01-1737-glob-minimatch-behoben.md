@@ -1,0 +1,1 @@
+* **Update**: [glob und minimatch an der Ursache behoben](../security/osv-befund-2027-01-01-glob-minimatch-behoben.md) (core#1737): `nodemon` und `mocha` entfernt, `typescript-eslint` und `rimraf` gehoben, Overrides für `jest-config`, `jest-runtime` und `test-exclude`; alle sechs Ausnahmen sind weg.

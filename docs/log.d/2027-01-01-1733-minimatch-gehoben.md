@@ -1,0 +1,1 @@
+* **Update**: [minimatch auf 11.0.26 gehoben, Ausnahme GHSA-p9q2 entfernt](../security/osv-befund-2027-01-01-minimatch-gehoben.md) (core#1733): Nach der Karenz heben Overrides `minimatch` 11 und `@isaacs/nonrecursive-glob-match`. `tar` bleibt bis zum 2027-01-03 auf 8.1.12 ausgenommen und wird dann auf 8.2.2 gehoben.

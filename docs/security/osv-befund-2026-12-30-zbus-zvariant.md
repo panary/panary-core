@@ -1,7 +1,7 @@
 ---
 type: Report
 title: OSV-Befund 2026-12-30 — zbus und zvariant im POS-Cargo.lock (RUSTSEC-2026-0740, -0741), befristet ausgenommen
-description: Zwei Advisories vom 2026-12-29 (RUSTSEC-2026-0740, -0741) machten den Scan rot; der Fix ist bis 2027-01-05 in der Karenz und kein ausgeliefertes Ziel enthält die Crates, deshalb bis 2027-01-15 ausgenommen und ab 2027-01-05 zu heben.
+description: Zwei Advisories vom 2026-12-29 (RUSTSEC-2026-0740, -0741) machten den Scan rot; der Fix ist bis 2027-01-05 in der Karenz und kein ausgeliefertes Ziel enthält die Crates, deshalb bis 2027-01-15 ausgenommen gehoben wird ab 2027-01-07 auf zbus 5.19.3.
 tags: [security, supply-chain, dependencies, ci, pos]
 status: stable
 stale_after: 2027-01-15
@@ -39,8 +39,8 @@ Michael hat am 2026-12-30 die befristete Ausnahme gewählt; die Karenz bleibt be
 Ein befristeter Eintrag `RUSTSEC-2026-0740` in `apps/pos-client/src-tauri/osv-scanner.toml`, Frist 2027-01-15. Er filtert
 `-0741` mit, weil beide IDs Aliase sind; ein zweiter Eintrag wird als „unused ignore“ gemeldet.
 
-**Wiedervorlage ab 2027-01-05:** Dann ist die Karenz abgelaufen. `zbus` auf 5.19.2 und `zvariant` auf 5.15.2 heben und den
-Eintrag entfernen, nicht erst zum Ablauf.
+**Wiedervorlage ab 2027-01-07 23:03 UTC:** `zbus` direkt auf 5.19.3 und `zvariant` auf mindestens 5.15.2 heben, dann die
+`zbus`-Ausnahmen entfernen (siehe Nachtrag unten; der frühere Termin 5. Januar entfällt).
 
 **Zum Eintrag RUSTSEC-2026-0724** ([Befund vom 2026-12-27](osv-befund-2026-12-27-zbus-rustsec-2026-0724.md), panary/panary-core#1709): Seine Begründung „keiner in 5.x“ ist überholt. Das Advisory
 nennt inzwischen 5.19.1 als Fix (veröffentlicht 2026-12-28). Mit dem Heben auf 5.19.2 ist auch er erledigt und wird dann
@@ -51,3 +51,12 @@ entfernt. Bis dahin bleibt er unverändert.
 `osv-scanner scan source -L apps/pos-client/src-tauri/Cargo.lock --config <osv-scanner.toml>` (2.3.8): ohne den neuen Eintrag
 zwei Funde (`-0740`, `-0741`, Exit 1); mit ihm „No issues found“, zwölf gefiltert, kein „unused ignore“. Mit zusätzlichem
 Eintrag für `-0741` meldet der Scanner diesen als ungenutzt. Den Nachweis für die CI liefert der osv-Lauf des PRs.
+
+## Nachtrag 2027-01-01: RUSTSEC-2026-0752
+
+Am 2026-12-31 kam eine weitere `zbus`-Meldung dazu (Deadlock, CVSS 5.5, Fix 5.19.3 vom 2026-12-31 23:03 UTC). Michael
+hat am 2027-01-01 die befristete Ausnahme bis 2027-01-15 freigegeben. `zbus` steckt weiter nur im Linux-Ziel, das
+nicht ausgeliefert wird.
+
+Gehoben wird damit einmal statt zweimal: ab 2027-01-07 23:03 UTC direkt auf `zbus` 5.19.3 (`zvariant` mindestens
+5.15.2), der Schritt am 5. Januar entfällt. Danach fallen die Ausnahmen zu RUSTSEC-2026-0724, -0740 und -0752.

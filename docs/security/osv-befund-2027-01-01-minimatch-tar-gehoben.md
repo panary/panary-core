@@ -31,7 +31,7 @@ Alle aufgelösten Versionen waren älter als sieben Tage, die jüngste ist `mini
 
 | Advisory | Paket | Fix | Stand |
 | --- | --- | --- | --- |
-| GHSA-w4g8-mp59-hhc3 | `glob` 10.5.0, 13.0.7, 14.0.9 | 15.0.14 (nur Major 15) | panary/panary-core#1737, Entscheidung über eine Ausnahme offen. |
+| GHSA-w4g8-mp59-hhc3 | `glob` 10.5.0, 13.0.7, 14.0.9 | 15.0.14 (nur Major 15) | Am selben Tag bis 2027-01-31 ausgenommen, siehe [glob-Ausnahme](osv-befund-2027-01-01-glob-ausnahme.md) (panary/panary-core#1737). |
 | GHSA-h4px-73qx-fmc4 | `tar` 8.2.1 | 8.2.2 | Siehe unten. |
 
 `pnpm audit --audit-level=moderate --prod` meldet nichts.

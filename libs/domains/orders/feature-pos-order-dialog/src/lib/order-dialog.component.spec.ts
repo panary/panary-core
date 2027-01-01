@@ -24,7 +24,7 @@ import { CorporateCustomerService } from '@panary/corporate-customers/data-acces
 import { CLOSED_DAY_STATUS_TIMEOUT_MS } from '@panary/businessdays/feature-pos-closing-dialog'
 import type { AppliedDiscount } from '@panary/orders/domain'
 import { ProductGroupService } from '@panary/product-groups/data-access'
-import { ProductService } from '@panary/products/data-access'
+import { mergeActiveProducts, ProductService, removeProducts } from '@panary/products/data-access'
 import type { ProductSchema } from '@panary/products/domain'
 import { DiscountCodeService, DiscountService } from '@panary/discounts/data-access'
 import type { Discount as ManagedDiscount } from '@panary/discounts/domain'
@@ -2322,6 +2322,97 @@ describe('OrderDialog — Raster ohne hideOnMainScreen (#697)', () => {
     component.setSuccessorSubButtons(product('menu', { nextProductGroupExternalId: 'grp-2' } as never))
 
     expect(names(component)).toEqual(['Artikel burger', 'Artikel cola'])
+  })
+})
+
+// Gelöschtes Produkt blieb an der Kasse stehen, bis die Seite neu lud: Das Raster war eine Kopie von beim Öffnen
+// der Gruppe. Der Katalog ist hier ein Signal wie im ProductService, und die Änderungen laufen durch dessen Funktionen.
+describe('OrderDialog — Raster folgt dem Katalog (core#1717)', () => {
+  const group = { _id: 'cat-1', name: 'Hauptgerichte' }
+  const burger = (over: Partial<ProductSchema> = {}) =>
+    product('burger', { name: 'Burger', status: 'ACTIVE', ...over } as never)
+  const cola = () => product('cola', { name: 'Cola', status: 'ACTIVE' } as never)
+
+  function setupCatalog() {
+    const context = setup()
+    const catalog = signal<ProductSchema[]>([burger(), cola()])
+    context.component['productService'].getProductsByGroupId = () => catalog()
+    context.component['productGroupService'].getProductGroupById = () => group
+    context.component['productGroupService'].getProductGroupByExternId = () => group
+    const change = (doc: ProductSchema) => catalog.update(current => mergeActiveProducts(current, doc))
+    const remove = (doc: ProductSchema) => catalog.update(current => removeProducts(current, doc))
+    const tiles = () => context.component.productButtons as Array<{ name: string; callback: () => void }>
+    const names = () => tiles().map(tile => tile.name)
+    const tap = (name: string) =>
+      tiles()
+        .find(tile => tile.name === name)!
+        .callback()
+    return { ...context, change, remove, names, tap }
+  }
+
+  const openings: Array<[string, (component: ReturnType<typeof setup>['component']) => void]> = [
+    ['Tipp auf die Gruppe', component => component.createProductButtons(group as never)],
+    ['Rückweg ins Gruppenraster', component => component.setProductButtonsByGroupId('cat-1')],
+    [
+      'Nachfolger-Gruppe',
+      component => component.setSuccessorSubButtons(product('menu', { nextProductGroupExternalId: 'grp-2' } as never)),
+    ],
+  ]
+
+  it.each(openings)('nimmt ein gelöschtes Produkt aus dem offenen Raster (%s)', (_way, open) => {
+    const { component, remove, names } = setupCatalog()
+    open(component)
+    expect(names()).toEqual(['Burger', 'Cola'])
+
+    remove(burger())
+
+    expect(names()).toEqual(['Cola'])
+  })
+
+  it('nimmt ein deaktiviertes Produkt heraus', () => {
+    const { component, change, names } = setupCatalog()
+    component.createProductButtons(group as never)
+    expect(names()).toEqual(['Burger', 'Cola'])
+
+    change(burger({ status: 'DRAFT' } as never))
+
+    expect(names()).toEqual(['Cola'])
+  })
+
+  it('zeigt den neuen Namen', () => {
+    const { component, change, names } = setupCatalog()
+    component.createProductButtons(group as never)
+    expect(names()).toEqual(['Burger', 'Cola'])
+
+    change(burger({ name: 'Cheeseburger' }))
+
+    expect(names()).toEqual(['Cheeseburger', 'Cola'])
+  })
+
+  it('bucht nach einer Preisänderung den neuen Preis, gebuchte Zeilen behalten ihren', () => {
+    const { component, change, names, tap } = setupCatalog()
+    component.createProductButtons(group as never)
+    expect(names()).toEqual(['Burger', 'Cola'])
+    tap('Burger')
+
+    change(burger({ price: 12 }))
+    expect(component['lineItems'].map((line: { price: number }) => line.price)).toEqual([10])
+    tap('Burger')
+
+    expect(component['lineItems'].map((line: { price: number; amount: number }) => [line.price, line.amount])).toEqual([
+      [10, 1],
+      [12, 1],
+    ])
+  })
+
+  it('holt das Gruppenraster nicht zurück, sobald das Raster etwas anderes zeigt', () => {
+    const { component, change, names } = setupCatalog()
+    component.createProductButtons(group as never)
+
+    component.unselectProduct()
+    change(burger({ name: 'Cheeseburger' }))
+
+    expect(names()).toEqual([])
   })
 })
 

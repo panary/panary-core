@@ -7,6 +7,7 @@ import io, { Socket } from 'socket.io-client'
 import { Utils } from '@panary/shared/util-helpers'
 
 import { AppConfigService, DeviceConfigService } from '@panary/shared/data-access-config'
+import { MasterDataState, parseMasterDataState } from './master-data-state'
 import { parseHealthVersions } from './pos-version-policy'
 import { BusinessDaySchema } from '@panary/businessdays/domain'
 import { buildDeviceSocketAuth } from './device-socket-auth'
@@ -53,6 +54,8 @@ const PAIRING_DISCONNECTED = 'disconnected'
 
 /** Kasse mit Geräte-Zugang. Dieselbe Bedingung wählt den Socket-Zweig und die Fristen (panary/panary-core#1342). */
 const isDeviceStrategy = (deviceConfig: any): boolean => Boolean(deviceConfig?.deviceId && deviceConfig?.apiKey)
+
+const MASTER_DATA_STATE_TIMEOUT_MS = 10_000
 
 @Injectable({
   providedIn: 'root',
@@ -136,6 +139,12 @@ export class ConnectionService {
   readonly #deviceReverificationRequired: WritableSignal<boolean> = signal(false)
   /** `apikeys.lastUsedAt` des Geraets — Grundlage der Dauer-Anzeige. */
   readonly #deviceOfflineSince: WritableSignal<string | null> = signal(null)
+
+  /**
+   * Zahl der Verbindungsabbrüche seit App-Start (core#1718). Live-Ereignisse aus der Zeit eines Abbruchs kommen nie
+   * an. Wer eine Liste im Speicher hält, erkennt daran, dass er sie nach der nächsten Anmeldung neu laden muss.
+   */
+  readonly #connectionLosses: WritableSignal<number> = signal(0)
 
   readonly connectionState = computed(() => {
     const linked = this.#serverLink().isConnected
@@ -305,17 +314,24 @@ export class ConnectionService {
   }
 
   /**
-   * True, wenn die Cloud-Verbindung explizit auf DISCONNECTED steht (Re-Pairing erforderlich).
+   * True, wenn die Cloud die Verbindung getrennt hat (Re-Pairing erforderlich).
    *
-   * Tier-Modell: Re-Pair-Warnung nur sinnvoll, wenn das Edge-Backend bewusst mit
-   * der Cloud verbunden ist (Tier 3, `systemMode='connected'`). Im Cloud-Direkt-
-   * Modus (Tier 1, `systemMode='cloud'`) und Standalone-Edge (Tier 2,
-   * `systemMode='standalone'`) gibt es kein Pairing zwischen Edge und Cloud → keine
-   * Warnung.
+   * Tier-Modell: Im Cloud-Direkt-Modus (Tier 1, `systemMode='cloud'`) gibt es kein Pairing zwischen Edge und Cloud →
+   * keine Warnung. Sonst zählt der Pairing-Status `disconnected`, und zwar in zwei Formen:
+   *
+   * - `systemMode='connected'` und `disconnected` (Altstand, der Edge meldet es so nicht mehr).
+   * - `systemMode='standalone'` und `disconnected` **mit gespeichertem Grund**. Das ist der Zustand nach einem 401 der
+   *   Cloud (Widerruf, Ablauf): Der Edge meldet `connected` nur für eine aktive Verbindung
+   *   (`systemModeFromPairing`), die Zeile steht danach auf `disconnected` und der Modus fällt auf `standalone`.
+   *   Der Grund ist Pflicht, damit eine Altlast-Zeile aus einem abgebrochenen Pairing keinen Alarm auslöst: Nur der
+   *   401-Pfad schreibt `tokenErrorReason`. Ein nie gekoppelter oder vom Anwender getrennter Edge hat gar keine
+   *   Zeile (core#1701).
    */
   readonly cloudNeedsRePairing = computed(() => {
-    if (this.#systemMode() !== 'connected') return false
-    return this.#cloudPairingStatus() === PAIRING_DISCONNECTED
+    const mode = this.#systemMode()
+    if (mode === 'cloud') return false
+    if (this.#cloudPairingStatus() !== PAIRING_DISCONNECTED) return false
+    return mode === 'connected' || this.#cloudTokenErrorReason() !== null
   })
 
   /**
@@ -631,6 +647,10 @@ export class ConnectionService {
     this.socketConnect()
   }
 
+  get connectionLosses(): Signal<number> {
+    return this.#connectionLosses.asReadonly()
+  }
+
   socketConnect(): void {
     this.#connectionError.set(null)
     // #deviceAuthRejection wird hier bewusst NICHT zurueckgesetzt: der Socket
@@ -788,6 +808,7 @@ export class ConnectionService {
           connectedAt: '-',
         })
         this.#isAuthenticated.set(false)
+        this.#connectionLosses.update(losses => losses + 1)
         console.log(`Socket disconnected. Reason:`, reason)
         // Reset error on disconnect (unless specific error caused it, but usually standard disconnect)
         // this.#connectionError.set(null)
@@ -928,6 +949,24 @@ export class ConnectionService {
    */
   async refreshHealth(): Promise<void> {
     if (this.#lastHealthUrl) await this.#fetchHealth(this.#lastHealthUrl)
+  }
+
+  /**
+   * Frischer Beleg aus `/health`, dass der Stammdatenbestand vollständig ist (core#1721). Bewusst kein Signal aus
+   * dem Poll: Der ist bis zu 60 s alt und behält bei Fehlern den letzten Stand.
+   */
+  async fetchMasterDataState(): Promise<MasterDataState | null> {
+    if (!this.#lastHealthUrl) return null
+    const abort = new AbortController()
+    const timeout = setTimeout(() => abort.abort(), MASTER_DATA_STATE_TIMEOUT_MS)
+    try {
+      const res = await fetch(`${this.#lastHealthUrl}/health`, { signal: abort.signal })
+      return res.ok ? parseMasterDataState(await res.json()) : null
+    } catch {
+      return null
+    } finally {
+      clearTimeout(timeout)
+    }
   }
 
   private getBaseUrl(url: string): string {

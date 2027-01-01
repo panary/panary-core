@@ -14,7 +14,7 @@
 // Standort-Seiten editierbar erscheinen, waehrend das Backend jeden Save mit
 // 403 ablehnte.
 
-import { PairingStatus, type CloudConnection } from '@panary/cloud-connection/domain'
+import { BootstrapStatus, PairingStatus, type CloudConnection } from '@panary/cloud-connection/domain'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Feathers Application hat generischen Typ Application<any, any>
 type FeathersApp = any
@@ -58,5 +58,27 @@ export const findReportableCloudConnection = async (app: FeathersApp): Promise<C
     )
   } catch {
     return null
+  }
+}
+
+/**
+ * Ist der Stammdatenbestand vollständig? Für `/health`: Nur dann entfernt die Kasse Gelöschtes aus ihrem
+ * Offline-Cache. Während eines Bootstraps sind die Tabellen geleert und erst teilweise gefüllt, nach einem Abbruch
+ * bleiben sie so (core#1721). `undefined` heißt nicht ermittelbar, deshalb kein Weg über
+ * `findReportableCloudConnection`: Der macht aus einem Lesefehler „keine Verbindung“.
+ */
+export const readMasterDataState = async (
+  app: FeathersApp,
+): Promise<{ complete: boolean; bootstrapStartedAt: string | null } | undefined> => {
+  try {
+    const connection =
+      (await findOne(app, { pairingStatus: PairingStatus.CONNECTED, $limit: 1 })) ?? (await findOne(app, { $limit: 1 }))
+    const status = connection?.bootstrapStatus
+    return {
+      complete: status !== BootstrapStatus.IN_PROGRESS && status !== BootstrapStatus.FAILED,
+      bootstrapStartedAt: connection?.bootstrapStartedAt ?? null,
+    }
+  } catch {
+    return undefined
   }
 }

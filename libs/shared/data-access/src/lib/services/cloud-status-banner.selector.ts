@@ -77,6 +77,18 @@ export interface CloudStatusState {
 }
 
 /**
+ * i18n-Key mit verständlichem Text zum Grund, den der Edge bei einem 401 speichert (`tokenErrorReason`). Unbekannte
+ * Gründe haben keinen Text; dann zeigt der Banner den Rohcode (`REPAIRING_REASON`).
+ */
+const REPAIRING_REASON_KEYS: Readonly<Record<string, string>> = {
+  'edge-revoked': 'CLOUD_STATUS.REPAIRING_REASON_EDGE_REVOKED',
+  'token-expired': 'CLOUD_STATUS.REPAIRING_REASON_TOKEN_EXPIRED',
+  unauthorized: 'CLOUD_STATUS.REPAIRING_REASON_UNAUTHORIZED',
+}
+const rePairingReasonKey = (reason: string | null): string | undefined =>
+  reason ? REPAIRING_REASON_KEYS[reason] : undefined
+
+/**
  * Waehlt den hoechstpriorisierten aktiven Banner.
  * Reihenfolge = Gewichtung (oben = hoechste). Erster Treffer gewinnt; kein
  * Treffer → `null` (kein Banner).
@@ -125,21 +137,27 @@ export function selectActiveBanner(s: CloudStatusState): CloudBanner | null {
     }
   }
 
-  // Cloud-Banner (2–8) nur in Tier 3 (Edge mit Cloud-Sync).
-  if (s.showsCloudSyncStatus) {
-    // 2. (w90) Re-Pairing erforderlich — Cloud hat den Edge-Token abgelehnt.
-    if (s.cloudNeedsRePairing) {
-      return {
-        id: 're-pairing-required',
-        level: 'crit',
-        icon: 'cloud-slash',
-        messageKey: 'CLOUD_STATUS.REPAIRING_REQUIRED',
-        ...(s.cloudTokenErrorReason
+  // 2. (w90) Re-Pairing erforderlich — Cloud hat den Edge-Token abgelehnt. Bewusst VOR dem Tier-3-Gate: Nach dem 401
+  //    steht die Verbindung auf `disconnected`, der Edge meldet dann `systemMode: standalone`, und
+  //    `showsCloudSyncStatus` ist `false` (core#1701). Die übrigen Cloud-Banner bleiben dort stumm, denn ohne
+  //    Verbindung gibt es weder Sync-Alter noch Token-Ablauf zu melden.
+  if (s.cloudNeedsRePairing) {
+    const reasonKey = rePairingReasonKey(s.cloudTokenErrorReason)
+    return {
+      id: 're-pairing-required',
+      level: 'crit',
+      icon: 'cloud-slash',
+      messageKey: 'CLOUD_STATUS.REPAIRING_REQUIRED',
+      ...(reasonKey
+        ? { sublineKey: reasonKey }
+        : s.cloudTokenErrorReason
           ? { sublineKey: 'CLOUD_STATUS.REPAIRING_REASON', sublineParams: { reason: s.cloudTokenErrorReason } }
           : {}),
-      }
     }
+  }
 
+  // Cloud-Banner (3–8) nur in Tier 3 (Edge mit Cloud-Sync).
+  if (s.showsCloudSyncStatus) {
     // 3. (w80) Offline-Modus aktiv — vom Operator bewusst gesetzt; der Countdown
     //    darf nicht vom Symptom (Token/Unreachable) verdeckt werden.
     if (s.offlineModeActive) {

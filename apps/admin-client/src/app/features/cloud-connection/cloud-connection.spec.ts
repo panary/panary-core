@@ -46,7 +46,7 @@ function setup(opts: { patch?: () => Promise<unknown>; stored?: Record<string, u
   })
   const component = TestBed.runInInjectionContext(() => new CloudConnectionComponent())
   component.connectionInfo.set(stored as never)
-  return { component, api }
+  return { component, api, connection }
 }
 
 const patchBody = (api: { patch: ReturnType<typeof vi.fn> }) => api.patch.mock.calls.at(-1)?.[2]
@@ -374,5 +374,105 @@ describe('CloudConnectionComponent — Benutzer neu laden', () => {
 
     expect(api.customMethod).not.toHaveBeenCalled()
     expect(component.lastReloadUsersResult()).toBeNull()
+  })
+})
+
+// core#1699: Nach einem 401 der Cloud steht der Edge auf `disconnected` und trägt den Grund; die Seite zeigt ihn über
+// dem Formular. Ein nie gekoppelter Edge hat keinen Datensatz, ein neu gekoppelter keinen Grund mehr.
+describe('CloudConnectionComponent — getrennte Verbindung', () => {
+  it.each([
+    ['edge-revoked', 'widerrufen'],
+    ['token-expired', 'abgelaufen'],
+    ['unauthorized', 'abgelehnt'],
+  ])('zeigt bei Grund %s einen Hinweis', (reason, word) => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set({
+      ...CONNECTION,
+      pairingStatus: 'disconnected',
+      tokenErrorReason: reason,
+      lastTokenErrorAt: '2026-12-25T12:00:00.000Z',
+    } as never)
+
+    expect(component.connectionLost()?.headline).toContain(word)
+    expect(component.connectionLost()?.code).toBe(reason)
+  })
+
+  it('zeigt bei einem nie gekoppelten Edge (kein Datensatz) keinen Hinweis', () => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set(null)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+
+  it('zeigt ohne gespeicherten Grund keinen Hinweis', () => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set({ ...CONNECTION, pairingStatus: 'disconnected', tokenErrorReason: null } as never)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+
+  it('zeigt nach der Neukopplung keinen Hinweis mehr', () => {
+    const { component } = setup()
+    component.connectionState.set('disconnected')
+    component.connectionInfo.set({
+      ...CONNECTION,
+      pairingStatus: 'disconnected',
+      tokenErrorReason: 'edge-revoked',
+    } as never)
+    expect(component.connectionLost()).not.toBeNull()
+
+    // Der Edge leert den Grund beim Koppeln und setzt `connected`; die Seite lädt den Datensatz neu.
+    component.connectionState.set('connected')
+    component.connectionInfo.set({ ...CONNECTION, pairingStatus: 'connected', tokenErrorReason: null } as never)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+
+  it('zeigt einen übrig gebliebenen Grund nicht, solange die Verbindung `connected` ist', () => {
+    const { component } = setup()
+    component.connectionState.set('connected')
+    component.connectionInfo.set({ ...CONNECTION, tokenErrorReason: 'edge-revoked' } as never)
+
+    expect(component.connectionLost()).toBeNull()
+  })
+})
+
+// core#1701: Der Effekt im Konstruktor lädt die Seite neu, sobald `cloudNeedsRePairing` wahr wird, solange sie noch
+// „Verbunden“ zeigt. Er hing bisher an einem Signal, das nach einem 401 nie wahr wurde, und lief deshalb nie an.
+// `loadConnection` liest zusätzlich den Standort für den Edge-Namen: gezählt werden nur die Ladevorgänge der Verbindung.
+const connectionLoads = (api: { find: ReturnType<typeof vi.fn> }) =>
+  api.find.mock.calls.filter(call => call[0] === 'cloud-connection').length
+
+describe('CloudConnectionComponent — Cloud trennt die Verbindung', () => {
+  it('lädt den Datensatz neu und zeigt danach das Kopplungsformular samt Grund', async () => {
+    const { component, api, connection } = setup()
+    api.find.mockResolvedValue({
+      data: [{ ...CONNECTION, pairingStatus: 'disconnected', tokenErrorReason: 'edge-revoked' }],
+    })
+    component.connectionState.set('connected')
+
+    connection.cloudNeedsRePairing.set(true)
+    TestBed.tick()
+    await vi.waitFor(() => expect(component.connectionState()).toBe('disconnected'))
+
+    expect(connectionLoads(api)).toBe(1)
+    expect(component.connectionLost()?.code).toBe('edge-revoked')
+  })
+
+  it('lädt nicht in einer Schleife nach, auch wenn der Datensatz weiter „connected“ meldet', async () => {
+    const { component, api, connection } = setup()
+    component.connectionState.set('connected')
+
+    connection.cloudNeedsRePairing.set(true)
+    TestBed.tick()
+    await vi.waitFor(() => expect(connectionLoads(api)).toBe(1))
+    TestBed.tick()
+    TestBed.tick()
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(connectionLoads(api)).toBe(1)
   })
 })

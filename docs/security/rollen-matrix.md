@@ -214,6 +214,7 @@ Grenzen der Tabelle:
 | `merch-products` | M | M | – | R | R | R | R | – | – | – | – | – |
 | `shop-orders` | M | R | – | M | M | R | R | – | – | – | – | – |
 | `announcements` | M | M | R | R | R | R | R | R | – | – | – | – |
+| `ingredient-conversion-factors` | M | M | R | R | R | R | R | – | – | – | – | – |
 
 ### Abilities
 

@@ -7,6 +7,7 @@ const state = (overrides: Partial<AutoLoadState>): AutoLoadState => ({
   readsFromCache: false,
   isLoaded: false,
   loadedFromCache: false,
+  missedEvents: false,
   ...overrides,
 })
 
@@ -18,6 +19,12 @@ describe('shouldAutoLoad', () => {
 
   it('laedt nach dem Reconnect neu, wenn der Stand aus dem Cache kam', () => {
     expect(shouldAutoLoad(state({ isAuthenticated: true, isLoaded: true, loadedFromCache: true }))).toBe(true)
+  })
+
+  it('laedt nach einem Verbindungsabbruch neu, aber erst wieder angemeldet (core#1718)', () => {
+    expect(shouldAutoLoad(state({ isAuthenticated: true, isLoaded: true, missedEvents: true }))).toBe(true)
+    expect(shouldAutoLoad(state({ isLoaded: true, missedEvents: true }))).toBe(false)
+    expect(shouldAutoLoad(state({ readsFromCache: true, isLoaded: true, missedEvents: true }))).toBe(false)
   })
 
   it('laedt offline aus dem Cache — genau einmal', () => {

@@ -20,6 +20,7 @@ import { formatApiError } from '../../core/error-helper'
 import { ConfirmDialogComponent } from '../../core/confirm-dialog'
 import type { BootstrapFailure } from '@panary/cloud-connection/domain'
 import { explainBootstrapFailure } from './bootstrap-failure-guidance'
+import { explainConnectionLost } from './connection-lost-guidance'
 import { SyncHistoryComponent } from './sync-history'
 import { AdminIconComponent } from '../../shared/icon/icon'
 import { BootstrapReportsComponent } from './bootstrap-reports'
@@ -92,6 +93,9 @@ interface CloudConnectionInfo {
   lastSyncAt?: string
   syncEnabled: boolean
   errorMessage?: string
+  /** Warum die Cloud die Verbindung getrennt hat (`edge-revoked`, `token-expired`, `unauthorized`); sonst leer. */
+  tokenErrorReason?: string | null
+  lastTokenErrorAt?: string | null
   edgeName?: string
   cloudEdgeId?: string
   initialDirection?: InitialDirection
@@ -209,6 +213,30 @@ const directionLabel = (dir: InitialDirection): string => {
             @switch (wizardStep()) {
               @case ('input') {
                 <div class="space-y-5">
+                  <!-- Grund der Trennung (core#1699): Die Cloud hat den Edge-Token abgelehnt, der Edge steht seitdem auf
+                       "getrennt". Ohne diesen Kasten sähe die Seite aus wie bei einem Edge, der nie gekoppelt war. -->
+                  @if (connectionLost(); as lost) {
+                    <div
+                      class="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 rounded-xl p-4 space-y-1.5"
+                      data-testid="connection-lost"
+                      role="alert"
+                    >
+                      <div class="flex items-center gap-3">
+                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                        <span class="text-sm text-red-700 dark:text-red-400 font-medium">{{ lost.headline }}</span>
+                      </div>
+                      <div class="pl-6 space-y-1">
+                        <p class="text-sm text-ink">{{ lost.detail }}</p>
+                        <p class="text-xs text-ink-muted">{{ lost.steps }}</p>
+                        <p class="text-[11px] font-mono text-ink-faint">
+                          @if (lost.detectedAtLabel) {
+                            Festgestellt: {{ lost.detectedAtLabel }} ·
+                          }
+                          Code: {{ lost.code }}
+                        </p>
+                      </div>
+                    </div>
+                  }
                   <div class="space-y-1.5">
                     <label for="pairingCode" class="text-xs font-medium text-ink-muted uppercase tracking-wider">
                       {{ 'CLOUD.PAIRING_CODE' | translate }}
@@ -1321,6 +1349,17 @@ export class CloudConnectionComponent implements OnInit {
   bootstrapGuidance = computed(() =>
     explainBootstrapFailure(this.connectionInfo()?.bootstrapFailure, this.connectionInfo()?.bootstrapError),
   )
+  /**
+   * Hinweis auf der Kopplungsseite, wenn die Cloud die Verbindung getrennt hat (core#1699). Nur im Zustand
+   * `disconnected` und nur mit gespeichertem Grund: Ein nie gekoppelter Edge hat keinen Datensatz, eine vom Anwender
+   * getrennte Verbindung keinen Grund, beide zeigen weiter nur das Formular. Nach der Neukopplung leert der Edge den
+   * Grund, und der Zustand ist `connected`.
+   */
+  connectionLost = computed(() => {
+    if (this.connectionState() !== 'disconnected') return null
+    const info = this.connectionInfo()
+    return explainConnectionLost(info?.tokenErrorReason, info?.lastTokenErrorAt)
+  })
   /** Uhrzeit des nächsten automatischen Versuchs, z. B. „16:45“. */
   nextRetryLabel = computed(() => {
     const at = this.connectionInfo()?.bootstrapFailure?.nextRetryAt

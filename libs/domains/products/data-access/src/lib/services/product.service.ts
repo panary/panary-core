@@ -63,6 +63,8 @@ export class ProductService extends BaseService<ProductSchema> {
   #isLoaded: WritableSignal<boolean> = signal(false)
   /** Letzter Load kam aus dem Offline-Cache → nach dem Reconnect neu vom Server laden (core#649). */
   #loadedFromCache: WritableSignal<boolean> = signal(false)
+  /** Zähler der Verbindungsabbrüche beim Start des letzten Loads (core#1718). */
+  #lossesAtLoad: WritableSignal<number> = signal(0)
 
   /** PUBLIC PROPERTIES */
   products: Signal<ProductSchema[]> = this.#documents.asReadonly()
@@ -94,6 +96,7 @@ export class ProductService extends BaseService<ProductSchema> {
           isLoaded: this.#isLoaded(),
           loadedFromCache: this.#loadedFromCache(),
           readsFromCache: this.readsFromCache(),
+          missedEvents: this.#lossesAtLoad() !== this.connectionLosses(),
         }
 
         if (shouldAutoLoad(state)) {
@@ -105,8 +108,14 @@ export class ProductService extends BaseService<ProductSchema> {
 
   /** PRIVATE METHODS */
   public async loadDocuments(): Promise<void> {
-    if (this.#isLoading()) return // Verhindert doppeltes Laden
+    const losses = this.connectionLosses()
+    // Verhindert doppeltes Laden. Ein Load von vor dem letzten Abbruch bekommt womöglich nie eine Antwort,
+    // er darf den neuen weder sperren noch überschreiben (core#1718).
+    if (this.#isLoading() && this.#lossesAtLoad() === losses) return
 
+    // Hält die Liste schon einen Server-Stand, ersetzt ihn nur ein neuer Server-Stand, nie der Cache.
+    const serverOnly = this.#isLoaded() && !this.#loadedFromCache() && !this.readsFromCache()
+    this.#lossesAtLoad.set(losses)
     this.#isLoading.set(true)
     this.#loadedFromCache.set(this.readsFromCache())
 
@@ -114,7 +123,7 @@ export class ProductService extends BaseService<ProductSchema> {
       const limit = 250
 
       // Erst die Gesamtanzahl der aktiven Produkte ermitteln
-      const total = await this.count({ status: Status.active })
+      const total = await this.count({ status: Status.active }, { serverOnly })
       const iterations = Math.ceil(total / limit)
 
       const allDocuments: ProductSchema[] = []
@@ -123,6 +132,7 @@ export class ProductService extends BaseService<ProductSchema> {
       for (let i = 0; i < iterations; i++) {
         const skip = i * limit
         const params = {
+          serverOnly,
           query: {
             status: Status.active,
             $sort: { name: 1 },
@@ -137,14 +147,18 @@ export class ProductService extends BaseService<ProductSchema> {
         allDocuments.push(...documents)
       }
 
+      if (this.#lossesAtLoad() !== losses) return // von einem neueren Load überholt
       this.#documents.set(allDocuments)
       this.#isLoaded.set(true)
     } catch (error) {
       console.error('Fehler beim Laden der Produkte:', error)
-      this.#isLoaded.set(true) // Endlosschleife verhindern
+      if (this.#lossesAtLoad() === losses) this.#isLoaded.set(true) // Endlosschleife verhindern
     } finally {
-      this.#isLoading.set(false)
-      console.log(`Gesamtanzahl der aktiven Produkte: ${this.#documents().length}`)
+      // Ein überholter Load lässt den Zustand des neueren stehen.
+      if (this.#lossesAtLoad() === losses) {
+        this.#isLoading.set(false)
+        console.log(`Gesamtanzahl der aktiven Produkte: ${this.#documents().length}`)
+      }
     }
   }
 

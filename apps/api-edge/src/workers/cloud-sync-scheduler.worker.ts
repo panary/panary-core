@@ -956,6 +956,8 @@ export const runPush = async (app: Application, connection: CloudConnection): Pr
 
 interface PullResult {
   count: number
+  /** Ueber alle Seiten gezaehlt. `details` ist gekappt und taugt dafuer nicht (#1719). */
+  rejected: number
   details: SyncRunRecordDetail[]
 }
 
@@ -966,13 +968,14 @@ export const runPullForService = async (
   service: string,
 ): Promise<PullResult> => {
   const cloudToken = decryptCloudToken(connection.cloudToken)
-  if (!cloudToken) return { count: 0, details: [] }
+  if (!cloudToken) return { count: 0, rejected: 0, details: [] }
   const cursor = await (app.service(syncCursorPath) as any)
     .get(`cloud:${service}`, { provider: undefined } as any)
     .catch(() => null)
   const since = cursor?.lastPullAt as string | undefined
 
   let total = 0
+  let rejected = 0
   // Per-Record-Details (gekappt) fuer den sync-run-Eintrag.
   const details: SyncRunRecordDetail[] = []
   let cursorToken: string | undefined
@@ -1030,6 +1033,7 @@ export const runPullForService = async (
       expectedTenantId: connection.tenantId,
       connectionId: connection._id,
     })
+    rejected += pageResult.rejected
     for (const detail of pageResult.details) {
       if (details.length >= MAX_SYNC_RUN_DETAILS) break
       details.push(detail)
@@ -1061,7 +1065,7 @@ export const runPullForService = async (
     await reconcileStaleUsers(app, visibilitySnapshot, connection.tenantId!)
   }
 
-  return { count: total, details }
+  return { count: total, rejected, details }
 }
 
 /**
@@ -1835,15 +1839,12 @@ const runPullServicePhase = async (
     triggeredBy,
     failureLog: { message: 'Pull-Worker mit Exception abgebrochen', event: 'sync.pull.worker_exception' },
     execute: () => runPullForService(app, connection, service),
-    toSuccessRun: result => {
-      const rejectedCount = result.details.filter(d => d.status === SyncRunRecordStatus.REJECTED).length
-      return {
-        recordCount: result.count,
-        rejected: rejectedCount > 0 ? rejectedCount : undefined,
-        details: result.details,
-        outcome: rejectedCount > 0 ? SyncRunOutcome.PARTIAL : SyncRunOutcome.SUCCESS,
-      }
-    },
+    toSuccessRun: result => ({
+      recordCount: result.count,
+      rejected: result.rejected > 0 ? result.rejected : undefined,
+      details: result.details,
+      outcome: result.rejected > 0 ? SyncRunOutcome.PARTIAL : SyncRunOutcome.SUCCESS,
+    }),
   })
 
 /**

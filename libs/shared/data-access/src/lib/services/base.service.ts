@@ -29,6 +29,15 @@ export interface ExpectedErrorParams {
 }
 
 /**
+ * Lesen ohne Rückfall auf den Offline-Cache (core#1718): für das Neuladen über einen Server-Stand. Verpasste
+ * Löschungen zieht erst der Abgleich beim Verbinden nach (core#1721); bis dahin holte der Rückfall sie zurück.
+ * Der Schlüssel geht nicht an den Server.
+ */
+export interface ServerOnlyParams {
+  serverOnly?: boolean
+}
+
+/**
  * Abstract class. Creates a new resource or multiple resources and handles any errors that may occur during creation.
  *
  * @param {T | T[]} data - The data representing the resource(s) to be created.
@@ -187,6 +196,15 @@ export abstract class BaseService<T> {
     return this.#cacheKey() !== null && this.#isOffline()
   }
 
+  /**
+   * Zahl der Verbindungsabbrüche, siehe `ConnectionService.connectionLosses` (core#1718). Tolerant gelesen: Die Cloud
+   * setzt am Token `ConnectionService` ihren eigenen Dienst ein (`useExisting`), der den Zähler nicht führt. Dort
+   * bleibt er 0 und das Verhalten wie bisher.
+   */
+  protected connectionLosses(): number {
+    return this.#connection?.connectionLosses?.() ?? 0
+  }
+
   /** Cache-Liste lesen und die Query darauf anwenden (Parität zum Online-Read, core#649). */
   async #readCachedList(cacheKey: string, params: ExtendedParams): Promise<T[]> {
     const cached = ((await this.cacheStore?.readAll(cacheKey)) ?? []) as unknown as T[]
@@ -312,8 +330,9 @@ export abstract class BaseService<T> {
    * @param {ExtendedParams} [params={}] - The parameters used to filter or modify the data retrieval.
    * @return {Promise<PaginatedOrArray<T>>} A promise that resolves to the retrieved data, which can be paginated or an array of items.
    */
-  async find(params: ExtendedParams = {}): PaginatedOrArray<T> {
-    const cacheKey = this.#cacheKey()
+  async find(params: ExtendedParams & ServerOnlyParams = {}): PaginatedOrArray<T> {
+    const { serverOnly, ...serviceParams } = params
+    const cacheKey = serverOnly ? null : this.#cacheKey()
     // Offline-Kurzschluss: Im Disconnect puffert Socket.IO den Emit (kein throw, der
     // find hängt unendlich) → direkt aus dem Cache lesen, statt nie aufzulösen.
     if (cacheKey && this.#isOffline()) {
@@ -321,7 +340,7 @@ export abstract class BaseService<T> {
     }
     try {
       // Das Token geht nur an den Server — der Cache-Filter oben und unten sieht die Query ohne.
-      const result = await this.service.find(this.#readParams(params))
+      const result = await this.service.find(this.#readParams(serviceParams))
       this.#cacheUpsert(result)
       return result
     } catch (error: unknown) {
@@ -443,8 +462,8 @@ export abstract class BaseService<T> {
    * @param {Params['query']} [query={}] - Optional query parameters to filter the count.
    * @return {Promise<number>} A promise that resolves with the total count of items.
    */
-  async count(query: Params['query'] = {}): Promise<number> {
-    const cacheKey = this.#cacheKey()
+  async count(query: Params['query'] = {}, options: ServerOnlyParams = {}): Promise<number> {
+    const cacheKey = options.serverOnly ? null : this.#cacheKey()
     // Offline-Kurzschluss (siehe find): Der Socket puffert den Emit, ohne ihn hing
     // `count` bis zum Reconnect — und mit ihm jeder Lader, der zuerst die Seitenzahl
     // ermittelt (core#649: offline keine Produktgruppen im Bestelldialog).
